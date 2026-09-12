@@ -1,0 +1,483 @@
+import React, { useState, useMemo } from 'react';
+import { useData } from '../services/dataService';
+import { Exam, ExamResult, Student, Instructor, SchoolClass } from '../types';
+import { Button, Input, Modal, Select } from '../components/ui';
+import { 
+  Plus, Trash2, Pencil, Search, Calendar, Clock, Award, Download, ChevronDown, 
+  FileText, ClipboardList, ShieldAlert, FileSpreadsheet, FileBadge, 
+  Settings2, Database, Eye, Save, Activity, TrendingUp, Percent, 
+  Users, FileDown, CheckCircle2, User, FilterX, Presentation, Hash,
+  History, FileType, Printer, GraduationCap, ArrowRight,
+  Upload, AlertCircle, ShieldCheck, Filter, TableProperties, Zap,
+  Loader2, Check, X, ArrowUpRight, BarChart3, Info, BookOpen
+} from 'lucide-react';
+import { jsPDF } from 'jspdf';
+import autoTable from 'jspdf-autotable';
+
+export const Exams = () => {
+  const { 
+    exams, instructors, students, examResults,
+    addExam, updateExam, requestDeletion, faculties, 
+    addExamResult, updateExamResult, courses,
+    classes, updateClass
+  } = useData();
+  
+  const [isModalOpen, setIsModalOpen] = useState(false);
+  const [editingExam, setEditingExam] = useState<Exam | null>(null);
+  const [viewingExam, setViewingExam] = useState<Exam | null>(null);
+  const [isExportMenuOpen, setIsExportMenuOpen] = useState(false);
+  const [isPerformanceExportOpen, setIsPerformanceExportOpen] = useState(false);
+  const [searchTerm, setSearchTerm] = useState('');
+  
+  const [tempScores, setTempScores] = useState<Record<string, number>>({});
+  const [isSavingResults, setIsSavingResults] = useState(false);
+  const [innerStudentSearch, setInnerStudentSearch] = useState('');
+
+  const [isResultImportOpen, setIsResultImportOpen] = useState(false);
+  const [resultImportText, setResultImportText] = useState('');
+  const [parsedResultImports, setParsedResultImports] = useState<{
+    valid: boolean;
+    studentId: string;
+    studentName?: string;
+    score: number;
+    message?: string;
+  }[]>([]);
+  const [resultImportStep, setResultImportStep] = useState<'input' | 'preview'>('input');
+
+  const [isStudentHistoryModalOpen, setIsStudentHistoryModalOpen] = useState(false);
+  const [selectedHistoryStudentId, setSelectedHistoryStudentId] = useState('');
+  const [isHistoryExportOpen, setIsHistoryExportOpen] = useState(false);
+
+  const [isDeleteModalOpen, setIsDeleteModalOpen] = useState(false);
+  const [deleteTarget, setDeleteTarget] = useState<{id: string, name: string, type: 'Exam' | 'ExamResult'} | null>(null);
+  const [deleteReason, setDeleteReason] = useState('');
+
+  const [isImportModalOpen, setIsImportModalOpen] = useState(false);
+  const [importStep, setImportStep] = useState<'input' | 'preview'>('input');
+  const [importText, setImportText] = useState('');
+  const [parsedExams, setParsedExams] = useState<{
+    valid: boolean;
+    data?: Partial<Exam>;
+    raw: string;
+    message?: string;
+  }[]>([]);
+
+  const [formData, setFormData] = useState<Partial<Exam>>({
+    subject: '', date: '', durationMinutes: 60, totalMarks: 100, instructorId: '', faculty: '', program: '', year: 1, semester: 1, classId: '', courseId: ''
+  });
+
+  const handleOpenAdd = () => {
+    setEditingExam(null);
+    setFormData({ subject: '', date: '', durationMinutes: 60, totalMarks: 100, instructorId: '', faculty: '', program: '', year: 1, semester: 1, classId: '', courseId: '' });
+    setIsModalOpen(true);
+  };
+
+  const handleOpenDetail = (exam: Exam) => {
+    setViewingExam(exam);
+    setInnerStudentSearch('');
+    const initialScores: Record<string, number> = {};
+    examResults
+      .filter(r => r.examId === exam.id)
+      .forEach(r => { initialScores[r.studentId] = r.score; });
+    setTempScores(initialScores);
+  };
+
+  const handleDeleteRequest = (id: string, name: string, type: 'Exam' | 'ExamResult') => {
+    setDeleteTarget({ id, name, type });
+    setDeleteReason('');
+    setIsDeleteModalOpen(true);
+  };
+
+  const confirmDeleteRequest = (e: React.FormEvent) => {
+    e.preventDefault();
+    if (deleteTarget && deleteReason) {
+      requestDeletion({
+        entityType: deleteTarget.type,
+        entityId: deleteTarget.id,
+        entityName: deleteTarget.name,
+        reason: deleteReason
+      });
+      setIsDeleteModalOpen(false);
+      setDeleteTarget(null);
+    }
+  };
+
+  const handleSubmit = (e: React.FormEvent) => {
+    e.preventDefault();
+    const newId = crypto.randomUUID();
+    const examId = editingExam ? editingExam.id : newId;
+    const examData = { ...formData, id: examId } as Exam;
+
+    if (editingExam) {
+        updateExam(examData);
+    } else {
+        addExam(examData);
+        if (formData.classId) {
+            const cls = classes.find(c => c.id === formData.classId);
+            if (cls) {
+                updateClass({ ...cls, examIds: [...cls.examIds, examId] });
+            }
+        }
+    }
+    setIsModalOpen(false);
+  };
+
+  const saveResults = async () => {
+    if (!viewingExam) return;
+    setIsSavingResults(true);
+    await new Promise(r => setTimeout(r, 800));
+
+    Object.entries(tempScores).forEach(([studentId, score]) => {
+      const existing = examResults.find(r => r.examId === viewingExam.id && r.studentId === studentId);
+      if (existing) {
+        updateExamResult({ ...existing, score, date: new Date().toISOString().split('T')[0] });
+      } else {
+        addExamResult({
+          id: crypto.randomUUID(),
+          examId: viewingExam.id,
+          studentId,
+          score,
+          date: new Date().toISOString().split('T')[0]
+        });
+      }
+    });
+
+    setIsSavingResults(false);
+    setViewingExam(null);
+  };
+
+  const filteredExams = useMemo(() => {
+    return exams.filter(e => 
+      e.subject.toLowerCase().includes(searchTerm.toLowerCase()) ||
+      e.faculty.toLowerCase().includes(searchTerm.toLowerCase()) ||
+      e.program.toLowerCase().includes(searchTerm.toLowerCase())
+    );
+  }, [exams, searchTerm]);
+
+  const availableClassesForExam = useMemo(() => {
+      if (!formData.faculty || !formData.program) return [];
+      return classes.filter(c => c.faculty === formData.faculty && c.program === formData.program);
+  }, [classes, formData.faculty, formData.program]);
+
+  const availableCoursesForExam = useMemo(() => {
+      if (!formData.faculty || !formData.program) return [];
+      return courses.filter(c => c.faculty === formData.faculty && c.program === formData.program);
+  }, [courses, formData.faculty, formData.program]);
+
+  const targetStudents = useMemo(() => {
+    if (!viewingExam) return [];
+    let baseStudents = students.filter(s => 
+      s.faculty === viewingExam.faculty && 
+      s.program === viewingExam.program && 
+      s.year === viewingExam.year && 
+      s.semester === viewingExam.semester
+    );
+
+    if (viewingExam.classId) {
+        const cls = classes.find(c => c.id === viewingExam.classId);
+        if (cls) {
+            baseStudents = students.filter(s => cls.studentIds.includes(s.id));
+        }
+    }
+
+    if (!innerStudentSearch) return baseStudents;
+    const lower = innerStudentSearch.toLowerCase();
+    return baseStudents.filter(s => 
+      `${s.firstName} ${s.lastName}`.toLowerCase().includes(lower) || 
+      s.studentId.toLowerCase().includes(lower)
+    );
+  }, [viewingExam, students, innerStudentSearch, classes]);
+
+  const assessmentStats = useMemo(() => {
+    if (!viewingExam) return null;
+    const results = examResults.filter(r => r.examId === viewingExam.id);
+    const scores = results.map(r => r.score);
+    const avg = scores.length > 0 ? scores.reduce((a, b) => a + b, 0) / scores.length : 0;
+    const highest = scores.length > 0 ? Math.max(...scores) : 0;
+    const passingCount = results.filter(r => (r.score / viewingExam.totalMarks) * 100 >= 50).length;
+    const passRate = results.length > 0 ? (passingCount / results.length) * 100 : 0;
+    return { avg, highest, passRate, totalResults: results.length };
+  }, [viewingExam, examResults]);
+
+  const selectedHistoryStudent = useMemo(() => {
+    return students.find(s => s.id === selectedHistoryStudentId) || null;
+  }, [selectedHistoryStudentId, students]);
+
+  const studentHistoryData = useMemo(() => {
+    if (!selectedHistoryStudent) return null;
+    const results = examResults.filter(r => r.studentId === selectedHistoryStudent.id);
+    const detailed = results.map(r => {
+      const exam = exams.find(e => e.id === r.examId);
+      const course = exam?.courseId ? courses.find(c => c.id === exam.courseId) : null;
+      const percentage = exam ? (r.score / exam.totalMarks) * 100 : 0;
+      return {
+        id: r.id,
+        subject: exam?.subject || 'Unknown Assessment',
+        courseCode: course?.code || '---',
+        credits: course?.credits || 0,
+        date: exam?.date || r.date,
+        score: r.score,
+        total: exam?.totalMarks || 100,
+        percentage,
+        status: percentage >= 50 ? 'PASS' : 'FAIL',
+        gp: percentage >= 90 ? 4.0 : percentage >= 80 ? 3.5 : percentage >= 70 ? 3.0 : percentage >= 60 ? 2.5 : percentage >= 50 ? 2.0 : 0
+      };
+    }).sort((a, b) => new Date(b.date).getTime() - new Date(a.date).getTime());
+
+    const avg = detailed.length > 0 ? detailed.reduce((acc, curr) => acc + curr.percentage, 0) / detailed.length : 0;
+    const passRate = detailed.length > 0 ? (detailed.filter(d => d.status === 'PASS').length / detailed.length) * 100 : 0;
+    const totalCredits = detailed.reduce((acc, curr) => acc + (curr.status === 'PASS' ? curr.credits : 0), 0);
+
+    return { results: detailed, avg, passRate, totalCredits };
+  }, [selectedHistoryStudent, examResults, exams, courses]);
+
+  const exportTranscriptPDF = () => {
+    if (!selectedHistoryStudent || !studentHistoryData) return;
+    const doc = new jsPDF();
+    doc.setFontSize(22);
+    doc.setTextColor(30, 64, 175);
+    doc.text("OFFICIAL ACADEMIC TRANSCRIPT", 105, 20, { align: "center" });
+    doc.setLineWidth(0.5);
+    doc.setDrawColor(30, 64, 175);
+    doc.line(14, 25, 196, 25);
+    doc.setFontSize(10);
+    doc.setTextColor(0, 0, 0);
+    doc.text(`Student Name: ${selectedHistoryStudent.firstName} ${selectedHistoryStudent.lastName}`, 14, 35);
+    doc.text(`Student ID: ${selectedHistoryStudent.studentId}`, 14, 40);
+    doc.text(`Program: ${selectedHistoryStudent.program}`, 14, 45);
+    doc.text(`Faculty: ${selectedHistoryStudent.faculty}`, 14, 50);
+    doc.text(`Date Generated: ${new Date().toLocaleDateString()}`, 130, 35);
+    doc.text(`Enrollment Year: ${selectedHistoryStudent.enrollmentYear}`, 130, 40);
+    doc.setFillColor(240, 240, 240);
+    doc.rect(14, 55, 182, 12, 'F');
+    doc.setFont("helvetica", "bold");
+    doc.text(`Cumulative Average: ${studentHistoryData.avg.toFixed(2)}%`, 16, 62);
+    doc.text(`Credits Earned: ${studentHistoryData.totalCredits}`, 80, 62);
+    doc.text(`Success Rate: ${studentHistoryData.passRate.toFixed(0)}%`, 140, 62);
+    doc.setFont("helvetica", "normal");
+    const tableBody = studentHistoryData.results.map(r => [r.date, r.courseCode, r.subject, `${r.score}/${r.total}`, `${r.percentage.toFixed(1)}%`, r.gp.toFixed(1), r.status]);
+    autoTable(doc, { startY: 75, head: [['Date', 'Code', 'Assessment', 'Score', 'Pct', 'GP', 'Status']], body: tableBody, theme: 'grid', headStyles: { fillColor: [30, 64, 175] } });
+    doc.save(`Transcript_${selectedHistoryStudent.studentId}.pdf`);
+    setIsHistoryExportOpen(false);
+  };
+
+  const handleExportCSV = () => {
+    const headers = ['Registry ID', 'Subject', 'Date', 'Total Marks', 'Faculty', 'Program', 'Level', 'Proctor'];
+    const rows = filteredExams.map(e => {
+      const inst = instructors.find(i => i.id === e.instructorId);
+      return [`"${e.id}"`, `"${e.subject}"`, `"${e.date}"`, e.totalMarks, `"${e.faculty}"`, `"${e.program}"`, `"Y${e.year} S${e.semester}"`, `"${inst ? `${inst.firstName} ${inst.lastName}` : 'N/A'}"`];
+    });
+    const csvContent = [headers.join(','), ...rows.map(r => r.join(','))].join('\n');
+    const blob = new Blob([csvContent], { type: 'text/csv;charset=utf-8;' });
+    const link = document.createElement('a'); link.href = URL.createObjectURL(blob);
+    link.download = `Assessment_Registry_${new Date().toISOString().split('T')[0]}.csv`; link.click();
+    setIsExportMenuOpen(false);
+  };
+
+  const handleExportPDF = () => {
+    const doc = new jsPDF('landscape');
+    const primary: [number, number, number] = [30, 64, 175];
+    doc.setFillColor(primary[0], primary[1], primary[2]); doc.rect(0, 0, 297, 45, 'F');
+    doc.setTextColor(255, 255, 255); doc.setFontSize(24); doc.setFont("helvetica", "bold");
+    doc.text("INSTITUTIONAL ASSESSMENT SCHEDULE", 14, 22);
+    doc.setFontSize(10); doc.setFont("helvetica", "normal");
+    doc.text(`Official Academic Registry Log | Total Assessments: ${filteredExams.length}`, 14, 32);
+    autoTable(doc, {
+      startY: 55,
+      head: [['Assessment Subject', 'Date', 'Marks', 'Placement', 'Proctor']],
+      body: filteredExams.map(e => [e.subject, e.date, e.totalMarks, `${e.faculty}\n${e.program}\n(Y${e.year} S${e.semester})`, instructors.find(i => i.id === e.instructorId) ? `${instructors.find(i => i.id === e.instructorId)?.firstName} ${instructors.find(i => i.id === e.instructorId)?.lastName}` : 'TBD']),
+      theme: 'grid', headStyles: { fillColor: primary }
+    });
+    doc.save(`Exam_Schedule_Audit_${new Date().toISOString().split('T')[0]}.pdf`);
+    setIsExportMenuOpen(false);
+  };
+
+  const handleFacImportParse = () => {
+    if (!importText.trim()) return;
+    const lines = importText.split(/\r\n|\n/);
+    const results = lines.map(line => {
+      if (!line.trim() || line.toLowerCase().startsWith('subject,date')) return null;
+      const parts = line.split(/[,\t]/).map(s => s.trim().replace(/^["']|["']$/g, ''));
+      if (parts.length < 5) return { valid: false, raw: line, message: 'Invalid format' };
+      const [subject, date, dur, marks, facName, progName, yr, sem, courseCode, instEmail] = parts;
+      const facMatch = faculties.find(f => f.name.toLowerCase() === facName.toLowerCase());
+      if (!facMatch) return { valid: false, raw: line, message: `Faculty "${facName}" not in registry` };
+      return {
+        valid: true,
+        data: { subject, date, durationMinutes: parseInt(dur)||60, totalMarks: parseInt(marks)||100, faculty: facMatch.name, program: progName || 'General', year: parseInt(yr)||1, semester: parseInt(sem)||1, instructorId: instructors[0]?.id || '' },
+        raw: line
+      };
+    }).filter(Boolean) as any[];
+    setParsedExams(results);
+    setImportStep('preview');
+  };
+
+  const confirmImport = () => {
+    parsedExams.filter(p => p.valid).forEach(p => {
+      addExam({ ...p.data, id: crypto.randomUUID() } as Exam);
+    });
+    setIsImportModalOpen(false);
+    setImportText('');
+    setParsedExams([]);
+    setImportStep('input');
+  };
+
+  const handleResultImportParse = () => {
+    if (!resultImportText.trim() || !viewingExam) return;
+    const lines = resultImportText.split(/\r\n|\n/);
+    const results = lines.map(line => {
+      if (!line.trim() || line.toLowerCase().startsWith('student id')) return null;
+      const parts = line.split(/[,\t]/).map(s => s.trim().replace(/^["']|["']$/g, ''));
+      if (parts.length < 2) return { valid: false, studentId: line, score: 0, message: 'Invalid format' };
+      const [sid, scoreStr] = parts;
+      const score = Math.min(parseInt(scoreStr) || 0, viewingExam.totalMarks);
+      const studentMatch = students.find(s => s.studentId.toLowerCase() === sid.toLowerCase());
+      if (!studentMatch) return { valid: false, studentId: sid, score, message: 'ID not found' };
+      return { valid: true, studentId: studentMatch.id, studentName: `${studentMatch.firstName} ${studentMatch.lastName}`, score };
+    }).filter(Boolean) as any[];
+    setParsedResultImports(results);
+    setResultImportStep('preview');
+  };
+
+  const confirmResultImport = () => {
+    if (!viewingExam) return;
+    const newScores = { ...tempScores };
+    parsedResultImports.filter(p => p.valid).forEach(p => { newScores[p.studentId] = p.score; });
+    setTempScores(newScores);
+    setIsResultImportOpen(false);
+    setResultImportStep('input');
+    setResultImportText('');
+  };
+
+  return (
+    <div className="space-y-6 pb-20">
+      <div className="bg-white dark:bg-slate-800 p-6 rounded-[2rem] border border-gray-100 dark:border-slate-700 shadow-sm flex flex-col xl:flex-row justify-between items-center gap-6">
+        <div className="flex items-center gap-4">
+           <div className="p-3 bg-indigo-50 dark:bg-indigo-900/30 text-indigo-600 rounded-2xl shadow-inner"><ClipboardList size={32} /></div>
+           <div>
+              <h2 className="text-2xl font-black text-gray-900 dark:text-white tracking-tight">Assessments Registry</h2>
+              <p className="text-sm text-gray-500 font-medium italic">Schedule evaluations and record institutional performance</p>
+           </div>
+        </div>
+        <div className="flex flex-wrap items-center gap-3 w-full xl:w-auto">
+          <div className="flex bg-gray-50 dark:bg-slate-900/50 p-1.5 rounded-2xl border border-gray-100 dark:border-slate-800 shadow-inner">
+             <button onClick={() => setIsStudentHistoryModalOpen(true)} className="flex items-center gap-2 px-6 py-2.5 rounded-xl text-[10px] font-black uppercase tracking-widest text-amber-700 hover:bg-white dark:hover:bg-slate-800 transition-all group"><History size={16} /> Transcript history</button>
+             <div className="w-px h-8 bg-gray-200 dark:bg-slate-700 mx-1"></div>
+             <button onClick={() => setIsImportModalOpen(true)} className="flex items-center gap-2 px-6 py-2.5 rounded-xl text-[10px] font-black uppercase tracking-widest text-indigo-600 hover:bg-white dark:hover:bg-slate-800 transition-all group"><TableProperties size={16} /> Bulk sync</button>
+             <div className="w-px h-8 bg-gray-200 dark:bg-slate-700 mx-1"></div>
+             <div className="relative">
+                <button onClick={() => setIsExportMenuOpen(!isExportMenuOpen)} className="flex items-center gap-2 px-6 py-2.5 rounded-xl text-[10px] font-black uppercase tracking-widest text-gray-600 dark:text-gray-400 hover:bg-white dark:hover:bg-slate-800 transition-all"><Download size={16} /> Export <ChevronDown size={14} className={isExportMenuOpen ? 'rotate-180' : ''} /></button>
+                {isExportMenuOpen && (
+                    <div className="absolute right-0 mt-3 w-64 bg-white dark:bg-slate-800 rounded-2xl shadow-2xl z-20 border border-gray-100 dark:border-slate-700 p-2 overflow-hidden">
+                       <button onClick={handleExportCSV} className="w-full text-left px-4 py-3 text-sm flex items-center gap-3 hover:bg-emerald-50 dark:hover:bg-emerald-900/20 rounded-xl transition-colors group">Excel Compatible</button>
+                       <button onClick={handleExportPDF} className="w-full text-left px-4 py-3 text-sm flex items-center gap-3 hover:bg-rose-50 dark:hover:bg-rose-900/20 rounded-xl transition-colors group">Official Audit</button>
+                    </div>
+                )}
+             </div>
+          </div>
+          <div className="relative group w-full sm:w-64 transition-all duration-300">
+             <Search className="absolute left-4 top-1/2 -translate-y-1/2 text-gray-400" size={18} />
+             <input type="text" placeholder="Search assessments..." className="w-full pl-12 pr-6 py-3 rounded-2xl border border-gray-100 dark:border-slate-700 bg-white dark:bg-slate-900 text-sm font-semibold outline-none transition-all shadow-sm" value={searchTerm} onChange={e => setSearchTerm(e.target.value)} />
+          </div>
+          <Button onClick={handleOpenAdd} className="h-12 px-8 rounded-2xl bg-indigo-600 hover:bg-indigo-700 transition-all active:scale-95 shrink-0"><Plus size={20} className="mr-2" /> Schedule Assessment</Button>
+        </div>
+      </div>
+
+      <div className="bg-white dark:bg-slate-800 rounded-[2.5rem] shadow-sm border border-gray-100 dark:border-slate-700 overflow-hidden">
+        <div className="overflow-x-auto">
+          <table className="w-full text-left">
+            <thead className="bg-gray-50/50 dark:bg-slate-700/30 text-gray-500 font-bold text-[10px] uppercase tracking-[0.2em]">
+              <tr><th className="px-8 py-5">Objective</th><th className="px-6 py-5 text-center">Academic Domain</th><th className="px-6 py-5 text-center">Chronology</th><th className="px-6 py-5 text-right pr-10">Administrative</th></tr>
+            </thead>
+            <tbody className="divide-y divide-gray-100 dark:divide-slate-700">
+              {filteredExams.map(exam => (
+                  <tr key={exam.id} className="hover:bg-gray-50 dark:hover:bg-slate-700/20 group transition-colors cursor-pointer" onClick={() => handleOpenDetail(exam)}>
+                    <td className="px-8 py-5"><div className="flex items-center gap-3"><div className="p-2.5 bg-indigo-50 dark:bg-indigo-900/30 text-indigo-600 rounded-xl"><ClipboardList size={18} /></div><div><span className="font-black text-gray-900 dark:text-white text-sm">{exam.subject}</span><p className="text-[10px] font-mono font-bold text-gray-400 uppercase tracking-tighter mt-0.5">UID: {exam.id.slice(0, 8)}</p></div></div></td>
+                    <td className="px-6 py-5 text-center"><div className="flex flex-col items-center"><span className="text-[10px] font-black text-indigo-600 dark:text-indigo-400 uppercase tracking-widest bg-indigo-50 dark:bg-indigo-900/30 px-2 py-0.5 rounded-lg">{exam.faculty}</span><span className="text-[9px] font-bold text-gray-400 uppercase tracking-widest mt-1">{exam.program}</span></div></td>
+                    <td className="px-6 py-5 text-center"><div className="inline-flex flex-col items-center gap-1"><div className="flex items-center gap-2 text-[10px] font-black text-gray-700 dark:text-gray-300"><Calendar size={12} className="text-indigo-500" /> {exam.date}</div><span className="text-[9px] font-black uppercase text-gray-400 flex items-center gap-1"><Clock size={10} /> {exam.durationMinutes} min</span></div></td>
+                    <td className="px-6 py-5 text-right pr-6 space-x-1" onClick={e => e.stopPropagation()}><div className="flex justify-end gap-1 opacity-0 group-hover:opacity-100 transition-opacity"><button onClick={() => handleOpenDetail(exam)} className="p-2.5 text-gray-400 hover:text-indigo-600 transition-all"><Eye size={18}/></button><button onClick={() => { setEditingExam(exam); setFormData(exam); setIsModalOpen(true); }} className="p-2 text-gray-400 hover:text-blue-600 transition-all"><Pencil size={18}/></button><button onClick={() => handleDeleteRequest(exam.id, exam.subject, 'Exam')} className="p-2 text-gray-400 hover:text-rose-600 transition-all"><Trash2 size={18}/></button></div></td>
+                  </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+      </div>
+
+      <Modal isOpen={!!viewingExam} onClose={() => setViewingExam(null)} title="Assessment Dossier & Results Management" size="4xl">
+        {viewingExam && assessmentStats && (
+          <div className="space-y-8 animate-in fade-in zoom-in-95 duration-300 p-2">
+             <div className="bg-gradient-to-br from-indigo-700 to-blue-800 p-8 rounded-[2.5rem] text-white shadow-xl relative overflow-hidden flex flex-col md:flex-row items-center justify-between gap-8">
+                <div className="relative z-10 flex-1"><h3 className="text-4xl font-black tracking-tighter leading-tight mb-2">{viewingExam.subject}</h3><p className="text-lg font-bold text-indigo-100 opacity-90">{viewingExam.faculty} • {viewingExam.program} • Y{viewingExam.year}S{viewingExam.semester}</p></div>
+                <div className="grid grid-cols-3 gap-3 min-w-[340px] relative z-10">
+                   <div className="bg-white/10 backdrop-blur-md p-4 rounded-3xl text-center"><p className="text-[10px] font-black uppercase opacity-60 mb-1">Mean Score</p><p className="text-2xl font-black">{assessmentStats.avg.toFixed(1)}</p></div>
+                   <div className="bg-white/10 backdrop-blur-md p-4 rounded-3xl text-center"><p className="text-[10px] font-black uppercase opacity-60 mb-1">Peak Perf.</p><p className="text-2xl font-black text-amber-300">{assessmentStats.highest}</p></div>
+                   <div className={`p-4 rounded-3xl text-center ${assessmentStats.passRate >= 75 ? 'bg-emerald-500/30' : 'bg-rose-500/30'}`}><p className="text-[10px] font-black uppercase opacity-60 mb-1">Pass Rate</p><p className="text-2xl font-black">{assessmentStats.passRate.toFixed(0)}%</p></div>
+                </div>
+             </div>
+             <div className="flex-1 space-y-6">
+                <div className="max-h-[400px] overflow-auto border-2 border-gray-100 dark:border-slate-700 rounded-[2.5rem] bg-gray-50/50 dark:bg-slate-900/50 shadow-inner">
+                   <table className="w-full text-left">
+                      <thead className="bg-white dark:bg-slate-800 border-b sticky top-0 z-10 shadow-sm">
+                         <tr><th className="px-6 py-4 text-[9px] font-black text-gray-400 uppercase tracking-widest">Student Identity</th><th className="px-6 py-4 text-[9px] font-black text-gray-400 uppercase tracking-widest text-center">Score Matrix</th><th className="px-6 py-4 text-[9px] font-black text-gray-400 uppercase tracking-widest text-right">Verdict</th></tr>
+                      </thead>
+                      <tbody className="divide-y divide-gray-100 dark:divide-slate-800">
+                         {targetStudents.map(student => {
+                            const score = tempScores[student.id] || 0;
+                            const pct = (score / viewingExam.totalMarks) * 100;
+                            return (
+                               <tr key={student.id} className="hover:bg-white dark:hover:bg-slate-800/50 transition-colors">
+                                  <td className="px-6 py-4"><div className="flex items-center gap-3"><div className="w-8 h-8 rounded-lg bg-indigo-50 text-indigo-600 flex items-center justify-center font-black text-[10px]">{student.firstName[0]}</div><div><p className="text-xs font-black text-gray-900 dark:text-white leading-none">{student.firstName} {student.lastName}</p><p className="text-[9px] font-mono font-bold text-gray-400 mt-1">{student.studentId}</p></div></div></td>
+                                  <td className="px-6 py-4"><div className="flex items-center justify-center gap-3"><input type="number" min="0" max={viewingExam.totalMarks} className="w-20 text-center py-2 rounded-xl border border-gray-100 dark:border-slate-700 bg-white dark:bg-slate-800 text-xs font-black shadow-inner outline-none focus:ring-2 focus:ring-indigo-500/20" value={score} onChange={e => setTempScores({...tempScores, [student.id]: Math.min(parseInt(e.target.value)||0, viewingExam.totalMarks)})} /><span className="text-[10px] font-black text-gray-300">/ {viewingExam.totalMarks}</span></div></td>
+                                  <td className="px-6 py-4 text-right"><span className={`inline-block px-3 py-1 rounded-full text-[9px] font-black uppercase ${pct >= 50 ? 'bg-emerald-50 text-emerald-600' : 'bg-rose-50 text-rose-600'}`}>{pct >= 50 ? 'Certified' : 'Fail'}</span></td>
+                               </tr>
+                            );
+                         })}
+                      </tbody>
+                   </table>
+                </div>
+             </div>
+             <div className="pt-6 border-t dark:border-slate-700 flex justify-end gap-3">
+                <Button variant="ghost" onClick={() => setViewingExam(null)} className="rounded-xl px-8 h-12 text-[10px] font-black uppercase text-gray-400">Cancel Audit</Button>
+                <Button onClick={saveResults} disabled={isSavingResults} className="h-12 px-10 rounded-2xl bg-indigo-600 text-white font-black uppercase text-[10px] tracking-widest flex items-center gap-3">{isSavingResults ? <Loader2 size={18} className="animate-spin" /> : <Save size={18} />}<span>Save Score Ledger</span></Button>
+             </div>
+          </div>
+        )}
+      </Modal>
+
+      <Modal isOpen={isModalOpen} onClose={() => setIsModalOpen(false)} title={editingExam ? "Modify Assessment" : "Schedule Assessment"}>
+        <form onSubmit={handleSubmit} className="space-y-6">
+          <Input label="Assessment Title" required value={formData.subject} onChange={e => setFormData({...formData, subject: e.target.value})} />
+          <div className="grid grid-cols-2 gap-4">
+             <Input label="Scheduled Date" type="date" required value={formData.date} onChange={e => setFormData({...formData, date: e.target.value})} />
+             <Input label="Total Marks" type="number" required value={formData.totalMarks} onChange={e => setFormData({...formData, totalMarks: parseInt(e.target.value)})} />
+          </div>
+          <div className="grid grid-cols-2 gap-4">
+             <Select label="Faculty" required value={formData.faculty} onChange={e => setFormData({...formData, faculty: e.target.value, program: ''})} options={[{ value: '', label: 'Select Domain...' }, ...faculties.map(f => ({ value: f.name, label: f.name }))]} />
+             <Select label="Program" required disabled={!formData.faculty} value={formData.program} onChange={e => setFormData({...formData, program: e.target.value})} options={[{ value: '', label: 'Select Unit...' }, ...(faculties.find(f => f.name === formData.faculty)?.programs.map(p => ({value: p.name, label: p.name})) || [])]} />
+          </div>
+          <div className="flex justify-end gap-3 pt-6 border-t dark:border-slate-700">
+            <Button type="button" variant="ghost" onClick={() => setIsModalOpen(false)} className="rounded-xl px-10 h-12 text-[10px] font-black uppercase text-gray-400">Abort</Button>
+            <Button type="submit" className="h-12 px-12 rounded-2xl bg-indigo-600 text-white font-black uppercase text-[10px] tracking-widest shadow-xl shadow-indigo-600/20 active:scale-95 transition-all">Commit Registry</Button>
+          </div>
+        </form>
+      </Modal>
+
+      <Modal isOpen={isDeleteModalOpen} onClose={() => setIsDeleteModalOpen(false)} title="Data Purge Authorization">
+         <form onSubmit={confirmDeleteRequest} className="space-y-6 animate-in fade-in zoom-in-95 duration-300">
+            <div className="bg-rose-50 dark:bg-rose-900/20 p-6 rounded-[1.5rem] border border-rose-100 flex items-start gap-5 shadow-inner">
+               <ShieldAlert className="text-rose-600 shrink-0 mt-0.5" size={28} />
+               <div><h4 className="text-[11px] font-black uppercase tracking-widest text-rose-700 mb-1">Authorization Sequence Required</h4><p className="text-xs text-rose-800 font-medium leading-relaxed">You are initiating a purge for record <span className="font-black text-rose-950">"{deleteTarget?.name}"</span>. This action is immutable.</p></div>
+            </div>
+            <div className="space-y-1.5 px-1">
+                <label className="text-[10px] font-black text-gray-400 uppercase tracking-widest">Purge Justification</label>
+                <textarea required className="w-full h-32 px-5 py-4 border-2 border-gray-100 dark:border-slate-700 rounded-2xl bg-white dark:bg-slate-900 text-sm focus:ring-8 focus:ring-rose-500/5 outline-none transition-all shadow-inner" placeholder="Reason for removal..." value={deleteReason} onChange={e => setDeleteReason(e.target.value)} />
+            </div>
+            <div className="flex justify-end gap-3 pt-6 border-t dark:border-slate-700">
+               <Button type="button" variant="ghost" onClick={() => setIsDeleteModalOpen(false)} className="rounded-xl px-10 h-12 text-[10px] font-black uppercase text-gray-400">Abort Purge</Button>
+               <Button type="submit" className="h-12 px-12 rounded-2xl bg-rose-600 hover:bg-rose-700 text-white font-black uppercase text-[10px] tracking-widest shadow-xl shadow-rose-600/20 transition-all active:scale-95">Authorize Purge</Button>
+            </div>
+         </form>
+      </Modal>
+    </div>
+  );
+};

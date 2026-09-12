@@ -1,0 +1,303 @@
+
+export type Role = 'student' | 'instructor' | 'admin';
+
+export type SystemRole = string;
+
+export interface RoleDefinition {
+  id: string;
+  name: string;
+  capabilities: Record<string, string[]>; // pageId -> [enabledTabIds]
+  isLocked?: boolean;
+}
+
+export interface PaymentIntegration {
+  id: string;
+  providerName: string;
+  type: 'Mobile Money' | 'Bank' | 'Card' | 'Other';
+  accountName: string;
+  accountNumber: string;
+  apiKey?: string;
+  apiSecret?: string;
+  merchantId?: string;
+  customCode?: string;
+  status: 'Active' | 'Inactive';
+}
+
+export interface FinanceSettings {
+  currencySymbol: string;
+  currencyCode: string;
+  schoolName: string;
+  taxName: string;
+  taxRate: number;
+  receiptFooter: string;
+  contactPhone: string;
+  contactEmail: string;
+  paymentIntegrations: PaymentIntegration[];
+}
+
+export interface Notification {
+  id: string;
+  title: string;
+  message: string;
+  type: 'info' | 'success' | 'warning' | 'error';
+  timestamp: string;
+  isRead: boolean;
+}
+
+export interface DeletionRequest {
+  id: string;
+  entityType: 'Student' | 'Instructor' | 'Finance' | 'Course' | 'Class' | 'Room' | 'Shift' | 'Exam' | 'Attendance' | 'ExamResult' | 'Faculty' | 'LeaveRequest' | 'JobVacancy';
+  entityName: string;
+  entityId: string;
+  requestedBy: string;
+  reason: string;
+  timestamp: string;
+  status: 'Pending' | 'Approved' | 'Rejected';
+}
+
+export interface AuditLog {
+  id: string;
+  userId: string;
+  username: string;
+  action: 'CREATE' | 'UPDATE' | 'DELETE' | 'LOGIN' | 'LOGOUT' | 'PERMISSION_CHANGE' | 'SECURITY_EVENT' | 'ACCOUNT_LOCK';
+  entity: string;
+  details: string;
+  affectedNode?: string; // e.g. "Finance -> Ledger"
+  ipAddress?: string;
+  device?: string;
+  timestamp: string;
+}
+
+export interface SystemUser {
+  id: string;
+  username: string;
+  fullName: string;
+  email: string;
+  password: string;
+  role: SystemRole;
+  status: 'Active' | 'Locked' | 'Disabled';
+  avatarUrl?: string;
+  assignedFacultyId?: string;
+}
+
+export interface UserProfile {
+  name: string;
+  email: string;
+  role: string;
+  avatarUrl: string;
+}
+
+export interface Student {
+  id: string;
+  studentId: string;
+  firstName: string;
+  lastName: string;
+  email: string;
+  grade: string; 
+  faculty: string;
+  program: string; 
+  year: number;
+  semester: number;
+  enrollmentYear: string;
+  enrollmentDate: string;
+  status: 'Active' | 'Suspended' | 'Dismissed' | 'On Academic Leave' | 'Completed' | 'Graduated';
+  tuitionFee?: number;
+}
+
+export interface Instructor {
+  id: string;
+  firstName: string;
+  lastName: string;
+  email: string;
+  subject: string;
+  faculty: string;
+  program: string;
+  phone: string;
+  status: 'Active' | 'On Leave' | 'Terminated';
+  salary?: number;
+  joinDate?: string;
+}
+
+export interface Program {
+  name: string;
+  durationYears: number;
+  semestersPerYear: number;
+}
+
+export interface Course {
+  id: string;
+  name: string;
+  code: string;
+  faculty: string;
+  program: string;
+  credits: number;
+  description: string;
+  year: number;
+  semester: number;
+  instructorIds: string[];
+  roomIds: string[];
+}
+
+export interface Exam {
+  id: string;
+  courseId: string;
+  classId?: string;
+  subject: string;
+  date: string;
+  durationMinutes: number;
+  totalMarks: number;
+  instructorId: string;
+  faculty: string;
+  program: string;
+  year: number;
+  semester: number;
+}
+
+export interface ExamResult {
+  id: string;
+  examId: string;
+  studentId: string;
+  score: number;
+  date: string;
+}
+
+export interface AttendanceRecord {
+  id: string;
+  date: string;
+  studentId: string;
+  status: 'Present' | 'Absent' | 'Late' | 'Excused';
+}
+
+export interface BehaviorRecord {
+  id: string;
+  studentId: string;
+  date: string;
+  time?: string;
+  type: 'Positive' | 'Negative';
+  description: string;
+  reporter: string;
+}
+
+export interface Transaction {
+  id: string;
+  date: string;
+  description: string;
+  amount: number;
+  totalAmount?: number;
+  balance?: number;
+  type: 'Income' | 'Expense' | 'Payroll';
+  category: string;
+  relatedName?: string;
+  personId?: string;
+  accountingClassification?: 'Accounts Receivable' | 'Accounts Payable' | 'Payroll Payable';
+  period?: string;
+  periodId?: string; 
+  isArchived?: boolean; 
+  paymentMethod?: 'Cash' | 'Bank Transfer' | 'Credit Card' | 'Cheque';
+  reference?: string;
+  status?: 'Settled' | 'Pending' | 'Flagged';
+}
+
+export interface AccountingPeriod {
+  id: string;
+  name: string;
+  startDate: string;
+  endDate: string;
+  totalIncome: number;
+  totalExpense: number;
+  netBalance: number;
+  closedAt: string;
+  closedBy: string;
+  status: 'Closed';
+}
+
+export interface AppTheme {
+  mode: 'light' | 'dark' | 'system';
+  primaryColor: string;
+  language: 'en' | 'so' | 'ar' | 'am';
+}
+
+export interface Faculty {
+  id: string;
+  name: string;
+  code: string;
+  dean: string;
+  budget?: number;
+  programs: Program[]; 
+}
+
+export interface Room {
+  id: string;
+  name: string;
+  capacity: number;
+  type: 'Classroom' | 'Lab' | 'Lecture Hall' | 'Office' | 'Common Area';
+  building: string;
+}
+
+export interface Shift {
+  id: string;
+  name: string;
+  startTime: string;
+  endTime: string;
+}
+
+export interface SchoolClass {
+  id: string;
+  name: string;
+  faculty: string;
+  program: string;
+  year: number;
+  semester: number;
+  startDate: string;
+  instructorId: string;
+  courseIds: string[]; 
+  shiftId: string;
+  roomId: string;
+  studentIds: string[]; 
+  examIds: string[]; 
+  status?: 'Active' | 'Completed' | 'Graduated';
+}
+
+export interface DashboardStats {
+  totalStudents: number;
+  totalInstructors: number;
+  totalRevenue: number;
+  upcomingExams: number;
+}
+
+// HR Types
+export interface LeaveRequest {
+  id: string;
+  employeeId: string; // Links to Instructor.id
+  type: 'Sick' | 'Annual' | 'Casual' | 'Maternity' | 'Paternity' | 'Study' | 'Unpaid';
+  startDate: string;
+  endDate: string;
+  days: number;
+  reason: string;
+  status: 'Pending' | 'Approved' | 'Rejected';
+  appliedOn: string;
+  approvedBy?: string;
+}
+
+export interface JobVacancy {
+  id: string;
+  title: string;
+  department: string;
+  type: 'Full-time' | 'Part-time' | 'Contract' | 'Temporary';
+  location: string;
+  status: 'Open' | 'Closed' | 'Draft';
+  postedDate: string;
+  closingDate: string;
+  applicantsCount: number;
+  description: string;
+}
+
+export interface PerformanceReview {
+  id: string;
+  employeeId: string;
+  period: string; // e.g. "Q1 2024"
+  score: number; // 1-5 or 1-100
+  comments: string;
+  reviewer: string;
+  date: string;
+}

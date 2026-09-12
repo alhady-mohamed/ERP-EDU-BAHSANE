@@ -1,0 +1,100 @@
+{
+  "entities": {
+    "student": {
+      "title": "Student",
+      "description": "A student in the system",
+      "type": "object",
+      "properties": {
+        "studentId": { "type": "string", "maxLength": 50 },
+        "firstName": { "type": "string", "maxLength": 100 },
+        "lastName": { "type": "string", "maxLength": 100 },
+        "email": { "type": "string", "maxLength": 150 },
+        "grade": { "type": "string", "maxLength": 50 },
+        "faculty": { "type": "string", "maxLength": 100 },
+        "program": { "type": "string", "maxLength": 100 },
+        "year": { "type": "number" },
+        "semester": { "type": "number" },
+        "enrollmentYear": { "type": "string", "maxLength": 20 },
+        "enrollmentDate": { "type": "string", "maxLength": 50 },
+        "status": { "type": "string", "enum": ["Active", "Suspended", "Dismissed", "On Academic Leave", "Completed", "Graduated"] },
+        "tuitionFee": { "type": "number" }
+      },
+      "required": ["studentId", "firstName", "lastName", "email", "status"]
+    },
+    "instructor": {
+      "title": "Instructor",
+      "description": "An instructor in the system",
+      "type": "object",
+      "properties": {
+        "firstName": { "type": "string", "maxLength": 100 },
+        "lastName": { "type": "string", "maxLength": 100 },
+        "email": { "type": "string", "maxLength": 150 },
+        "subject": { "type": "string", "maxLength": 100 },
+        "faculty": { "type": "string", "maxLength": 100 },
+        "program": { "type": "string", "maxLength": 100 },
+        "phone": { "type": "string", "maxLength": 50 },
+        "status": { "type": "string", "enum": ["Active", "On Leave", "Terminated"] },
+        "salary": { "type": "number" },
+        "joinDate": { "type": "string", "maxLength": 50 }
+      },
+      "required": ["firstName", "lastName", "email", "status"]
+    },
+    "course": {
+      "title": "Course",
+      "description": "A course in the system",
+      "type": "object",
+      "properties": {
+        "name": { "type": "string", "maxLength": 200 },
+        "code": { "type": "string", "maxLength": 50 },
+        "faculty": { "type": "string", "maxLength": 100 },
+        "program": { "type": "string", "maxLength": 100 },
+        "credits": { "type": "number" },
+        "description": { "type": "string", "maxLength": 1000 },
+        "year": { "type": "number" },
+        "semester": { "type": "number" },
+        "instructorIds": { "type": "array" },
+        "roomIds": { "type": "array" }
+      },
+      "required": ["name", "code"]
+    },
+    "systemUser": {
+      "title": "System User",
+      "description": "A user of the school management system",
+      "type": "object",
+      "properties": {
+        "username": { "type": "string", "maxLength": 100 },
+        "fullName": { "type": "string", "maxLength": 200 },
+        "email": { "type": "string", "maxLength": 150 },
+        "password": { "type": "string", "maxLength": 150 },
+        "role": { "type": "string", "maxLength": 50 },
+        "status": { "type": "string", "enum": ["Active", "Locked", "Disabled"] },
+        "avatarUrl": { "type": "string", "maxLength": 500 },
+        "assignedFacultyId": { "type": "string", "maxLength": 128 }
+      },
+      "required": ["username", "fullName", "email", "role", "status"]
+    }
+  },
+  "firestore": {
+    "students": { "schema": { "$ref": "#/entities/student" }, "description": "Stores student records" },
+    "instructors": { "schema": { "$ref": "#/entities/instructor" }, "description": "Stores instructor records" },
+    "courses": { "schema": { "$ref": "#/entities/course" }, "description": "Stores courses" },
+    "systemUsers": { "schema": { "$ref": "#/entities/systemUser" }, "description": "Stores system users" },
+    "exams": { "schema": "any", "description": "Exams" },
+    "examResults": { "schema": "any", "description": "Exam results" },
+    "attendance": { "schema": "any", "description": "Attendance" },
+    "behaviorRecords": { "schema": "any", "description": "Behavior records" },
+    "transactions": { "schema": "any", "description": "Transactions" },
+    "accountingPeriods": { "schema": "any", "description": "Accounting periods" },
+    "faculties": { "schema": "any", "description": "Faculties" },
+    "rooms": { "schema": "any", "description": "Rooms" },
+    "shifts": { "schema": "any", "description": "Shifts" },
+    "classes": { "schema": "any", "description": "Classes" },
+    "roleDefinitions": { "schema": "any", "description": "Role definitions" },
+    "auditLogs": { "schema": "any", "description": "Audit logs" },
+    "notifications": { "schema": "any", "description": "Notifications" },
+    "deletionRequests": { "schema": "any", "description": "Deletion requests" },
+    "leaveRequests": { "schema": "any", "description": "Leave requests" },
+    "jobVacancies": { "schema": "any", "description": "Job vacancies" },
+    "financeSettings": { "schema": "any", "description": "Finance settings" }
+  }
+}
