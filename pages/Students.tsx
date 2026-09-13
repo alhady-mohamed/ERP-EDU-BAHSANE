@@ -82,6 +82,16 @@ export const Students = () => {
     });
   }, [students, searchTerm, filterFaculty]);
 
+  const uniqueFaculties = useMemo(() => {
+    const uniqueMap = new Map();
+    faculties.forEach(f => {
+      if (!uniqueMap.has(f.name)) {
+        uniqueMap.set(f.name, f);
+      }
+    });
+    return Array.from(uniqueMap.values());
+  }, [faculties]);
+
   const availableProgramsForForm = useMemo(() => {
     if (!formData.faculty) return [];
     return faculties.find(f => f.name === formData.faculty)?.programs || [];
@@ -455,7 +465,7 @@ export const Students = () => {
            </div>
            <Input label="Email Address" type="email" required value={formData.email} onChange={e => setFormData({...formData, email: e.target.value})} />
            <div className="grid grid-cols-2 gap-4">
-              <Select label="Faculty" required value={formData.faculty} onChange={e => setFormData({...formData, faculty: e.target.value, program: ''})} options={[{value:'', label:'Select...'}, ...faculties.map(f => ({value: f.name, label: f.name}))]} />
+              <Select label="Faculty" required value={formData.faculty} onChange={e => setFormData({...formData, faculty: e.target.value, program: ''})} options={[{value:'', label:'Select...'}, ...uniqueFaculties.map(f => ({value: f.name, label: f.name}))]} />
               <Select label="Program" required disabled={!formData.faculty} value={formData.program} onChange={e => setFormData({...formData, program: e.target.value})} options={[{value:'', label:'Select...'}, ...availableProgramsForForm.map(p => ({value: p.name, label: p.name}))]} />
            </div>
            <div className="grid grid-cols-2 gap-4">

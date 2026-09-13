@@ -202,7 +202,7 @@ export const Courses = () => {
 
   const handleExportCSV = () => {
     const headers = ['Code', 'Name', 'Faculty', 'Program', 'Credits'];
-    const rows = filteredCourses.map(c => [`"${c.code}"`, `"${c.name}"`, `"${c.faculty}"`, `"${c.program}"`, c.credits]);
+    const rows = filteredCourses.map(c => [`"${c.code}"`, `"${c.name}"`, c.isGeneral ? `"General"` : `"${c.faculty}"`, c.isGeneral ? `"General"` : `"${c.program}"`, c.credits]);
     const csvContent = [headers.join(','), ...rows.map(r => r.join(','))].join('\n');
     const blob = new Blob([csvContent], { type: 'text/csv;charset=utf-8;' });
     const link = document.createElement('a');
@@ -222,7 +222,7 @@ export const Courses = () => {
     autoTable(doc, {
       startY: 50,
       head: [['Code', 'Module', 'Placement', 'Credits', 'Census']],
-      body: filteredCourses.map(c => [c.code, c.name, `${c.faculty} - ${c.program}`, c.credits, courseMetrics[c.id].studentCount]),
+      body: filteredCourses.map(c => [c.code, c.name, c.isGeneral ? 'General Institutional' : `${c.faculty} - ${c.program}`, c.credits, courseMetrics[c.id].studentCount]),
       theme: 'grid', headStyles: { fillColor: [30, 64, 175] }
     });
     doc.save(`Catalog_Audit_${new Date().toISOString().split('T')[0]}.pdf`);
@@ -240,8 +240,8 @@ export const Courses = () => {
 
   const filteredCourses = courses.filter(c => {
     const matchesSearch = c.name.toLowerCase().includes(searchTerm.toLowerCase()) || c.code.toLowerCase().includes(searchTerm.toLowerCase());
-    const matchesFaculty = filterFaculty === 'All' || c.faculty === filterFaculty;
-    const matchesProgram = filterProgram === 'All' || c.program === filterProgram;
+    const matchesFaculty = filterFaculty === 'All' || c.faculty === filterFaculty || c.isGeneral;
+    const matchesProgram = filterProgram === 'All' || c.program === filterProgram || c.isGeneral;
     const matchesYear = filterYear === 'All' || c.year.toString() === filterYear;
     const matchesSemester = filterSemester === 'All' || c.semester.toString() === filterSemester;
     return matchesSearch && matchesFaculty && matchesProgram && matchesYear && matchesSemester;
@@ -396,7 +396,13 @@ export const Courses = () => {
                       <div className="p-2 bg-slate-50 dark:bg-slate-900 rounded-xl text-slate-400"><Building2 size={16}/></div>
                       <div>
                          <p className="text-[9px] font-black text-gray-400 uppercase tracking-widest">Placement Domain</p>
-                         <p className="text-xs font-bold text-gray-700 dark:text-gray-300">{course.faculty} • {course.program}</p>
+                         <p className="text-xs font-bold text-gray-700 dark:text-gray-300">
+                           {course.isGeneral ? (
+                             <span className="text-indigo-600 bg-indigo-50 dark:bg-indigo-900/30 px-2 py-0.5 rounded-md">General Institutional</span>
+                           ) : (
+                             `${course.faculty} • ${course.program}`
+                           )}
+                         </p>
                       </div>
                    </div>
                    <div className="flex items-center gap-3">
@@ -448,23 +454,41 @@ export const Courses = () => {
             <Input label="Modular Title" required placeholder="e.g. Introduction to Quantum Physics" value={formData.name} onChange={e => setFormData({...formData, name: e.target.value})} />
           </div>
 
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-             <Select 
-                label="Primary Faculty" 
-                required 
-                value={formData.faculty} 
-                onChange={e => setFormData({...formData, faculty: e.target.value, program: ''})} 
-                options={[{ value: '', label: 'Select Faculty Domain...' }, ...faculties.map(f => ({ value: f.name, label: f.name }))]} 
-             />
-             <Select 
-                label="Target Program" 
-                required 
-                disabled={!formData.faculty}
-                value={formData.program} 
-                onChange={e => setFormData({...formData, program: e.target.value})} 
-                options={[{ value: '', label: 'Select Program...' }, ...(faculties.find(f => f.name === formData.faculty)?.programs.map(p => ({ value: p.name, label: p.name })) || [])]} 
-             />
-          </div>
+          <label className="flex items-center space-x-3 p-4 bg-gray-50 dark:bg-slate-800 rounded-2xl border border-gray-100 dark:border-slate-700 cursor-pointer hover:bg-gray-100 dark:hover:bg-slate-700/80 transition-colors">
+            <input 
+               type="checkbox" 
+               checked={formData.isGeneral || false} 
+               onChange={e => {
+                 const checked = e.target.checked;
+                 setFormData({...formData, isGeneral: checked, faculty: checked ? 'All' : '', program: checked ? 'All' : ''});
+               }} 
+               className="w-5 h-5 text-indigo-600 rounded border-gray-300 focus:ring-indigo-500 bg-white dark:bg-slate-900" 
+            />
+            <div>
+              <p className="text-sm font-bold text-gray-900 dark:text-white">General Course</p>
+              <p className="text-xs text-gray-500">This module is shared across all faculties and programs.</p>
+            </div>
+          </label>
+
+          {!formData.isGeneral && (
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+               <Select 
+                  label="Primary Faculty" 
+                  required={!formData.isGeneral}
+                  value={formData.faculty} 
+                  onChange={e => setFormData({...formData, faculty: e.target.value, program: ''})} 
+                  options={[{ value: '', label: 'Select Faculty Domain...' }, ...faculties.map(f => ({ value: f.name, label: f.name }))]} 
+               />
+               <Select 
+                  label="Target Program" 
+                  required={!formData.isGeneral}
+                  disabled={!formData.faculty}
+                  value={formData.program} 
+                  onChange={e => setFormData({...formData, program: e.target.value})} 
+                  options={[{ value: '', label: 'Select Program...' }, ...(faculties.find(f => f.name === formData.faculty)?.programs.map(p => ({ value: p.name, label: p.name })) || [])]} 
+               />
+            </div>
+          )}
 
           <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
              <Input label="Credit Unit Value" type="number" required value={formData.credits} onChange={e => setFormData({...formData, credits: parseInt(e.target.value)})} />
@@ -732,7 +756,7 @@ export const Courses = () => {
                   autoTable(doc, {
                      startY: 60,
                      body: [
-                        ['Institutional Placement', `${c.faculty} - ${c.program}`],
+                        ['Institutional Placement', c.isGeneral ? 'General Institutional' : `${c.faculty} - ${c.program}`],
                         ['Module Designation', c.name],
                         ['Registry Code', c.code],
                         ['Curriculum Credit', `${c.credits} Units`],

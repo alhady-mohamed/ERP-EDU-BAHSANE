@@ -567,7 +567,7 @@ export const DataProvider: React.FC<{ children: ReactNode }> = ({ children }) =>
     if (!currentUser) return false;
     const role = roleDefinitions.find(r => r.name === currentUser.role);
     if (!role) return false;
-    if (role.name === 'Admin') return true;
+    if (role.name === 'Admin' || role.name === 'System Administrator') return true;
     return role.capabilities[pageId]?.includes(tabId) || false;
   };
 
@@ -575,7 +575,7 @@ export const DataProvider: React.FC<{ children: ReactNode }> = ({ children }) =>
     if (!currentUser) return false;
     const role = roleDefinitions.find(r => r.name === currentUser.role);
     if (!role) return false;
-    if (role.name === 'Admin') return true;
+    if (role.name === 'Admin' || role.name === 'System Administrator') return true;
     return (role.capabilities[pageId]?.length || 0) > 0;
   };
 

@@ -6,7 +6,7 @@ import {
 } from 'lucide-react';
 
 export const Landing = ({ onLogin, onAcademics }: { onLogin: () => void, onAcademics?: () => void }) => {
-    const { theme, setThemeMode, students, examResults, behaviorRecords, faculties } = useData();
+    const { theme, setThemeMode, students, examResults, behaviorRecords, faculties, exams } = useData();
     const [isLookupModalOpen, setIsLookupModalOpen] = useState(false);
     const [searchQuery, setSearchQuery] = useState('');
     const [searchError, setSearchError] = useState('');
@@ -32,6 +32,23 @@ export const Landing = ({ onLogin, onAcademics }: { onLogin: () => void, onAcade
 
     const getStudentExams = (id: string) => examResults.filter(r => r.studentId === id).slice(0, 5);
     const getStudentBehavior = (id: string) => behaviorRecords.filter(r => r.studentId === id).slice(0, 5);
+
+    const getStudentGPA = (id: string) => {
+        const results = examResults.filter(e => e.studentId === id);
+        if (results.length === 0) return '0.00';
+        let totalGP = 0;
+        results.forEach(r => {
+            const examDef = exams.find(e => e.id === r.examId);
+            const total = examDef?.totalMarks || 100;
+            const percentage = (r.score / total) * 100;
+            if (percentage >= 90) totalGP += 4.0;
+            else if (percentage >= 80) totalGP += 3.5;
+            else if (percentage >= 70) totalGP += 3.0;
+            else if (percentage >= 60) totalGP += 2.5;
+            else if (percentage >= 50) totalGP += 2.0;
+        });
+        return (totalGP / results.length).toFixed(2);
+    };
 
     
     return (
@@ -379,7 +396,7 @@ export const Landing = ({ onLogin, onAcademics }: { onLogin: () => void, onAcade
                                 <div className="grid grid-cols-2 md:grid-cols-4 gap-4 mb-8">
                                     <div className="bg-white dark:bg-slate-800 p-5 rounded-2xl border border-slate-200 dark:border-slate-700 shadow-sm">
                                         <p className="text-xs font-bold text-slate-500 uppercase tracking-widest mb-1">GPA Index</p>
-                                        <p className="text-3xl font-black text-indigo-600 dark:text-indigo-400">3.85</p>
+                                        <p className="text-3xl font-black text-indigo-600 dark:text-indigo-400">{getStudentGPA(dossierStudent.id)}</p>
                                     </div>
                                     <div className="bg-white dark:bg-slate-800 p-5 rounded-2xl border border-slate-200 dark:border-slate-700 shadow-sm">
                                         <p className="text-xs font-bold text-slate-500 uppercase tracking-widest mb-1">Active Level</p>

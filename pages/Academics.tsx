@@ -85,6 +85,12 @@ export const Academics = () => {
   const [importStep, setImportStep] = useState<'input' | 'preview'>('input');
   const [importText, setImportText] = useState('');
   const [parsedItems, setParsedItems] = useState<any[]>([]);
+  const [isImporting, setIsImporting] = useState(false);
+  const [importProgress, setImportProgress] = useState(0);
+
+  // Pagination State
+  const [currentPage, setCurrentPage] = useState(1);
+  const itemsPerPage = 12;
 
   // Deletion States
   const [isDeleteModalOpen, setIsDeleteModalOpen] = useState(false);
@@ -93,6 +99,7 @@ export const Academics = () => {
 
   // Form Data States
   const [facFormData, setFacFormData] = useState<Partial<Faculty>>({ name: '', code: '', dean: '', budget: 0, programs: [] });
+  const [newProgram, setNewProgram] = useState<Program>({ name: '', durationYears: 4, semestersPerYear: 2 });
   const [roomFormData, setRoomFormData] = useState<Partial<Room>>({ name: '', capacity: 30, type: 'Classroom', building: '' });
   const [shiftFormData, setShiftFormData] = useState<Partial<Shift>>({ name: '', startTime: '08:00', endTime: '16:00' });
   const [classFormData, setClassFormData] = useState<Partial<SchoolClass>>({ name: '', faculty: '', program: '', year: 1, semester: 1, startDate: new Date().toISOString().split('T')[0], instructorId: '', shiftId: '', roomId: '', status: 'Active', courseIds: [], studentIds: [] });
@@ -108,6 +115,11 @@ export const Academics = () => {
     window.addEventListener('keydown', handleKeyDown);
     return () => window.removeEventListener('keydown', handleKeyDown);
   }, []);
+
+  // Reset pagination on filter changes
+  useEffect(() => {
+    setCurrentPage(1);
+  }, [activeTab, searchTerm]);
 
   // --- Utility Functions ---
   const formatTime = (timeStr: string) => {
@@ -259,14 +271,29 @@ export const Academics = () => {
     setImportStep('preview');
   };
 
-  const confirmImport = () => {
-    parsedItems.filter(p => p.valid).forEach(p => {
-      const id = crypto.randomUUID();
-      if (activeTab === 'faculties') addFaculty({ ...p.data, id });
-      if (activeTab === 'facilities') addRoom({ ...p.data, id });
-      if (activeTab === 'shifts') addShift({ ...p.data, id });
-      if (activeTab === 'classes') addClass({ ...p.data, id });
-    });
+  const confirmImport = async () => {
+    setIsImporting(true);
+    const validItems = parsedItems.filter(p => p.valid);
+    const batchSize = 100;
+    
+    for (let i = 0; i < validItems.length; i += batchSize) {
+      const batch = validItems.slice(i, i + batchSize);
+      
+      // Simulate yielding to main thread to prevent UI freezing
+      await new Promise(resolve => setTimeout(resolve, 50)); 
+      
+      batch.forEach(p => {
+        const id = crypto.randomUUID();
+        if (activeTab === 'faculties') addFaculty({ ...p.data, id });
+        if (activeTab === 'facilities') addRoom({ ...p.data, id });
+        if (activeTab === 'shifts') addShift({ ...p.data, id });
+        if (activeTab === 'classes') addClass({ ...p.data, id });
+      });
+      setImportProgress(Math.round(((i + batch.length) / validItems.length) * 100));
+    }
+
+    setIsImporting(false);
+    setImportProgress(0);
     setIsImportModalOpen(false);
     setImportText('');
     setParsedItems([]);
@@ -384,6 +411,13 @@ export const Academics = () => {
     return faculties.find(f => f.name === activeFac)?.programs || [];
   }, [classFormData.faculty, faculties, activeTab]);
 
+  const paginatedData = useMemo(() => {
+     const startIndex = (currentPage - 1) * itemsPerPage;
+     return filteredData.slice(startIndex, startIndex + itemsPerPage);
+  }, [filteredData, currentPage]);
+  
+  const totalPages = Math.ceil(filteredData.length / itemsPerPage);
+
   return (
     <div className="space-y-6 pb-20">
        {/* Master Header */}
@@ -474,7 +508,7 @@ export const Academics = () => {
        <div className="animate-in fade-in slide-in-from-bottom-2 duration-500">
           {activeTab === 'faculties' && (
              <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-6">
-                {(filteredData as Faculty[]).map((faculty: Faculty) => (
+                {paginatedData.map((faculty: Faculty) => (
                   <div key={faculty.id} onClick={() => { setViewingItem(faculty); setFacultyDetailTab('overview'); }} className="bg-white dark:bg-slate-800 rounded-[2.5rem] p-8 border border-gray-100 dark:border-slate-700 shadow-sm hover:shadow-xl transition-all border-t-8 border-t-indigo-600 group cursor-pointer relative overflow-hidden">
                      <div className="flex justify-between items-start mb-6">
                         <div>
@@ -507,7 +541,7 @@ export const Academics = () => {
 
           {activeTab === 'classes' && (
              <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-6">
-                {(filteredData as SchoolClass[]).map(cls => {
+                {paginatedData.map(cls => {
                    const instructor = instructors.find(i => i.id === cls.instructorId);
                    const room = rooms.find(r => r.id === cls.roomId);
                    const shift = shifts.find(s => s.id === cls.shiftId);
@@ -567,7 +601,7 @@ export const Academics = () => {
 
           {activeTab === 'facilities' && (
              <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-4 gap-6">
-                {(filteredData as Room[]).map((room: Room) => {
+                {paginatedData.map((room: Room) => {
                   return (
                     <div key={room.id} onClick={() => setViewingItem(room)} className="bg-white dark:bg-slate-800 rounded-[2rem] p-6 border border-gray-100 dark:border-slate-700 shadow-sm group hover:shadow-xl transition-all cursor-pointer relative overflow-hidden flex flex-col border-t-8 border-t-emerald-500">
                        <div className="flex justify-between items-start mb-4">
@@ -597,7 +631,7 @@ export const Academics = () => {
 
           {activeTab === 'shifts' && (
              <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-4 gap-6">
-               {(filteredData as Shift[]).map((shift: Shift) => (
+               {paginatedData.map((shift: Shift) => (
                  <div key={shift.id} onClick={() => setViewingItem(shift)} className="bg-white dark:bg-slate-800 rounded-[2.5rem] p-6 border border-gray-100 dark:border-slate-700 shadow-sm group hover:shadow-xl flex flex-col justify-between cursor-pointer border-t-8 border-t-amber-500 relative overflow-hidden">
                     <div className="flex justify-between items-start mb-6">
                        <div className="p-3 bg-amber-50 dark:bg-amber-900/30 text-amber-600 rounded-2xl group-hover:scale-110 transition-transform"><Clock size={24} /></div>
@@ -621,6 +655,20 @@ export const Academics = () => {
              </div>
           )}
        </div>
+
+       {totalPages > 1 && (
+         <div className="flex justify-center items-center gap-2 mt-8">
+           <Button variant="secondary" onClick={() => setCurrentPage(p => Math.max(1, p - 1))} disabled={currentPage === 1} className="h-10 px-4 rounded-xl text-xs font-bold shadow-sm">
+             Previous
+           </Button>
+           <span className="text-xs font-bold text-gray-500">
+             Page {currentPage} of {totalPages}
+           </span>
+           <Button variant="secondary" onClick={() => setCurrentPage(p => Math.min(totalPages, p + 1))} disabled={currentPage === totalPages} className="h-10 px-4 rounded-xl text-xs font-bold shadow-sm">
+             Next
+           </Button>
+         </div>
+       )}
 
        {/* Viewing Detail Modals */}
        <Modal isOpen={!!viewingItem} onClose={() => setViewingItem(null)} title="Institutional Audit Registry" size="3xl">
@@ -1037,7 +1085,7 @@ export const Academics = () => {
              <div className="max-h-[400px] overflow-y-auto pr-2 custom-scrollbar space-y-6">
                 {(() => {
                    if (!viewingItem) return null;
-                   const availableCourses = courses.filter(c => c.faculty === viewingItem.faculty && c.program === viewingItem.program);
+                   const availableCourses = courses.filter(c => c.isGeneral || (c.faculty === viewingItem.faculty && c.program === viewingItem.program));
                    
                    const grouped = availableCourses.reduce((acc, c) => {
                       const key = `Semester ${c.semester} (Year ${c.year})`;
@@ -1099,6 +1147,42 @@ export const Academics = () => {
                    </div>
                    <Input label="Appointed Dean" value={facFormData.dean} onChange={e => setFacFormData({...facFormData, dean: e.target.value})} />
                    <Input label="Estimated Budget" type="number" value={facFormData.budget} onChange={e => setFacFormData({...facFormData, budget: parseFloat(e.target.value)})} />
+                   
+                   <div className="space-y-4 pt-4">
+                     <label className="text-xs font-black text-gray-500 uppercase tracking-widest px-1">Programs under this Faculty</label>
+                     <div className="space-y-3">
+                       {facFormData.programs?.map((p, idx) => (
+                         <div key={idx} className="flex items-center justify-between p-3 bg-gray-50 dark:bg-slate-800 rounded-xl border border-gray-100 dark:border-slate-700">
+                           <div>
+                             <p className="text-sm font-bold text-gray-900 dark:text-white">{p.name}</p>
+                             <p className="text-[10px] font-bold text-gray-500 uppercase tracking-widest mt-1">{p.durationYears} Years • {p.semestersPerYear} Semesters/Year</p>
+                           </div>
+                           <div className="flex gap-2">
+                             <button type="button" onClick={() => { setNewProgram(p); setFacFormData({...facFormData, programs: facFormData.programs?.filter((_, i) => i !== idx)}); }} className="p-2 text-indigo-500 hover:bg-indigo-100 dark:hover:bg-indigo-900/30 rounded-lg transition-colors">
+                               <Pencil size={16} />
+                             </button>
+                             <button type="button" onClick={() => setFacFormData({...facFormData, programs: facFormData.programs?.filter((_, i) => i !== idx)})} className="p-2 text-rose-500 hover:bg-rose-100 dark:hover:bg-rose-900/30 rounded-lg transition-colors">
+                               <Trash2 size={16} />
+                             </button>
+                           </div>
+                         </div>
+                       ))}
+                       <div className="flex gap-2 items-start mt-2">
+                         <div className="flex-1">
+                           <Input placeholder="Program Name (e.g. B.Sc Computer Science)" value={newProgram.name} onChange={e => setNewProgram({...newProgram, name: e.target.value})} />
+                         </div>
+                         <div className="w-24">
+                           <Input type="number" placeholder="Years" value={newProgram.durationYears || ''} onChange={e => setNewProgram({...newProgram, durationYears: parseInt(e.target.value) || 0})} />
+                         </div>
+                         <div className="w-32">
+                           <Input type="number" placeholder="Semesters/Year" value={newProgram.semestersPerYear || ''} onChange={e => setNewProgram({...newProgram, semestersPerYear: parseInt(e.target.value) || 0})} />
+                         </div>
+                         <button type="button" onClick={() => { if(newProgram.name) { setFacFormData({...facFormData, programs: [...(facFormData.programs || []), newProgram]}); setNewProgram({ name: '', durationYears: 4, semestersPerYear: 2 }); } }} className="w-12 h-[42px] bg-gray-100 dark:bg-slate-800 hover:bg-indigo-100 hover:text-indigo-600 dark:hover:bg-indigo-900/30 dark:hover:text-indigo-400 rounded-xl flex items-center justify-center transition-colors">
+                           <Plus size={18} />
+                         </button>
+                       </div>
+                     </div>
+                   </div>
                 </>
              )}
 
@@ -1226,9 +1310,16 @@ export const Academics = () => {
                       </table>
                    </div>
                    <div className="flex justify-between pt-8 border-t dark:border-slate-700">
-                      <Button variant="secondary" onClick={() => setImportStep('input')} className="rounded-2xl px-10 h-14 font-black uppercase text-[10px] tracking-widest shadow-sm">Back to Workspace</Button>
-                      <Button onClick={confirmImport} disabled={parsedItems.filter(p => p.valid).length === 0} className="h-14 px-12 rounded-2xl bg-emerald-600 hover:bg-emerald-700 text-white font-black uppercase text-[11px] tracking-[0.2em] shadow-2xl shadow-emerald-600/30 transition-all active:scale-95 flex items-center gap-3"><Zap size={20} /> Commit Verified Records ({parsedItems.filter(p => p.valid).length})</Button>
+                      <Button variant="secondary" onClick={() => setImportStep('input')} disabled={isImporting} className="rounded-2xl px-10 h-14 font-black uppercase text-[10px] tracking-widest shadow-sm">Back to Workspace</Button>
+                      <Button onClick={confirmImport} disabled={parsedItems.filter(p => p.valid).length === 0 || isImporting} className="h-14 px-12 rounded-2xl bg-emerald-600 hover:bg-emerald-700 text-white font-black uppercase text-[11px] tracking-[0.2em] shadow-2xl shadow-emerald-600/30 transition-all active:scale-95 flex items-center gap-3">
+                         {isImporting ? `Importing... ${importProgress}%` : <><Zap size={20} /> Commit Verified Records ({parsedItems.filter(p => p.valid).length})</>}
+                      </Button>
                    </div>
+                   {isImporting && (
+                      <div className="w-full bg-gray-200 dark:bg-slate-700 rounded-full h-2.5 mt-4 overflow-hidden">
+                         <div className="bg-emerald-600 h-2.5 rounded-full transition-all duration-300" style={{ width: `${importProgress}%` }}></div>
+                      </div>
+                   )}
                 </div>
              )}
           </div>

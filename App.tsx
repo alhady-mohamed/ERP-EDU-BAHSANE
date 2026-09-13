@@ -12,6 +12,7 @@ import {
   X,
   BookOpen,
   LayoutGrid,
+  Library,
   LogOut,
   ShieldAlert,
   Bell,
@@ -94,7 +95,7 @@ const LayoutContent = () => {
     { id: 'students', label: t('students'), icon: Users, category: t('academic') },
     { id: 'instructors', label: t('instructors'), icon: GraduationCap, category: t('academic') },
     { id: 'courses', label: t('courses'), icon: BookOpen, category: t('academic') },
-    { id: 'academics', label: t('academics'), icon: LayoutGrid, category: t('academic') },
+    { id: 'academics', label: t('academics'), icon: Library, category: t('academic') },
     { id: 'exams', label: t('exams'), icon: ClipboardCheck, category: t('operations') },
     { id: 'attendance', label: t('attendance'), icon: CalendarDays, category: t('operations') },
     { id: 'finance', label: t('finance'), icon: DollarSign, category: t('operations') },
@@ -119,6 +120,13 @@ const LayoutContent = () => {
       return acc;
     }, {} as Record<string, typeof navItems>);
   }, [visibleNavItems, sidebarSearch, isSidebarCollapsed]);
+
+  // Ensure current view is valid for the user
+  useEffect(() => {
+     if (isAuthenticated && currentView !== 'settings' && currentView !== 'notifications' && !canAccessPage(currentView)) {
+         setCurrentView('dashboard');
+     }
+  }, [isAuthenticated, currentView, userProfile.role, canAccessPage]);
 
   // Unauthenticated Routing Logic
   if (!isAuthenticated) {

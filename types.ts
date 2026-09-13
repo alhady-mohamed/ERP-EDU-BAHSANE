@@ -130,6 +130,7 @@ export interface Course {
   code: string;
   faculty: string;
   program: string;
+  isGeneral?: boolean;
   credits: number;
   description: string;
   year: number;
