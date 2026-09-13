@@ -99,8 +99,11 @@ export const Students = () => {
 
   // Filter available classes based on selected Faculty and Program in the form
   const availableClassesForForm = useMemo(() => {
-    if (!formData.faculty || !formData.program) return [];
-    return classes.filter(c => c.faculty === formData.faculty && c.program === formData.program);
+    return classes.filter(c => {
+      const matchFaculty = !formData.faculty || c.faculty === formData.faculty;
+      const matchProgram = !formData.program || c.program === formData.program;
+      return matchFaculty && matchProgram;
+    });
   }, [classes, formData.faculty, formData.program]);
 
   const getStatusStyles = (status: string) => {
@@ -161,7 +164,8 @@ export const Students = () => {
   const handleOpenEdit = (student: Student) => {
     setEditingStudent(student);
     setFormData(student);
-    setSelectedClassId(''); // Reset or find current class if needed, but not critical for simple edit
+    const currentClass = classes.find(c => c.studentIds.includes(student.id));
+    setSelectedClassId(currentClass ? currentClass.id : '');
     setIsModalOpen(true);
   };
 
@@ -193,12 +197,26 @@ export const Students = () => {
       id: editingStudent ? editingStudent.id : newId, 
       studentId: editingStudent ? editingStudent.studentId : `UNI-${new Date().getFullYear()}-${Math.floor(1000 + Math.random() * 9000)}`, 
       enrollmentYear: new Date(formData.enrollmentDate!).getFullYear().toString(),
-      // Default to Active if creating, otherwise keep existing status or use form value if we re-enable it
-      status: editingStudent ? editingStudent.status : 'Active' 
+      status: formData.status || 'Active'
     } as Student;
     
     if (editingStudent) {
         updateStudent(studentData);
+        // Manage class linking on edit
+        const oldClass = classes.find(c => c.studentIds.includes(editingStudent.id));
+        if (selectedClassId) {
+            if (oldClass && oldClass.id !== selectedClassId) {
+                updateClass({ ...oldClass, studentIds: oldClass.studentIds.filter(id => id !== editingStudent.id) });
+            }
+            if (!oldClass || oldClass.id !== selectedClassId) {
+                const newClass = classes.find(c => c.id === selectedClassId);
+                if (newClass) {
+                    updateClass({ ...newClass, studentIds: [...newClass.studentIds, editingStudent.id] });
+                }
+            }
+        } else if (oldClass) {
+            updateClass({ ...oldClass, studentIds: oldClass.studentIds.filter(id => id !== editingStudent.id) });
+        }
     } else {
         addStudent(studentData);
         // Link to class if selected during creation
@@ -344,6 +362,8 @@ export const Students = () => {
     if (cls) {
       setFormData(prev => ({
         ...prev,
+        faculty: cls.faculty,
+        program: cls.program,
         year: cls.year,
         semester: cls.semester
       }));
@@ -473,29 +493,28 @@ export const Students = () => {
               <Input label="Semester Tuition Fee ($)" type="number" required value={formData.tuitionFee} onChange={e => setFormData({...formData, tuitionFee: parseFloat(e.target.value) || 0})} />
            </div>
            
-           {!editingStudent ? (
-             <div className="space-y-1.5">
-                <label className="text-[10px] font-black text-gray-400 uppercase tracking-widest px-1 flex items-center gap-2">
-                   <Presentation size={14} className="text-indigo-600" /> Assign Class Cohort
-                </label>
-                <div className="relative">
-                   <Select 
-                      disabled={!formData.faculty || !formData.program}
-                      value={selectedClassId} 
-                      onChange={e => handleClassSelection(e.target.value)} 
-                      options={[
-                         { value: '', label: 'No Cohort Assigned' },
-                         ...availableClassesForForm.map(c => ({ value: c.id, label: `${c.name} (Year ${c.year} - Sem ${c.semester})` }))
-                      ]} 
-                      className="mb-0 font-bold"
-                   />
-                   {selectedClassId && <p className="absolute right-4 top-1/2 -translate-y-1/2 text-[9px] font-black text-emerald-600 uppercase tracking-widest bg-emerald-50 px-2 py-0.5 rounded border border-emerald-100">Linked</p>}
-                </div>
-                <p className="text-[9px] font-bold text-gray-400 px-2 italic">
-                   Selecting a class will automatically set the student's Year & Semester level.
-                </p>
-             </div>
-           ) : (
+           <div className="space-y-1.5">
+              <label className="text-[10px] font-black text-gray-400 uppercase tracking-widest px-1 flex items-center gap-2">
+                 <Presentation size={14} className="text-indigo-600" /> {editingStudent ? 'Update Class Cohort' : 'Assign Class Cohort'}
+              </label>
+              <div className="relative">
+                 <Select 
+                    value={selectedClassId} 
+                    onChange={e => handleClassSelection(e.target.value)} 
+                    options={[
+                       { value: '', label: 'No Cohort Assigned' },
+                       ...availableClassesForForm.map(c => ({ value: c.id, label: `${c.name} (Year ${c.year} - Sem ${c.semester})` }))
+                    ]} 
+                    className="mb-0 font-bold"
+                 />
+                 {selectedClassId && <p className="absolute right-4 top-1/2 -translate-y-1/2 text-[9px] font-black text-emerald-600 uppercase tracking-widest bg-emerald-50 px-2 py-0.5 rounded border border-emerald-100">Linked</p>}
+              </div>
+              <p className="text-[9px] font-bold text-gray-400 px-2 italic">
+                 Selecting a class will automatically set the student's Faculty, Program, Year & Semester.
+              </p>
+           </div>
+           
+           {editingStudent && (
              <Select label="Status" value={formData.status} onChange={e => setFormData({...formData, status: e.target.value as any})} options={STATUS_OPTIONS} />
            )}
 
