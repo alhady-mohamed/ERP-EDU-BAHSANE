@@ -491,7 +491,7 @@ export const Courses = () => {
           )}
 
           <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-             <Input label="Credit Unit Value" type="number" required value={formData.credits} onChange={e => setFormData({...formData, credits: parseInt(e.target.value)})} />
+             <Input label="Credit Unit Value" type="number" required value={formData.credits === undefined ? '' : formData.credits} onChange={e => setFormData({...formData, credits: e.target.value ? parseInt(e.target.value) : 0})} />
              <div className="grid grid-cols-2 gap-3">
                 <Select label="Year" value={formData.year?.toString()} onChange={e => setFormData({...formData, year: parseInt(e.target.value)})} options={[{value:'1', label:'Year 1'},{value:'2', label:'Year 2'},{value:'3', label:'Year 3'},{value:'4', label:'Year 4'}]} />
                 <Select label="Semester" value={formData.semester?.toString()} onChange={e => setFormData({...formData, semester: parseInt(e.target.value)})} options={[{value:'1', label:'Sem 1'},{value:'2', label:'Sem 2'},{value:'3', label:'Sem 3'}]} />

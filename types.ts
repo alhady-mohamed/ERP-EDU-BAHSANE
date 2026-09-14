@@ -152,6 +152,7 @@ export interface Exam {
   program: string;
   year: number;
   semester: number;
+  shiftId?: string;
 }
 
 export interface ExamResult {

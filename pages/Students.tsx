@@ -27,6 +27,7 @@ export const Students = () => {
   const [searchTerm, setSearchTerm] = useState('');
   const [filterFaculty, setFilterFaculty] = useState('All');
   const [filterProgram, setFilterProgram] = useState('All');
+  const [filterClass, setFilterClass] = useState('All');
   
   // Behavior Modal
   const [isAddingBehavior, setIsAddingBehavior] = useState(false);
@@ -78,9 +79,15 @@ export const Students = () => {
         `${s.firstName} ${s.lastName}`.toLowerCase().includes(searchTerm.toLowerCase()) || 
         s.studentId.toLowerCase().includes(searchTerm.toLowerCase());
       const matchesFaculty = filterFaculty === 'All' || s.faculty === filterFaculty;
-      return matchesSearch && matchesFaculty;
+      const matchesProgram = filterProgram === 'All' || s.program === filterProgram;
+      let matchesClass = true;
+      if (filterClass !== 'All') {
+          const cls = classes.find(c => c.id === filterClass);
+          matchesClass = !!cls && cls.studentIds.includes(s.id);
+      }
+      return matchesSearch && matchesFaculty && matchesProgram && matchesClass;
     });
-  }, [students, searchTerm, filterFaculty]);
+  }, [students, searchTerm, filterFaculty, filterProgram, filterClass, classes]);
 
   const uniqueFaculties = useMemo(() => {
     const uniqueMap = new Map();
@@ -105,6 +112,22 @@ export const Students = () => {
       return matchFaculty && matchProgram;
     });
   }, [classes, formData.faculty, formData.program]);
+
+  const availableProgramsForFilter = useMemo(() => {
+    if (filterFaculty === 'All') {
+       const progs = new Set<string>();
+       faculties.forEach(f => f.programs.forEach(p => progs.add(p.name)));
+       return Array.from(progs).sort();
+    }
+    return faculties.find(f => f.name === filterFaculty)?.programs.map(p => p.name) || [];
+  }, [filterFaculty, faculties]);
+
+  const availableClassesForFilter = useMemo(() => {
+    let filtered = classes;
+    if (filterFaculty !== 'All') filtered = filtered.filter(c => c.faculty === filterFaculty);
+    if (filterProgram !== 'All') filtered = filtered.filter(c => c.program === filterProgram);
+    return filtered;
+  }, [classes, filterFaculty, filterProgram]);
 
   const getStatusStyles = (status: string) => {
     switch (status) {
@@ -430,6 +453,43 @@ export const Students = () => {
         </div>
       </div>
 
+      {/* Filters */}
+      <div className="bg-white dark:bg-slate-800 p-4 rounded-[1.5rem] border border-gray-100 dark:border-slate-700 shadow-sm grid grid-cols-1 md:grid-cols-3 gap-4 animate-in fade-in duration-300">
+        <div className="flex flex-col gap-1.5">
+          <label className="text-[10px] font-black uppercase text-gray-400 tracking-widest px-1">Filter by Faculty</label>
+          <select 
+             value={filterFaculty} 
+             onChange={e => { setFilterFaculty(e.target.value); setFilterProgram('All'); setFilterClass('All'); }} 
+             className="w-full px-4 py-2.5 rounded-xl border border-gray-200 dark:border-slate-700 bg-gray-50 dark:bg-slate-900 text-sm font-semibold text-gray-900 dark:text-white focus:ring-4 focus:ring-indigo-500/10 focus:border-indigo-500 outline-none transition-all shadow-inner"
+          >
+            <option value="All">All Faculties</option>
+            {uniqueFaculties.map(f => <option key={f.name} value={f.name}>{f.name}</option>)}
+          </select>
+        </div>
+        <div className="flex flex-col gap-1.5">
+          <label className="text-[10px] font-black uppercase text-gray-400 tracking-widest px-1">Filter by Program</label>
+          <select 
+             value={filterProgram} 
+             onChange={e => { setFilterProgram(e.target.value); setFilterClass('All'); }} 
+             className="w-full px-4 py-2.5 rounded-xl border border-gray-200 dark:border-slate-700 bg-gray-50 dark:bg-slate-900 text-sm font-semibold text-gray-900 dark:text-white focus:ring-4 focus:ring-indigo-500/10 focus:border-indigo-500 outline-none transition-all shadow-inner"
+          >
+            <option value="All">All Programs</option>
+            {availableProgramsForFilter.map(p => <option key={p} value={p}>{p}</option>)}
+          </select>
+        </div>
+        <div className="flex flex-col gap-1.5">
+          <label className="text-[10px] font-black uppercase text-gray-400 tracking-widest px-1">Filter by Class</label>
+          <select 
+             value={filterClass} 
+             onChange={e => setFilterClass(e.target.value)} 
+             className="w-full px-4 py-2.5 rounded-xl border border-gray-200 dark:border-slate-700 bg-gray-50 dark:bg-slate-900 text-sm font-semibold text-gray-900 dark:text-white focus:ring-4 focus:ring-indigo-500/10 focus:border-indigo-500 outline-none transition-all shadow-inner"
+          >
+            <option value="All">All Classes</option>
+            {availableClassesForFilter.map(c => <option key={c.id} value={c.id}>{c.name} (Y{c.year}-S{c.semester})</option>)}
+          </select>
+        </div>
+      </div>
+
       {/* Table */}
       <div className="bg-white dark:bg-slate-800 rounded-[2.5rem] shadow-sm border border-gray-100 dark:border-slate-700 overflow-hidden">
         <div className="overflow-x-auto">
@@ -490,7 +550,7 @@ export const Students = () => {
            </div>
            <div className="grid grid-cols-2 gap-4">
               <Input label="Enrollment Date" type="date" required value={formData.enrollmentDate} onChange={e => setFormData({...formData, enrollmentDate: e.target.value})} />
-              <Input label="Semester Tuition Fee ($)" type="number" required value={formData.tuitionFee} onChange={e => setFormData({...formData, tuitionFee: parseFloat(e.target.value) || 0})} />
+              <Input label="Semester Tuition Fee ($)" type="number" required value={formData.tuitionFee === undefined ? '' : formData.tuitionFee} onChange={e => setFormData({...formData, tuitionFee: e.target.value ? parseFloat(e.target.value) : 0})} />
            </div>
            
            <div className="space-y-1.5">

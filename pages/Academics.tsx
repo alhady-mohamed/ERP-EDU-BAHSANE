@@ -1191,7 +1191,7 @@ export const Academics = () => {
                    <Input label="Room Name / ID" required value={roomFormData.name} onChange={e => setRoomFormData({...roomFormData, name: e.target.value})} />
                    <div className="grid grid-cols-2 gap-4">
                       <Input label="Building" required value={roomFormData.building} onChange={e => setRoomFormData({...roomFormData, building: e.target.value})} />
-                      <Input label="Capacity" type="number" required value={roomFormData.capacity} onChange={e => setRoomFormData({...roomFormData, capacity: parseInt(e.target.value)})} />
+                      <Input label="Capacity" type="number" required value={roomFormData.capacity === undefined ? '' : roomFormData.capacity} onChange={e => setRoomFormData({...roomFormData, capacity: e.target.value ? parseInt(e.target.value) : 0})} />
                    </div>
                    <Select label="Facility Type" value={roomFormData.type} onChange={e => setRoomFormData({...roomFormData, type: e.target.value as any})} options={[{value:'Classroom', label:'Classroom'}, {value:'Lab', label:'Lab'}, {value:'Lecture Hall', label:'Lecture Hall'}, {value:'Office', label:'Office'}]} />
                 </>

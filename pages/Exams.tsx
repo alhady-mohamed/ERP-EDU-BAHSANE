@@ -19,7 +19,7 @@ export const Exams = () => {
     exams, instructors, students, examResults,
     addExam, updateExam, requestDeletion, faculties, 
     addExamResult, updateExamResult, courses,
-    classes, updateClass
+    classes, updateClass, shifts
   } = useData();
   
   const [isModalOpen, setIsModalOpen] = useState(false);
@@ -27,6 +27,7 @@ export const Exams = () => {
   const [viewingExam, setViewingExam] = useState<Exam | null>(null);
   const [isExportMenuOpen, setIsExportMenuOpen] = useState(false);
   const [isPerformanceExportOpen, setIsPerformanceExportOpen] = useState(false);
+  const [isResultExportMenuOpen, setIsResultExportMenuOpen] = useState(false);
   const [searchTerm, setSearchTerm] = useState('');
   
   const [tempScores, setTempScores] = useState<Record<string, number>>({});
@@ -63,12 +64,14 @@ export const Exams = () => {
   }[]>([]);
 
   const [formData, setFormData] = useState<Partial<Exam>>({
-    subject: '', date: '', durationMinutes: 60, totalMarks: 100, instructorId: '', faculty: '', program: '', year: 1, semester: 1, classId: '', courseId: ''
+    subject: '', date: '', durationMinutes: 60, totalMarks: 100, instructorId: '', faculty: '', program: '', year: 1, semester: 1, classId: '', courseId: '', shiftId: ''
   });
+  const [durationUnit, setDurationUnit] = useState<'min' | 'hour'>('min');
 
   const handleOpenAdd = () => {
     setEditingExam(null);
-    setFormData({ subject: '', date: '', durationMinutes: 60, totalMarks: 100, instructorId: '', faculty: '', program: '', year: 1, semester: 1, classId: '', courseId: '' });
+    setFormData({ subject: '', date: '', durationMinutes: 60, totalMarks: 100, instructorId: '', faculty: '', program: '', year: 1, semester: 1, classId: '', courseId: '', shiftId: '' });
+    setDurationUnit('min');
     setIsModalOpen(true);
   };
 
@@ -80,6 +83,38 @@ export const Exams = () => {
       .filter(r => r.examId === exam.id)
       .forEach(r => { initialScores[r.studentId] = r.score; });
     setTempScores(initialScores);
+  };
+
+  const availableClassesForForm = useMemo(() => {
+    return classes.filter(c => {
+      const matchFaculty = !formData.faculty || c.faculty === formData.faculty;
+      const matchProgram = !formData.program || c.program === formData.program;
+      return matchFaculty && matchProgram;
+    });
+  }, [classes, formData.faculty, formData.program]);
+
+  const availableCoursesForForm = useMemo(() => {
+    return courses.filter(c => {
+      const matchFaculty = !formData.faculty || c.faculty === formData.faculty || c.isGeneral;
+      const matchProgram = !formData.program || c.program === formData.program || c.isGeneral;
+      return matchFaculty && matchProgram;
+    });
+  }, [courses, formData.faculty, formData.program]);
+
+  const handleClassSelection = (clsId: string) => {
+    const cls = classes.find(c => c.id === clsId);
+    if (cls) {
+      setFormData(prev => ({
+        ...prev,
+        classId: cls.id,
+        faculty: cls.faculty,
+        program: cls.program,
+        year: cls.year,
+        semester: cls.semester
+      }));
+    } else {
+      setFormData(prev => ({ ...prev, classId: '' }));
+    }
   };
 
   const handleDeleteRequest = (id: string, name: string, type: 'Exam' | 'ExamResult') => {
@@ -115,7 +150,7 @@ export const Exams = () => {
         if (formData.classId) {
             const cls = classes.find(c => c.id === formData.classId);
             if (cls) {
-                updateClass({ ...cls, examIds: [...cls.examIds, examId] });
+                updateClass({ ...cls, examIds: [...(cls.examIds || []), examId] });
             }
         }
     }
@@ -144,6 +179,66 @@ export const Exams = () => {
 
     setIsSavingResults(false);
     setViewingExam(null);
+  };
+
+  const handleExportResultsCSV = () => {
+    if (!viewingExam) return;
+    
+    const headers = ['Student ID', 'First Name', 'Last Name', 'Score', 'Max Score', 'Status'];
+    const rows = targetStudents.map(student => {
+      const score = tempScores[student.id] || 0;
+      const pct = (score / viewingExam.totalMarks) * 100;
+      const status = pct >= 50 ? 'Pass' : 'Fail';
+      return [
+        `"${student.studentId}"`,
+        `"${student.firstName}"`,
+        `"${student.lastName}"`,
+        score,
+        viewingExam.totalMarks,
+        `"${status}"`
+      ];
+    });
+
+    const csvContent = [headers.join(','), ...rows.map(r => r.join(','))].join('\n');
+    const blob = new Blob([csvContent], { type: 'text/csv;charset=utf-8;' });
+    const link = document.createElement('a');
+    link.href = URL.createObjectURL(blob);
+    link.download = `Exam_Results_${viewingExam.subject.replace(/\s+/g, '_')}.csv`;
+    link.click();
+  };
+
+  const handleExportResultsPDF = () => {
+    if (!viewingExam) return;
+    const doc = new jsPDF();
+    doc.setFontSize(16);
+    doc.text(`Assessment Results: ${viewingExam.subject}`, 14, 20);
+    doc.setFontSize(10);
+    doc.text(`${viewingExam.faculty} - ${viewingExam.program} - Year ${viewingExam.year} Sem ${viewingExam.semester}`, 14, 28);
+    
+    const headers = [['Student ID', 'First Name', 'Last Name', 'Score', 'Max Score', 'Status']];
+    const rows = targetStudents.map(student => {
+      const score = tempScores[student.id] || 0;
+      const pct = (score / viewingExam.totalMarks) * 100;
+      const status = pct >= 50 ? 'Pass' : 'Fail';
+      return [
+        student.studentId,
+        student.firstName,
+        student.lastName,
+        score.toString(),
+        viewingExam.totalMarks.toString(),
+        status
+      ];
+    });
+
+    autoTable(doc, {
+      startY: 35,
+      head: headers,
+      body: rows,
+      styles: { fontSize: 8 },
+      headStyles: { fillColor: [79, 70, 229] }
+    });
+
+    doc.save(`Exam_Results_${viewingExam.subject.replace(/\s+/g, '_')}.pdf`);
   };
 
   const filteredExams = useMemo(() => {
@@ -394,8 +489,8 @@ export const Exams = () => {
                   <tr key={exam.id} className="hover:bg-gray-50 dark:hover:bg-slate-700/20 group transition-colors cursor-pointer" onClick={() => handleOpenDetail(exam)}>
                     <td className="px-8 py-5"><div className="flex items-center gap-3"><div className="p-2.5 bg-indigo-50 dark:bg-indigo-900/30 text-indigo-600 rounded-xl"><ClipboardList size={18} /></div><div><span className="font-black text-gray-900 dark:text-white text-sm">{exam.subject}</span><p className="text-[10px] font-mono font-bold text-gray-400 uppercase tracking-tighter mt-0.5">UID: {exam.id.slice(0, 8)}</p></div></div></td>
                     <td className="px-6 py-5 text-center"><div className="flex flex-col items-center"><span className="text-[10px] font-black text-indigo-600 dark:text-indigo-400 uppercase tracking-widest bg-indigo-50 dark:bg-indigo-900/30 px-2 py-0.5 rounded-lg">{exam.faculty}</span><span className="text-[9px] font-bold text-gray-400 uppercase tracking-widest mt-1">{exam.program}</span></div></td>
-                    <td className="px-6 py-5 text-center"><div className="inline-flex flex-col items-center gap-1"><div className="flex items-center gap-2 text-[10px] font-black text-gray-700 dark:text-gray-300"><Calendar size={12} className="text-indigo-500" /> {exam.date}</div><span className="text-[9px] font-black uppercase text-gray-400 flex items-center gap-1"><Clock size={10} /> {exam.durationMinutes} min</span></div></td>
-                    <td className="px-6 py-5 text-right pr-6 space-x-1" onClick={e => e.stopPropagation()}><div className="flex justify-end gap-1 opacity-0 group-hover:opacity-100 transition-opacity"><button onClick={() => handleOpenDetail(exam)} className="p-2.5 text-gray-400 hover:text-indigo-600 transition-all"><Eye size={18}/></button><button onClick={() => { setEditingExam(exam); setFormData(exam); setIsModalOpen(true); }} className="p-2 text-gray-400 hover:text-blue-600 transition-all"><Pencil size={18}/></button><button onClick={() => handleDeleteRequest(exam.id, exam.subject, 'Exam')} className="p-2 text-gray-400 hover:text-rose-600 transition-all"><Trash2 size={18}/></button></div></td>
+                    <td className="px-6 py-5 text-center"><div className="inline-flex flex-col items-center gap-1"><div className="flex items-center gap-2 text-[10px] font-black text-gray-700 dark:text-gray-300"><Calendar size={12} className="text-indigo-500" /> {exam.date}</div><span className="text-[9px] font-black uppercase text-gray-400 flex items-center gap-1"><Clock size={10} /> {exam.durationMinutes >= 60 && exam.durationMinutes % 60 === 0 ? `${exam.durationMinutes / 60} h` : `${exam.durationMinutes} min`}</span></div></td>
+                    <td className="px-6 py-5 text-right pr-6 space-x-1" onClick={e => e.stopPropagation()}><div className="flex justify-end gap-1 opacity-0 group-hover:opacity-100 transition-opacity"><button onClick={() => handleOpenDetail(exam)} className="p-2.5 text-gray-400 hover:text-indigo-600 transition-all"><Eye size={18}/></button><button onClick={() => { setEditingExam(exam); setFormData(exam); setDurationUnit((exam.durationMinutes > 0 && exam.durationMinutes % 60 === 0) ? 'hour' : 'min'); setIsModalOpen(true); }} className="p-2 text-gray-400 hover:text-blue-600 transition-all"><Pencil size={18}/></button><button onClick={() => handleDeleteRequest(exam.id, exam.subject, 'Exam')} className="p-2 text-gray-400 hover:text-rose-600 transition-all"><Trash2 size={18}/></button></div></td>
                   </tr>
               ))}
             </tbody>
@@ -415,6 +510,37 @@ export const Exams = () => {
                 </div>
              </div>
              <div className="flex-1 space-y-6">
+                <div className="flex justify-between items-end px-2">
+                   <div>
+                      <h4 className="text-sm font-black text-gray-900 dark:text-white uppercase tracking-widest">Enrolled Candidates</h4>
+                      <p className="text-[10px] font-bold text-gray-400">Modify scores or bulk sync from institutional files</p>
+                   </div>
+                   <div className="flex items-center gap-2">
+                      <div className="relative">
+                         <button onClick={() => setIsResultExportMenuOpen(!isResultExportMenuOpen)} className="flex items-center gap-2 px-6 py-2.5 rounded-xl text-[10px] font-black uppercase tracking-widest bg-emerald-50 dark:bg-emerald-900/30 text-emerald-600 hover:bg-emerald-100 hover:scale-105 active:scale-95 transition-all shadow-sm">
+                            <Download size={16} /> Export <ChevronDown size={14} className={isResultExportMenuOpen ? 'rotate-180' : ''} />
+                         </button>
+                         {isResultExportMenuOpen && (
+                            <>
+                              <div className="fixed inset-0 z-10" onClick={() => setIsResultExportMenuOpen(false)}></div>
+                              <div className="absolute right-0 mt-2 w-56 bg-white dark:bg-slate-800 rounded-2xl shadow-2xl z-20 border border-gray-100 dark:border-slate-700 p-2 overflow-hidden animate-in fade-in zoom-in-95 duration-200">
+                                 <button onClick={() => { handleExportResultsCSV(); setIsResultExportMenuOpen(false); }} className="w-full text-left px-4 py-3 text-sm flex items-center gap-3 hover:bg-emerald-50 dark:hover:bg-emerald-900/20 rounded-xl transition-colors group">
+                                    <div className="p-2 bg-emerald-100 dark:bg-emerald-900/30 text-emerald-600 rounded-lg group-hover:scale-110 transition-transform"><FileText size={18}/></div>
+                                    <div className="flex flex-col"><span className="font-black text-xs">Excel / CSV</span><span className="text-[9px] text-gray-400 uppercase font-bold tracking-tight">Spreadsheet format</span></div>
+                                 </button>
+                                 <button onClick={() => { handleExportResultsPDF(); setIsResultExportMenuOpen(false); }} className="w-full text-left px-4 py-3 text-sm flex items-center gap-3 hover:bg-rose-50 dark:hover:bg-rose-900/20 rounded-xl transition-colors group">
+                                    <div className="p-2 bg-rose-100 dark:bg-rose-900/30 text-rose-600 rounded-lg group-hover:scale-110 transition-transform"><FileBadge size={18}/></div>
+                                    <div className="flex flex-col"><span className="font-black text-xs">A4 PDF Report</span><span className="text-[9px] text-gray-400 uppercase font-bold tracking-tight">Printable audit log</span></div>
+                                 </button>
+                              </div>
+                            </>
+                         )}
+                      </div>
+                      <button onClick={() => { setResultImportStep('input'); setIsResultImportOpen(true); }} className="flex items-center gap-2 px-6 py-2.5 rounded-xl text-[10px] font-black uppercase tracking-widest bg-blue-50 dark:bg-blue-900/30 text-blue-600 hover:bg-blue-100 hover:scale-105 active:scale-95 transition-all shadow-sm">
+                         <FileSpreadsheet size={16} /> Bulk Sync Scores
+                      </button>
+                   </div>
+                </div>
                 <div className="max-h-[400px] overflow-auto border-2 border-gray-100 dark:border-slate-700 rounded-[2.5rem] bg-gray-50/50 dark:bg-slate-900/50 shadow-inner">
                    <table className="w-full text-left">
                       <thead className="bg-white dark:bg-slate-800 border-b sticky top-0 z-10 shadow-sm">
@@ -444,16 +570,124 @@ export const Exams = () => {
         )}
       </Modal>
 
+      {/* BULK RESULT IMPORT MODAL */}
+      <Modal isOpen={isResultImportOpen} onClose={() => setIsResultImportOpen(false)} title="Mass Results Synchronization" size="xl">
+          <div className="space-y-6 animate-in duration-500">
+             {resultImportStep === 'input' ? (
+                <div className="space-y-8">
+                   <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
+                      <div className="bg-blue-50 dark:bg-blue-900/10 p-8 rounded-[2.5rem] border border-blue-100 dark:border-blue-900/30 flex flex-col justify-between relative overflow-hidden shadow-inner">
+                         <div className="z-10">
+                            <div className="flex items-center gap-3 mb-4"><div className="p-3 bg-white dark:bg-slate-800 rounded-2xl shadow-sm text-blue-600"><FileSpreadsheet size={32} /></div><h4 className="text-[10px] font-black text-blue-700 dark:text-blue-400 uppercase tracking-widest">Score Matrix Protocol</h4></div>
+                            <p className="text-sm text-blue-800 dark:text-blue-200 leading-relaxed font-medium mb-6">Format: StudentID, Score</p>
+                         </div>
+                         <button onClick={() => { const h = "StudentID,Score\nUNI-2023-1234, 85"; const blob = new Blob([h], {type:'text/csv'}); const l = document.createElement('a'); l.href = URL.createObjectURL(blob); l.download = 'scores_template.csv'; l.click(); }} className="z-10 inline-flex items-center gap-2 px-6 py-3 bg-blue-600 text-[#fafafa] rounded-2xl font-black uppercase text-[10px] tracking-widest hover:bg-blue-700 shadow-xl shadow-blue-600/20 transition-all group active:scale-95"><FileDown size={20} className="group-hover:translate-y-0.5 transition-transform" /> Download Template</button>
+                      </div>
+                      <div className="bg-slate-50 dark:bg-slate-900/50 p-6 rounded-[2.5rem] border border-dashed border-slate-200 dark:border-slate-800 flex flex-col items-center justify-center text-center group hover:border-blue-400 transition-all cursor-pointer relative overflow-hidden">
+                         <div className="p-6 bg-white dark:bg-slate-800 rounded-3xl shadow-sm mb-4 group-hover:scale-110 transition-transform"><Upload size={48} className="text-blue-500" /></div>
+                         <p className="text-[11px] text-gray-400 font-black uppercase tracking-widest mb-6">Drop scores file or browse disk</p>
+                         <label className="cursor-pointer relative z-10"><span className="bg-white dark:bg-slate-800 px-10 py-3.5 rounded-2xl border-2 dark:border-slate-700 text-[10px] font-black uppercase tracking-widest hover:shadow-2xl hover:border-blue-50 transition-all shadow-sm">Select CSV File</span><input type="file" accept=".csv" className="hidden" onChange={(e) => { const f = e.target.files?.[0]; if(f){ const r = new FileReader(); r.onload=(ev)=>setResultImportText(ev.target?.result as string); r.readAsText(f); } }} /></label>
+                      </div>
+                   </div>
+                   <textarea className="w-full h-64 p-6 text-xs font-mono border-2 border-gray-100 dark:border-slate-700 rounded-[2.5rem] bg-white dark:bg-slate-950 shadow-inner outline-none focus:ring-8 focus:ring-blue-500/5 transition-all" placeholder="UNI-2023-1234, 85&#10;UNI-2023-5678, 92" value={resultImportText} onChange={e => setResultImportText(e.target.value)} />
+                   <div className="flex justify-between items-center pt-6 border-t dark:border-slate-700">
+                      <button onClick={() => setResultImportText('')} type="button" className="text-rose-600 font-black uppercase text-[10px] tracking-widest hover:underline group flex items-center gap-2"><Trash2 size={16} className="group-hover:rotate-12 transition-transform" /> Clear Matrix</button>
+                      <Button onClick={handleResultImportParse} type="button" disabled={!resultImportText.trim()} className="h-14 px-12 rounded-2xl bg-blue-600 text-white font-black uppercase text-[11px] tracking-[0.2em] shadow-2xl shadow-blue-500/30 transition-all active:scale-95 flex items-center gap-3"><ShieldCheck size={24} /> Audit Score Board</Button>
+                   </div>
+                </div>
+             ) : (
+                <div className="space-y-6">
+                   <div className="max-h-[400px] overflow-auto border-2 border-gray-100 dark:border-slate-700 rounded-[2.5rem] bg-gray-50/30 dark:bg-slate-900/30 shadow-inner">
+                      <table className="w-full text-left">
+                         <thead className="bg-white dark:bg-slate-800 border-b sticky top-0 shadow-sm">
+                            <tr>
+                               <th className="px-6 py-4 text-[9px] font-black text-gray-400 uppercase tracking-widest">Candidate ID</th>
+                               <th className="px-6 py-4 text-[9px] font-black text-gray-400 uppercase tracking-widest">Candidate Name</th>
+                               <th className="px-6 py-4 text-[9px] font-black text-gray-400 uppercase tracking-widest">Score</th>
+                               <th className="px-6 py-4 text-[9px] font-black text-gray-400 uppercase tracking-widest text-right">Audit Status</th>
+                            </tr>
+                         </thead>
+                         <tbody className="divide-y divide-gray-100 dark:divide-slate-800">
+                            {parsedResultImports.map((p, i) => (
+                               <tr key={i} className={p.valid ? 'hover:bg-emerald-50/30 dark:hover:bg-emerald-900/10' : 'bg-rose-50/50 dark:bg-rose-900/10'}>
+                                  <td className="px-6 py-4 font-mono text-xs font-bold text-gray-500">{p.studentId}</td>
+                                  <td className="px-6 py-4 text-xs font-black text-gray-900 dark:text-white">{p.studentName || '-'}</td>
+                                  <td className="px-6 py-4 text-xs font-bold text-gray-900 dark:text-white">{p.valid ? p.score : '-'}</td>
+                                  <td className="px-6 py-4 text-right">
+                                     {p.valid ? <span className="text-[10px] font-black text-emerald-600 bg-emerald-50 px-3 py-1 rounded-full uppercase tracking-widest">Verified</span> : <span className="text-[10px] font-black text-rose-600 bg-rose-50 px-3 py-1 rounded-full uppercase tracking-widest">{p.message}</span>}
+                                  </td>
+                               </tr>
+                            ))}
+                         </tbody>
+                      </table>
+                   </div>
+                   <div className="flex justify-between items-center pt-6 border-t dark:border-slate-700">
+                      <Button variant="ghost" type="button" onClick={() => setResultImportStep('input')} className="rounded-xl px-8 h-12 text-[10px] font-black uppercase text-gray-400">Back to Editor</Button>
+                      <Button onClick={confirmResultImport} type="button" disabled={parsedResultImports.filter(p => p.valid).length === 0} className="h-14 px-14 rounded-2xl bg-indigo-600 hover:bg-indigo-700 text-white font-black uppercase text-[11px] tracking-[0.2em] shadow-2xl shadow-indigo-600/30 transition-all active:scale-95 flex items-center gap-3"><Zap size={24} /> Commit Verified Scores ({parsedResultImports.filter(p => p.valid).length})</Button>
+                   </div>
+                </div>
+             )}
+          </div>
+      </Modal>
+
       <Modal isOpen={isModalOpen} onClose={() => setIsModalOpen(false)} title={editingExam ? "Modify Assessment" : "Schedule Assessment"}>
         <form onSubmit={handleSubmit} className="space-y-6">
           <Input label="Assessment Title" required value={formData.subject} onChange={e => setFormData({...formData, subject: e.target.value})} />
           <div className="grid grid-cols-2 gap-4">
              <Input label="Scheduled Date" type="date" required value={formData.date} onChange={e => setFormData({...formData, date: e.target.value})} />
-             <Input label="Total Marks" type="number" required value={formData.totalMarks} onChange={e => setFormData({...formData, totalMarks: parseInt(e.target.value)})} />
+             <Input label="Total Marks" type="number" required value={formData.totalMarks === undefined ? '' : formData.totalMarks} onChange={e => setFormData({...formData, totalMarks: e.target.value ? parseInt(e.target.value) : 0})} />
           </div>
+          
+          <div className="space-y-1.5">
+             <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">Assessment Duration</label>
+             <div className="flex gap-3">
+                <input 
+                   type="number" 
+                   required 
+                   className="w-full px-3 py-2 border border-gray-300 dark:border-slate-600 rounded-lg shadow-sm focus:ring-2 focus:ring-[var(--color-primary)] focus:border-[var(--color-primary)] bg-white dark:bg-slate-700 text-gray-900 dark:text-white sm:text-sm"
+                   value={formData.durationMinutes === undefined ? '' : (durationUnit === 'hour' ? formData.durationMinutes / 60 : formData.durationMinutes)} 
+                   onChange={e => setFormData({...formData, durationMinutes: e.target.value ? (durationUnit === 'hour' ? parseInt(e.target.value) * 60 : parseInt(e.target.value)) : 0})} 
+                />
+                <select 
+                   className="px-3 py-2 border border-gray-300 dark:border-slate-600 rounded-lg shadow-sm focus:ring-2 focus:ring-[var(--color-primary)] focus:border-[var(--color-primary)] bg-white dark:bg-slate-700 text-gray-900 dark:text-white sm:text-sm min-w-[120px]"
+                   value={durationUnit}
+                   onChange={e => setDurationUnit(e.target.value as 'min' | 'hour')}
+                >
+                   <option value="min">Minutes</option>
+                   <option value="hour">Hours</option>
+                </select>
+             </div>
+          </div>
+
           <div className="grid grid-cols-2 gap-4">
              <Select label="Faculty" required value={formData.faculty} onChange={e => setFormData({...formData, faculty: e.target.value, program: ''})} options={[{ value: '', label: 'Select Domain...' }, ...faculties.map(f => ({ value: f.name, label: f.name }))]} />
              <Select label="Program" required disabled={!formData.faculty} value={formData.program} onChange={e => setFormData({...formData, program: e.target.value})} options={[{ value: '', label: 'Select Unit...' }, ...(faculties.find(f => f.name === formData.faculty)?.programs.map(p => ({value: p.name, label: p.name})) || [])]} />
+          </div>
+          <div className="space-y-4">
+             <Select 
+                label="Class Cohort" 
+                value={formData.classId} 
+                onChange={e => handleClassSelection(e.target.value)} 
+                options={[{ value: '', label: 'Select Class Cohort...' }, ...availableClassesForForm.map(c => ({ value: c.id, label: `${c.name} (Year ${c.year} - Sem ${c.semester})` }))]} 
+             />
+             <Select 
+                label="Course Module" 
+                required 
+                disabled={!formData.faculty || !formData.program}
+                value={formData.courseId} 
+                onChange={e => {
+                  const course = courses.find(c => c.id === e.target.value);
+                  setFormData({...formData, courseId: e.target.value, subject: course ? course.name : formData.subject});
+                }} 
+                options={[{ value: '', label: 'Select Course Module...' }, ...availableCoursesForForm.map(c => ({ value: c.id, label: `${c.code}: ${c.name}` }))]} 
+             />
+             <Select 
+                label="Shift" 
+                required 
+                value={formData.shiftId} 
+                onChange={e => setFormData({...formData, shiftId: e.target.value})} 
+                options={[{ value: '', label: 'Select Shift...' }, ...shifts.map(s => ({ value: s.id, label: `${s.name} (${s.startTime} - ${s.endTime})` }))]} 
+             />
           </div>
           <div className="flex justify-end gap-3 pt-6 border-t dark:border-slate-700">
             <Button type="button" variant="ghost" onClick={() => setIsModalOpen(false)} className="rounded-xl px-10 h-12 text-[10px] font-black uppercase text-gray-400">Abort</Button>

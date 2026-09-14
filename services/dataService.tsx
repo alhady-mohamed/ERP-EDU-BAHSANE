@@ -772,6 +772,17 @@ export const DataProvider: React.FC<{ children: ReactNode }> = ({ children }) =>
     if (req.entityType === 'Finance') deleteTransaction(req.entityId);
     if (req.entityType === 'LeaveRequest') deleteLeaveRequest(req.entityId);
     if (req.entityType === 'JobVacancy') deleteJobVacancy(req.entityId);
+    if (req.entityType === 'Course') deleteCourse(req.entityId);
+    if (req.entityType === 'Exam') deleteExam(req.entityId);
+    if (req.entityType === 'ExamResult') deleteExamResult(req.entityId);
+    if (req.entityType === 'Attendance') deleteAttendance(req.entityId);
+    if (req.entityType === 'BehaviorRecord') deleteBehaviorRecord(req.entityId);
+    if (req.entityType === 'Faculty') deleteFaculty(req.entityId);
+    if (req.entityType === 'Room') deleteRoom(req.entityId);
+    if (req.entityType === 'Shift') deleteShift(req.entityId);
+    if (req.entityType === 'Class') deleteClass(req.entityId);
+    if (req.entityType === 'SystemUser') deleteSystemUser(req.entityId);
+    if (req.entityType === 'RoleDefinition') deleteRoleDefinition(req.entityId);
     logAction('DELETE', req.entityType, `APPROVED: ${req.entityName}`, 'Audit -> Approvals');
   };
   const rejectDeletionRequest = (id: string) => { const req = deletionRequests.find(r => r.id === id); if (req) updatedeletionRequestsDb({ ...req, status: 'Rejected' });; };
