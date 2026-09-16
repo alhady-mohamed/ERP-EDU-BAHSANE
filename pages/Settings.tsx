@@ -1,14 +1,17 @@
 import React, { useState, useEffect } from 'react';
 import { useData } from '../services/dataService';
 import { COLOR_PRESETS } from '../constants';
-import { Moon, Sun, Check, Camera, User, Mail, Briefcase, Save, Lock, Image as ImageIcon, Globe, LifeBuoy, MessageCircle, FileText, HelpCircle } from 'lucide-react';
+import { Moon, Sun, Check, Camera, User, Mail, Briefcase, Save, Lock, Image as ImageIcon, Globe, LifeBuoy, MessageCircle, FileText, HelpCircle, Settings as SettingsIcon } from 'lucide-react';
 import { Button } from '../components/ui';
 
 export const Settings = () => {
-  const { theme, setThemeMode, setPrimaryColor, setSystemLanguage, userProfile, updateUserProfile, hasPower, isLandingPageEnabled, setLandingPageEnabled } = useData();
+  const { theme, setThemeMode, setPrimaryColor, setSystemLanguage, userProfile, updateUserProfile, hasPower, isLandingPageEnabled, setLandingPageEnabled, universityInfo, setUniversityInfo } = useData();
+  const [activeTab, setActiveTab] = useState<'personal' | 'appearance' | 'system' | 'institution'>('personal');
   const [showToggleToast, setShowToggleToast] = useState(false);
   const [formData, setFormData] = useState(userProfile);
   const [isSaved, setIsSaved] = useState(false);
+  const [instData, setInstData] = useState(universityInfo);
+  const [isInstSaved, setIsInstSaved] = useState(false);
 
   // Security Check: Only Administrators (MANAGEMENT power) can change registry identity (Name/Email)
   const canEditIdentityMetadata = hasPower('MANAGEMENT');
@@ -17,12 +20,18 @@ export const Settings = () => {
     setFormData(userProfile);
   }, [userProfile]);
 
+  useEffect(() => {
+    setInstData(universityInfo);
+  }, [universityInfo]);
+
   const handleImageUpload = (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
     if (file) {
-      // Simulate file upload with ObjectURL for demo purposes
-      const url = URL.createObjectURL(file);
-      setFormData(prev => ({ ...prev, avatarUrl: url }));
+      const reader = new FileReader();
+      reader.onloadend = () => {
+        setFormData(prev => ({ ...prev, avatarUrl: reader.result as string }));
+      };
+      reader.readAsDataURL(file);
     }
   };
 
@@ -41,6 +50,46 @@ export const Settings = () => {
     setTimeout(() => setIsSaved(false), 2000);
   };
 
+  const handleInstImageUpload = (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    if (file) {
+      const reader = new FileReader();
+      reader.onloadend = () => {
+        setInstData(prev => ({ ...prev, logoUrl: reader.result as string }));
+      };
+      reader.readAsDataURL(file);
+    }
+  };
+
+  const handleHeaderImageUpload = (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    if (file) {
+      const reader = new FileReader();
+      reader.onloadend = () => {
+        setInstData(prev => ({ ...prev, headerImageUrl: reader.result as string }));
+      };
+      reader.readAsDataURL(file);
+    }
+  };
+
+  const handleFooterImageUpload = (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    if (file) {
+      const reader = new FileReader();
+      reader.onloadend = () => {
+        setInstData(prev => ({ ...prev, footerImageUrl: reader.result as string }));
+      };
+      reader.readAsDataURL(file);
+    }
+  };
+
+  const handleInstSubmit = (e: React.FormEvent) => {
+    e.preventDefault();
+    setUniversityInfo(instData);
+    setIsInstSaved(true);
+    setTimeout(() => setIsInstSaved(false), 2000);
+  };
+
   const languages = [
     { code: 'en', label: 'English', native: 'English' },
     { code: 'so', label: 'Somali', native: 'Soomaali' },
@@ -50,8 +99,38 @@ export const Settings = () => {
 
   return (
     <div className="max-w-2xl mx-auto space-y-8 animate-in fade-in duration-500 pb-20">
-      {/* Profile & Identity Section */}
-      <div className="bg-white dark:bg-slate-800 p-8 rounded-[2rem] shadow-sm border border-gray-100 dark:border-slate-700">
+      <div className="flex p-1 bg-gray-100/80 dark:bg-slate-800/80 backdrop-blur-md rounded-2xl w-full sm:w-max overflow-x-auto">
+        <button
+          onClick={() => setActiveTab('personal')}
+          className={`flex items-center gap-2 px-6 py-3 rounded-xl text-xs font-black uppercase tracking-widest transition-all ${activeTab === 'personal' ? 'bg-white dark:bg-slate-700 text-indigo-600 dark:text-indigo-400 shadow-sm' : 'text-gray-500 dark:text-gray-400 hover:text-gray-900 dark:hover:text-white hover:bg-gray-200/50 dark:hover:bg-slate-700/50'}`}
+        >
+          <User size={16} /> Personal
+        </button>
+        {canEditIdentityMetadata && (
+          <button
+            onClick={() => setActiveTab('institution')}
+            className={`flex items-center gap-2 px-6 py-3 rounded-xl text-xs font-black uppercase tracking-widest transition-all ${activeTab === 'institution' ? 'bg-white dark:bg-slate-700 text-indigo-600 dark:text-indigo-400 shadow-sm' : 'text-gray-500 dark:text-gray-400 hover:text-gray-900 dark:hover:text-white hover:bg-gray-200/50 dark:hover:bg-slate-700/50'}`}
+          >
+            <Briefcase size={16} /> Institution
+          </button>
+        )}
+        <button
+          onClick={() => setActiveTab('appearance')}
+          className={`flex items-center gap-2 px-6 py-3 rounded-xl text-xs font-black uppercase tracking-widest transition-all ${activeTab === 'appearance' ? 'bg-white dark:bg-slate-700 text-indigo-600 dark:text-indigo-400 shadow-sm' : 'text-gray-500 dark:text-gray-400 hover:text-gray-900 dark:hover:text-white hover:bg-gray-200/50 dark:hover:bg-slate-700/50'}`}
+        >
+          <Moon size={16} /> Appearance
+        </button>
+        <button
+          onClick={() => setActiveTab('system')}
+          className={`flex items-center gap-2 px-6 py-3 rounded-xl text-xs font-black uppercase tracking-widest transition-all ${activeTab === 'system' ? 'bg-white dark:bg-slate-700 text-indigo-600 dark:text-indigo-400 shadow-sm' : 'text-gray-500 dark:text-gray-400 hover:text-gray-900 dark:hover:text-white hover:bg-gray-200/50 dark:hover:bg-slate-700/50'}`}
+        >
+          <SettingsIcon size={16} /> System
+        </button>
+      </div>
+
+      {activeTab === 'personal' && (
+      <div className="bg-white dark:bg-slate-800 p-8 rounded-[2rem] shadow-sm border border-gray-100 dark:border-slate-700 animate-in fade-in slide-in-from-bottom-4 duration-300">
+        {/* Profile & Identity Section */}
         <div className="flex justify-between items-center mb-8">
            <div>
               <h3 className="text-xl font-black text-gray-900 dark:text-white uppercase tracking-tight">Identity Management</h3>
@@ -168,9 +247,12 @@ export const Settings = () => {
           </div>
         </form>
       </div>
+      )}
 
+      {activeTab === 'appearance' && (
+      <>
       {/* Appearance Section */}
-      <div className="bg-white dark:bg-slate-800 p-8 rounded-[2rem] shadow-sm border border-gray-100 dark:border-slate-700">
+      <div className="bg-white dark:bg-slate-800 p-8 rounded-[2rem] shadow-sm border border-gray-100 dark:border-slate-700 animate-in fade-in slide-in-from-bottom-4 duration-300">
         <h3 className="text-xl font-black text-gray-900 dark:text-white uppercase tracking-tight mb-8">System Aesthetics</h3>
         
         <div className="grid grid-cols-1 md:grid-cols-2 gap-12">
@@ -301,9 +383,12 @@ export const Settings = () => {
            </div>
         </div>
       </div>
+      </>
+      )}
 
-      {/* Advanced System Prefs (Read Only for non-mgmt) */}
-      <div className={`bg-white dark:bg-slate-800 p-8 rounded-[2rem] shadow-sm border border-gray-100 dark:border-slate-700 transition-opacity ${!hasPower('MANAGEMENT') ? 'opacity-40' : ''}`}>
+      {activeTab === 'system' && (
+      <div className={`bg-white dark:bg-slate-800 p-8 rounded-[2rem] shadow-sm border border-gray-100 dark:border-slate-700 transition-opacity animate-in fade-in slide-in-from-bottom-4 duration-300 ${!hasPower('MANAGEMENT') ? 'opacity-40' : ''}`}>
+        {/* Advanced System Prefs (Read Only for non-mgmt) */}
         <div className="flex justify-between items-center mb-6">
            <div>
               <h3 className="text-xl font-black text-gray-900 dark:text-white uppercase tracking-tight">System Preferences</h3>
@@ -347,6 +432,111 @@ export const Settings = () => {
         </div>
 
       </div>
+      )}
+
+      {activeTab === 'institution' && canEditIdentityMetadata && (
+      <div className="bg-white dark:bg-slate-800 p-8 rounded-[2rem] shadow-sm border border-gray-100 dark:border-slate-700 animate-in fade-in slide-in-from-bottom-4 duration-300">
+        <div className="flex justify-between items-center mb-8">
+           <div>
+              <h3 className="text-xl font-black text-gray-900 dark:text-white uppercase tracking-tight">Institution Details</h3>
+              <p className="text-xs text-gray-500 font-medium italic">Configure official university information for exports and reports</p>
+           </div>
+        </div>
+        
+        <form onSubmit={handleInstSubmit} className="space-y-8">
+          <div className="flex flex-col sm:flex-row items-center gap-8 p-6 bg-slate-50 dark:bg-slate-900/50 rounded-3xl border border-dashed border-slate-200 dark:border-slate-700">
+            <div className="relative group cursor-pointer">
+              <div className="w-28 h-28 rounded-3xl overflow-hidden border-4 border-white dark:border-slate-800 shadow-xl bg-gray-100 dark:bg-slate-800 flex items-center justify-center transition-transform group-hover:scale-105 duration-300">
+                {instData?.logoUrl ? (
+                  <img src={instData.logoUrl} alt="Logo" className="w-full h-full object-contain" />
+                ) : (
+                  <ImageIcon size={32} className="text-gray-400" />
+                )}
+              </div>
+              <label className="absolute inset-0 flex flex-col items-center justify-center bg-black/50 text-white opacity-0 group-hover:opacity-100 transition-opacity rounded-3xl cursor-pointer">
+                <Camera size={20} className="mb-1" />
+                <span className="text-[9px] font-black uppercase tracking-widest">Update Logo</span>
+                <input type="file" accept="image/*" className="hidden" onChange={handleInstImageUpload} />
+              </label>
+            </div>
+            <div>
+              <h4 className="text-sm font-black text-gray-900 dark:text-white uppercase tracking-tight">Institution Logo</h4>
+              <p className="text-[10px] text-gray-500 font-bold mt-1 max-w-sm">Upload a high-resolution logo to appear on printed reports, ID cards, and official transcripts.</p>
+            </div>
+          </div>
+
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+            <div className="space-y-2">
+              <label className="text-[10px] font-black text-gray-400 uppercase tracking-widest px-1">Institution Name</label>
+              <input type="text" value={instData?.name || ''} onChange={e => setInstData({...instData, name: e.target.value})} className="w-full bg-gray-50 dark:bg-slate-900 border-none rounded-xl px-4 py-3 text-sm font-bold text-gray-900 dark:text-white focus:ring-2 focus:ring-indigo-500/20" placeholder="e.g. EduBahsane University" />
+            </div>
+            <div className="space-y-2">
+              <label className="text-[10px] font-black text-gray-400 uppercase tracking-widest px-1">Contact Email</label>
+              <input type="email" value={instData?.email || ''} onChange={e => setInstData({...instData, email: e.target.value})} className="w-full bg-gray-50 dark:bg-slate-900 border-none rounded-xl px-4 py-3 text-sm font-bold text-gray-900 dark:text-white focus:ring-2 focus:ring-indigo-500/20" placeholder="info@university.edu" />
+            </div>
+            <div className="space-y-2">
+              <label className="text-[10px] font-black text-gray-400 uppercase tracking-widest px-1">Phone Number</label>
+              <input type="text" value={instData?.phone || ''} onChange={e => setInstData({...instData, phone: e.target.value})} className="w-full bg-gray-50 dark:bg-slate-900 border-none rounded-xl px-4 py-3 text-sm font-bold text-gray-900 dark:text-white focus:ring-2 focus:ring-indigo-500/20" placeholder="+1 234 567 8900" />
+            </div>
+            <div className="space-y-2">
+              <label className="text-[10px] font-black text-gray-400 uppercase tracking-widest px-1">Website URL</label>
+              <input type="text" value={instData?.website || ''} onChange={e => setInstData({...instData, website: e.target.value})} className="w-full bg-gray-50 dark:bg-slate-900 border-none rounded-xl px-4 py-3 text-sm font-bold text-gray-900 dark:text-white focus:ring-2 focus:ring-indigo-500/20" placeholder="www.university.edu" />
+            </div>
+            <div className="space-y-2 md:col-span-2">
+              <label className="text-[10px] font-black text-gray-400 uppercase tracking-widest px-1">Physical Address</label>
+              <input type="text" value={instData?.address || ''} onChange={e => setInstData({...instData, address: e.target.value})} className="w-full bg-gray-50 dark:bg-slate-900 border-none rounded-xl px-4 py-3 text-sm font-bold text-gray-900 dark:text-white focus:ring-2 focus:ring-indigo-500/20" placeholder="123 Academic Way, City, Country" />
+            </div>
+
+            <div className="md:col-span-2 grid grid-cols-1 md:grid-cols-2 gap-6 pt-4 border-t border-gray-100 dark:border-slate-700">
+              <div className="space-y-4">
+                <label className="text-[10px] font-black text-gray-400 uppercase tracking-widest px-1">Document Header Image</label>
+                <div className="relative group cursor-pointer border-2 border-dashed border-gray-200 dark:border-slate-700 rounded-2xl h-32 flex items-center justify-center overflow-hidden bg-gray-50 dark:bg-slate-900 hover:bg-gray-100 dark:hover:bg-slate-800 transition-colors">
+                  {instData?.headerImageUrl ? (
+                    <img src={instData.headerImageUrl} alt="Header" className="w-full h-full object-contain p-2" />
+                  ) : (
+                    <div className="text-center">
+                      <ImageIcon size={24} className="mx-auto text-gray-400 mb-2" />
+                      <span className="text-[10px] font-black uppercase tracking-widest text-gray-500">Upload Header</span>
+                    </div>
+                  )}
+                  <input type="file" accept="image/*" className="absolute inset-0 opacity-0 cursor-pointer" onChange={handleHeaderImageUpload} />
+                </div>
+                <div className="space-y-2">
+                  <label className="text-[10px] font-black text-gray-400 uppercase tracking-widest px-1">Or Header Text Fallback</label>
+                  <input type="text" value={instData?.headerText || ''} onChange={e => setInstData({...instData, headerText: e.target.value})} className="w-full bg-gray-50 dark:bg-slate-900 border-none rounded-xl px-4 py-3 text-sm font-bold text-gray-900 dark:text-white focus:ring-2 focus:ring-indigo-500/20" placeholder="Office of the Registrar" />
+                </div>
+              </div>
+              
+              <div className="space-y-4">
+                <label className="text-[10px] font-black text-gray-400 uppercase tracking-widest px-1">Document Footer Image</label>
+                <div className="relative group cursor-pointer border-2 border-dashed border-gray-200 dark:border-slate-700 rounded-2xl h-32 flex items-center justify-center overflow-hidden bg-gray-50 dark:bg-slate-900 hover:bg-gray-100 dark:hover:bg-slate-800 transition-colors">
+                  {instData?.footerImageUrl ? (
+                    <img src={instData.footerImageUrl} alt="Footer" className="w-full h-full object-contain p-2" />
+                  ) : (
+                    <div className="text-center">
+                      <ImageIcon size={24} className="mx-auto text-gray-400 mb-2" />
+                      <span className="text-[10px] font-black uppercase tracking-widest text-gray-500">Upload Footer</span>
+                    </div>
+                  )}
+                  <input type="file" accept="image/*" className="absolute inset-0 opacity-0 cursor-pointer" onChange={handleFooterImageUpload} />
+                </div>
+                <div className="space-y-2">
+                  <label className="text-[10px] font-black text-gray-400 uppercase tracking-widest px-1">Or Footer Text Fallback</label>
+                  <input type="text" value={instData?.footerText || ''} onChange={e => setInstData({...instData, footerText: e.target.value})} className="w-full bg-gray-50 dark:bg-slate-900 border-none rounded-xl px-4 py-3 text-sm font-bold text-gray-900 dark:text-white focus:ring-2 focus:ring-indigo-500/20" placeholder="This document is official only if it bears the university seal." />
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <div className="pt-6 border-t border-gray-100 dark:border-slate-700 flex justify-end">
+            <Button type="submit" variant="primary" className="gap-2">
+              {isInstSaved ? <Check size={16} /> : <Save size={16} />}
+              {isInstSaved ? 'Saved' : 'Save Details'}
+            </Button>
+          </div>
+        </form>
+      </div>
+      )}
     </div>
   );
 };

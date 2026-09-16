@@ -97,5 +97,9 @@ service cloud.firestore {
       allow read: if isSignedIn();
       allow create, update, delete: if isSignedIn() && isValidId(settingId);
     }
+    match /settings/{settingId} {
+      allow read: if isSignedIn();
+      allow create, update, delete: if isSignedIn() && isValidId(settingId);
+    }
   }
 }

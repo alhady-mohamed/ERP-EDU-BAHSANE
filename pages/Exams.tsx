@@ -19,7 +19,7 @@ export const Exams = () => {
     exams, instructors, students, examResults,
     addExam, updateExam, requestDeletion, faculties, 
     addExamResult, updateExamResult, courses,
-    classes, updateClass, shifts
+    classes, updateClass, shifts, universityInfo
   } = useData();
   
   const [isModalOpen, setIsModalOpen] = useState(false);
@@ -210,10 +210,42 @@ export const Exams = () => {
   const handleExportResultsPDF = () => {
     if (!viewingExam) return;
     const doc = new jsPDF();
-    doc.setFontSize(16);
-    doc.text(`Assessment Results: ${viewingExam.subject}`, 14, 20);
+    
+    let startY = 20;
+
+    // Add University Header Image or Text
+    if (universityInfo?.headerImageUrl) {
+      try {
+        // We need to pass the base64 or a valid URL format that jsPDF supports. 
+        // Note: In a real app with external URLs, CORS and image loading must be handled.
+        // For object URLs or local base64, jsPDF addImage works well.
+        doc.addImage(universityInfo.headerImageUrl, 'JPEG', 14, 10, 182, 30);
+        startY = 50;
+      } catch (e) {
+        console.error("Failed to add header image to PDF", e);
+        doc.setFontSize(18);
+        doc.text(universityInfo?.name || 'University Name', 105, 20, { align: 'center' });
+        doc.setFontSize(10);
+        doc.text(universityInfo?.headerText || '', 105, 27, { align: 'center' });
+        doc.text(`Contact: ${universityInfo?.email} | ${universityInfo?.phone}`, 105, 33, { align: 'center' });
+        startY = 40;
+      }
+    } else {
+      doc.setFontSize(18);
+      doc.text(universityInfo?.name || 'University Name', 105, 20, { align: 'center' });
+      doc.setFontSize(10);
+      doc.text(universityInfo?.headerText || '', 105, 27, { align: 'center' });
+      doc.text(`Contact: ${universityInfo?.email} | ${universityInfo?.phone}`, 105, 33, { align: 'center' });
+      startY = 40;
+    }
+    
+    doc.setLineWidth(0.5);
+    doc.line(14, startY - 2, 196, startY - 2);
+
+    doc.setFontSize(14);
+    doc.text(`Assessment Results: ${viewingExam.subject}`, 14, startY + 8);
     doc.setFontSize(10);
-    doc.text(`${viewingExam.faculty} - ${viewingExam.program} - Year ${viewingExam.year} Sem ${viewingExam.semester}`, 14, 28);
+    doc.text(`${viewingExam.faculty} - ${viewingExam.program} - Year ${viewingExam.year} Sem ${viewingExam.semester}`, 14, startY + 15);
     
     const headers = [['Student ID', 'First Name', 'Last Name', 'Score', 'Max Score', 'Status']];
     const rows = targetStudents.map(student => {
@@ -231,12 +263,30 @@ export const Exams = () => {
     });
 
     autoTable(doc, {
-      startY: 35,
+      startY: startY + 22,
       head: headers,
       body: rows,
       styles: { fontSize: 8 },
       headStyles: { fillColor: [79, 70, 229] }
     });
+
+    const finalY = (doc as any).lastAutoTable.finalY || (startY + 22);
+    
+    // Add University Footer Image or Text
+    if (universityInfo?.footerImageUrl) {
+      try {
+        doc.addImage(universityInfo.footerImageUrl, 'JPEG', 14, finalY + 10, 182, 20);
+      } catch (e) {
+        console.error("Failed to add footer image to PDF", e);
+        doc.setFontSize(8);
+        doc.setTextColor(150);
+        doc.text(universityInfo?.footerText || '', 105, finalY + 15, { align: 'center' });
+      }
+    } else {
+      doc.setFontSize(8);
+      doc.setTextColor(150);
+      doc.text(universityInfo?.footerText || '', 105, finalY + 15, { align: 'center' });
+    }
 
     doc.save(`Exam_Results_${viewingExam.subject.replace(/\s+/g, '_')}.pdf`);
   };
@@ -446,7 +496,7 @@ export const Exams = () => {
 
   return (
     <div className="space-y-6 pb-20">
-      <div className="bg-white dark:bg-slate-800 p-6 rounded-[2rem] border border-gray-100 dark:border-slate-700 shadow-sm flex flex-col xl:flex-row justify-between items-center gap-6">
+      <div className="bg-white dark:bg-slate-800 p-6 rounded-[2rem] border border-gray-100 dark:border-slate-700 shadow-sm flex flex-col xl:flex-row justify-between items-start xl:items-center gap-6">
         <div className="flex items-center gap-4">
            <div className="p-3 bg-indigo-50 dark:bg-indigo-900/30 text-indigo-600 rounded-2xl shadow-inner"><ClipboardList size={32} /></div>
            <div>
@@ -454,14 +504,14 @@ export const Exams = () => {
               <p className="text-sm text-gray-500 font-medium italic">Schedule evaluations and record institutional performance</p>
            </div>
         </div>
-        <div className="flex flex-wrap items-center gap-3 w-full xl:w-auto">
-          <div className="flex bg-gray-50 dark:bg-slate-900/50 p-1.5 rounded-2xl border border-gray-100 dark:border-slate-800 shadow-inner">
-             <button onClick={() => setIsStudentHistoryModalOpen(true)} className="flex items-center gap-2 px-6 py-2.5 rounded-xl text-[10px] font-black uppercase tracking-widest text-amber-700 hover:bg-white dark:hover:bg-slate-800 transition-all group"><History size={16} /> Transcript history</button>
-             <div className="w-px h-8 bg-gray-200 dark:bg-slate-700 mx-1"></div>
-             <button onClick={() => setIsImportModalOpen(true)} className="flex items-center gap-2 px-6 py-2.5 rounded-xl text-[10px] font-black uppercase tracking-widest text-indigo-600 hover:bg-white dark:hover:bg-slate-800 transition-all group"><TableProperties size={16} /> Bulk sync</button>
-             <div className="w-px h-8 bg-gray-200 dark:bg-slate-700 mx-1"></div>
+        <div className="flex flex-col sm:flex-row items-stretch sm:items-center justify-end gap-3 sm:gap-4 w-full xl:w-auto">
+          <div className="flex flex-col sm:flex-row items-stretch sm:items-center bg-gray-50 dark:bg-slate-900/50 p-1.5 rounded-2xl border border-gray-100 dark:border-slate-800 shadow-inner w-full sm:w-auto">
+             <button onClick={() => setIsStudentHistoryModalOpen(true)} className="flex items-center justify-center sm:justify-start gap-2 px-6 py-2.5 rounded-xl text-[10px] font-black uppercase tracking-widest text-amber-700 hover:bg-white dark:hover:bg-slate-800 transition-all group"><History size={16} /> Transcript history</button>
+             <div className="hidden sm:block w-px h-8 bg-gray-200 dark:bg-slate-700 mx-1"></div><div className="sm:hidden h-px w-full bg-gray-200 dark:bg-slate-700 my-1"></div>
+             <button onClick={() => setIsImportModalOpen(true)} className="flex items-center justify-center sm:justify-start gap-2 px-6 py-2.5 rounded-xl text-[10px] font-black uppercase tracking-widest text-indigo-600 hover:bg-white dark:hover:bg-slate-800 transition-all group"><TableProperties size={16} /> Bulk sync</button>
+             <div className="hidden sm:block w-px h-8 bg-gray-200 dark:bg-slate-700 mx-1"></div><div className="sm:hidden h-px w-full bg-gray-200 dark:bg-slate-700 my-1"></div>
              <div className="relative">
-                <button onClick={() => setIsExportMenuOpen(!isExportMenuOpen)} className="flex items-center gap-2 px-6 py-2.5 rounded-xl text-[10px] font-black uppercase tracking-widest text-gray-600 dark:text-gray-400 hover:bg-white dark:hover:bg-slate-800 transition-all"><Download size={16} /> Export <ChevronDown size={14} className={isExportMenuOpen ? 'rotate-180' : ''} /></button>
+                <button onClick={() => setIsExportMenuOpen(!isExportMenuOpen)} className="flex items-center justify-center sm:justify-start gap-2 px-6 py-2.5 rounded-xl text-[10px] font-black uppercase tracking-widest text-gray-600 dark:text-gray-400 hover:bg-white dark:hover:bg-slate-800 transition-all"><Download size={16} /> Export <ChevronDown size={14} className={isExportMenuOpen ? 'rotate-180' : ''} /></button>
                 {isExportMenuOpen && (
                     <div className="absolute right-0 mt-3 w-64 bg-white dark:bg-slate-800 rounded-2xl shadow-2xl z-20 border border-gray-100 dark:border-slate-700 p-2 overflow-hidden">
                        <button onClick={handleExportCSV} className="w-full text-left px-4 py-3 text-sm flex items-center gap-3 hover:bg-emerald-50 dark:hover:bg-emerald-900/20 rounded-xl transition-colors group">Excel Compatible</button>
@@ -517,7 +567,7 @@ export const Exams = () => {
                    </div>
                    <div className="flex items-center gap-2">
                       <div className="relative">
-                         <button onClick={() => setIsResultExportMenuOpen(!isResultExportMenuOpen)} className="flex items-center gap-2 px-6 py-2.5 rounded-xl text-[10px] font-black uppercase tracking-widest bg-emerald-50 dark:bg-emerald-900/30 text-emerald-600 hover:bg-emerald-100 hover:scale-105 active:scale-95 transition-all shadow-sm">
+                         <button onClick={() => setIsResultExportMenuOpen(!isResultExportMenuOpen)} className="flex items-center justify-center sm:justify-start gap-2 px-6 py-2.5 rounded-xl text-[10px] font-black uppercase tracking-widest bg-emerald-50 dark:bg-emerald-900/30 text-emerald-600 hover:bg-emerald-100 hover:scale-105 active:scale-95 transition-all shadow-sm">
                             <Download size={16} /> Export <ChevronDown size={14} className={isResultExportMenuOpen ? 'rotate-180' : ''} />
                          </button>
                          {isResultExportMenuOpen && (
@@ -536,7 +586,7 @@ export const Exams = () => {
                             </>
                          )}
                       </div>
-                      <button onClick={() => { setResultImportStep('input'); setIsResultImportOpen(true); }} className="flex items-center gap-2 px-6 py-2.5 rounded-xl text-[10px] font-black uppercase tracking-widest bg-blue-50 dark:bg-blue-900/30 text-blue-600 hover:bg-blue-100 hover:scale-105 active:scale-95 transition-all shadow-sm">
+                      <button onClick={() => { setResultImportStep('input'); setIsResultImportOpen(true); }} className="flex items-center justify-center sm:justify-start gap-2 px-6 py-2.5 rounded-xl text-[10px] font-black uppercase tracking-widest bg-blue-50 dark:bg-blue-900/30 text-blue-600 hover:bg-blue-100 hover:scale-105 active:scale-95 transition-all shadow-sm">
                          <FileSpreadsheet size={16} /> Bulk Sync Scores
                       </button>
                    </div>

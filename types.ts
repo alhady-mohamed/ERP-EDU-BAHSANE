@@ -87,6 +87,19 @@ export interface UserProfile {
   avatarUrl: string;
 }
 
+export interface UniversityInfo {
+  name: string;
+  email: string;
+  phone: string;
+  address: string;
+  website: string;
+  logoUrl: string;
+  headerText: string;
+  footerText: string;
+  headerImageUrl?: string;
+  footerImageUrl?: string;
+}
+
 export interface Student {
   id: string;
   studentId: string;

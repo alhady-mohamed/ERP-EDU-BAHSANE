@@ -421,7 +421,7 @@ export const Academics = () => {
   return (
     <div className="space-y-6 pb-20">
        {/* Master Header */}
-       <div className="bg-white dark:bg-slate-800 p-6 rounded-[2rem] border border-gray-100 dark:border-slate-700 shadow-sm flex flex-col xl:flex-row justify-between items-center gap-6">
+       <div className="bg-white dark:bg-slate-800 p-6 rounded-[2rem] border border-gray-100 dark:border-slate-700 shadow-sm flex flex-col xl:flex-row justify-between items-start xl:items-center gap-6">
           <div className="flex items-center gap-4">
              <div className={`p-3 rounded-2xl transition-colors duration-500 ${
                 activeTab === 'facilities' ? 'bg-emerald-50 dark:bg-emerald-900/30 text-emerald-600' : 
@@ -440,14 +440,14 @@ export const Academics = () => {
              </div>
           </div>
           
-          <div className="flex flex-wrap items-center gap-3 w-full xl:w-auto">
+          <div className="flex flex-col sm:flex-row items-stretch sm:items-center justify-end gap-3 sm:gap-4 w-full xl:w-auto">
              <div className="flex bg-gray-50 dark:bg-slate-900/50 p-1.5 rounded-2xl border border-gray-100 dark:border-slate-700 shadow-inner">
-                <button onClick={() => setIsImportModalOpen(true)} className="flex items-center gap-2 px-6 py-2.5 rounded-xl text-[10px] font-black uppercase tracking-widest text-indigo-600 hover:bg-white dark:hover:bg-slate-800 hover:shadow-sm transition-all group">
+                <button onClick={() => setIsImportModalOpen(true)} className="flex items-center justify-center sm:justify-start gap-2 px-6 py-2.5 rounded-xl text-[10px] font-black uppercase tracking-widest text-indigo-600 hover:bg-white dark:hover:bg-slate-800 hover:shadow-sm transition-all group">
                    <TableProperties size={16} className="group-hover:rotate-12 transition-transform" /> Bulk Sync
                 </button>
-                <div className="w-px h-8 bg-gray-200 dark:bg-slate-700 mx-1"></div>
+                <div className="hidden sm:block w-px h-8 bg-gray-200 dark:bg-slate-700 mx-1"></div><div className="sm:hidden h-px w-full bg-gray-200 dark:bg-slate-700 my-1"></div>
                 <div className="relative">
-                   <button onClick={() => setIsExportMenuOpen(!isExportMenuOpen)} className="flex items-center gap-2 px-6 py-2.5 rounded-xl text-[10px] font-black uppercase tracking-widest text-gray-600 dark:text-gray-400 hover:bg-gray-200 dark:hover:bg-slate-700 transition-all">
+                   <button onClick={() => setIsExportMenuOpen(!isExportMenuOpen)} className="flex items-center justify-center sm:justify-start gap-2 px-6 py-2.5 rounded-xl text-[10px] font-black uppercase tracking-widest text-gray-600 dark:text-gray-400 hover:bg-gray-200 dark:hover:bg-slate-700 transition-all">
                       <Download size={16} /> Registry Export <ChevronDown size={14} className={isExportMenuOpen ? 'rotate-180' : ''} />
                    </button>
                    {isExportMenuOpen && (

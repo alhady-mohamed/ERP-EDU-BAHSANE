@@ -43,7 +43,7 @@ import { Button } from './components/ui';
 type View = 'dashboard' | 'students' | 'instructors' | 'courses' | 'academics' | 'exams' | 'attendance' | 'finance' | 'settings' | 'management' | 'notifications' | 'hr';
 
 const LayoutContent = () => {
-  const { userProfile, isAuthenticated, logout, canAccessPage, notifications, currentUser, t, theme, isLandingPageEnabled } = useData();
+  const { userProfile, isAuthenticated, logout, canAccessPage, notifications, currentUser, t, theme, isLandingPageEnabled, universityInfo } = useData();
   
   const [showLogin, setShowLogin] = useState(false);
   const [showPublicAcademics, setShowPublicAcademics] = useState(false);
@@ -189,10 +189,20 @@ const LayoutContent = () => {
         {/* Sidebar Header */}
         <div className={`flex items-center h-24 border-b border-gray-100 dark:border-slate-700 shrink-0 relative ${isSidebarCollapsed && !isMobileMenuOpen ? 'justify-center px-0' : 'justify-between px-8'}`}>
           <div className="flex items-center space-x-4 overflow-hidden">
-            <div className="w-12 h-12 shrink-0 rounded-2xl bg-gradient-to-br from-[var(--color-primary)] to-indigo-600 flex items-center justify-center text-white font-black text-2xl shadow-lg shadow-indigo-500/20">E</div>
+            <div className="w-12 h-12 shrink-0 rounded-2xl bg-gradient-to-br from-[var(--color-primary)] to-indigo-600 flex items-center justify-center text-white font-black text-2xl shadow-lg shadow-indigo-500/20 overflow-hidden">
+              {universityInfo?.logoUrl ? (
+                <img src={universityInfo.logoUrl} alt="Logo" className="w-full h-full object-cover" />
+              ) : (
+                (universityInfo?.name || 'E').charAt(0).toUpperCase()
+              )}
+            </div>
             <div className={`flex flex-col transition-opacity duration-200 ${isSidebarCollapsed && !isMobileMenuOpen ? 'opacity-0 w-0 hidden' : 'opacity-100'}`}>
-              <span className="text-lg font-black tracking-tighter text-gray-900 dark:text-white leading-none">EduBahsane</span>
-              <span className="text-[10px] font-black uppercase tracking-[0.2em] text-gray-400 mt-1.5">{t('enterprise')}</span>
+              <span className="text-lg font-black tracking-tighter text-gray-900 dark:text-white leading-none truncate max-w-[150px]" title={universityInfo?.name || 'EduBahsane'}>
+                {universityInfo?.name || 'EduBahsane'}
+              </span>
+              <span className="text-[10px] font-black uppercase tracking-[0.2em] text-gray-400 mt-1.5 truncate max-w-[150px]" title={universityInfo?.email}>
+                {universityInfo?.email || t('enterprise')}
+              </span>
             </div>
           </div>
           

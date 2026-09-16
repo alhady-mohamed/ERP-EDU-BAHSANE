@@ -50,7 +50,38 @@ function useFirestoreSync<T extends { id?: string }>(collectionName: string, ini
   return { data, add, update, remove, setData };
 }
 
-import { Student, Instructor, Exam, AttendanceRecord, Transaction, AppTheme, UserProfile, Course, ExamResult, BehaviorRecord, Faculty, Room, Shift, Program, SchoolClass, SystemUser, AuditLog, RoleDefinition, Notification, DeletionRequest, AccountingPeriod, LeaveRequest, JobVacancy, FinanceSettings } from '../types';
+function useFirestoreSingleton<T>(docPath: string, initialData: T) {
+  const [data, setData] = useState<T>(initialData);
+  const [isLoaded, setIsLoaded] = useState(false);
+
+  useEffect(() => {
+    const docRef = doc(db, docPath);
+    const unsubscribe = onSnapshot(docRef, (snapshot) => {
+      if (snapshot.exists()) {
+        setData(snapshot.data() as T);
+      } else {
+        // Initialize with default data if it doesn't exist yet
+        setDoc(docRef, initialData).catch(console.error);
+        setData(initialData);
+      }
+      setIsLoaded(true);
+    }, (error) => {
+      console.error('Error syncing singleton ' + docPath + ':', error);
+      setIsLoaded(true);
+    });
+    return () => unsubscribe();
+  }, [docPath]);
+
+  const update = (newData: Partial<T>) => {
+    const updated = { ...data, ...newData };
+    setData(updated as T);
+    setDoc(doc(db, docPath), updated, { merge: true }).catch(console.error);
+  };
+
+  return { data, update, isLoaded };
+}
+
+import { Student, Instructor, Exam, AttendanceRecord, Transaction, AppTheme, UserProfile, Course, ExamResult, BehaviorRecord, Faculty, Room, Shift, Program, SchoolClass, SystemUser, AuditLog, RoleDefinition, Notification, DeletionRequest, AccountingPeriod, LeaveRequest, JobVacancy, FinanceSettings, UniversityInfo } from '../types';
 import { INITIAL_STUDENTS, INITIAL_INSTRUCTORS, INITIAL_EXAMS, INITIAL_ATTENDANCE, INITIAL_TRANSACTIONS, INITIAL_COURSES, INITIAL_EXAM_RESULTS, INITIAL_BEHAVIOR_RECORDS, INITIAL_FACULTIES, INITIAL_ROOMS, INITIAL_SHIFTS, INITIAL_CLASSES, COLOR_PRESETS, INITIAL_SYSTEM_USERS, INITIAL_ROLE_DEFINITIONS, INITIAL_LEAVE_REQUESTS, INITIAL_JOB_VACANCIES } from '../constants';
 
 // Translation Dictionary
@@ -190,6 +221,8 @@ interface DataContextType {
   financeSettings: FinanceSettings;
   isLandingPageEnabled: boolean;
   setLandingPageEnabled: (enabled: boolean) => void;
+  universityInfo: UniversityInfo;
+  setUniversityInfo: (info: UniversityInfo) => void;
   theme: AppTheme;
   userProfile: UserProfile;
   currentUser: SystemUser | null;
@@ -302,26 +335,31 @@ export const DataProvider: React.FC<{ children: ReactNode }> = ({ children }) =>
 
   const { data: accountingPeriods, add: addaccountingPeriodsDb, update: updateaccountingPeriodsDb, remove: removeaccountingPeriodsDb, setData: setAccountingPeriods } = useFirestoreSync<any>('accountingPeriods', []);
 
-  const [isLandingPageEnabled, setIsLandingPageEnabled] = useState<boolean>(() => {
-    const saved = localStorage.getItem('is_landing_page_enabled');
-    return saved !== null ? JSON.parse(saved) : true;
-  });
-  
-  useEffect(() => { localStorage.setItem('is_landing_page_enabled', JSON.stringify(isLandingPageEnabled)); }, [isLandingPageEnabled]);
+  const { data: systemPrefs, update: setSystemPrefs } = useFirestoreSingleton<{isLandingPageEnabled: boolean}>('settings/system', { isLandingPageEnabled: true });
+  const isLandingPageEnabled = systemPrefs?.isLandingPageEnabled ?? true;
+  const setIsLandingPageEnabled = (enabled: boolean) => setSystemPrefs({ isLandingPageEnabled: enabled });
 
-  const [financeSettings, setFinanceSettings] = useState<FinanceSettings>(() => {
-    const saved = localStorage.getItem('finance_settings');
-    return saved ? JSON.parse(saved) : {
-      currencySymbol: '$',
-      currencyCode: 'USD',
-      schoolName: 'EduBahsane School Management',
-      taxName: 'VAT',
-      taxRate: 0,
-      receiptFooter: 'Thank you for your business. Please keep this receipt for your records.',
-      contactPhone: '555-0123',
-      contactEmail: 'bursar@university.edu',
-      paymentIntegrations: []
-    };
+  const { data: universityInfo, update: setUniversityInfo } = useFirestoreSingleton<UniversityInfo>('settings/university', {
+    name: 'University Name',
+    email: 'info@university.edu',
+    phone: '+1 234 567 8900',
+    address: '123 University Ave, City',
+    website: 'www.university.edu',
+    logoUrl: '',
+    headerText: 'Official Academic Transcript',
+    footerText: 'This document is official only if it bears the university seal.'
+  });
+
+  const { data: financeSettings, update: setFinanceSettings } = useFirestoreSingleton<FinanceSettings>('settings/finance', {
+    currencySymbol: '$',
+    currencyCode: 'USD',
+    schoolName: 'EduBahsane School Management',
+    taxName: 'VAT',
+    taxRate: 0,
+    receiptFooter: 'Thank you for your business. Please keep this receipt for your records.',
+    contactPhone: '555-0123',
+    contactEmail: 'bursar@university.edu',
+    paymentIntegrations: []
   });
 
   const { data: faculties, add: addfacultiesDb, update: updatefacultiesDb, remove: removefacultiesDb, setData: setFaculties } = useFirestoreSync<Faculty>('faculties', INITIAL_FACULTIES);
@@ -342,10 +380,7 @@ export const DataProvider: React.FC<{ children: ReactNode }> = ({ children }) =>
   const { data: jobVacancies, add: addjobVacanciesDb, update: updatejobVacanciesDb, remove: removejobVacanciesDb, setData: setJobVacancies } = useFirestoreSync<any>('jobVacancies', INITIAL_JOB_VACANCIES);
   const { data: deletionRequests, add: adddeletionRequestsDb, update: updatedeletionRequestsDb, remove: removedeletionRequestsDb, setData: setDeletionRequests } = useFirestoreSync<any>('deletionRequests', []);
 
-  const [theme, setTheme] = useState<AppTheme>(() => {
-    const saved = localStorage.getItem('app_theme');
-    return saved ? JSON.parse(saved) : { mode: 'light', primaryColor: COLOR_PRESETS[0].color, language: 'en' };
-  });
+  const { data: theme, update: setTheme } = useFirestoreSingleton<AppTheme>('settings/theme', { mode: 'light', primaryColor: COLOR_PRESETS[0].color, language: 'en' });
   
   const [currentUser, setCurrentUser] = useState<SystemUser | null>(() => {
     const saved = localStorage.getItem('current_user');
@@ -356,7 +391,7 @@ export const DataProvider: React.FC<{ children: ReactNode }> = ({ children }) =>
     return localStorage.getItem('auth_session') === 'true';
   });
   
-  const [userProfile, setUserProfile] = useState<UserProfile>({
+  const { data: userProfile, update: setUserProfile } = useFirestoreSingleton<UserProfile>('settings/userProfile', {
     name: currentUser?.fullName || 'University User',
     role: currentUser?.role || 'Guest',
     email: currentUser?.email || '',
@@ -375,8 +410,6 @@ export const DataProvider: React.FC<{ children: ReactNode }> = ({ children }) =>
   useEffect(() => { localStorage.setItem('deletion_requests', JSON.stringify(deletionRequests)); }, [deletionRequests]);
   useEffect(() => { localStorage.setItem('university_transactions', JSON.stringify(transactions)); }, [transactions]);
   useEffect(() => { localStorage.setItem('accounting_periods', JSON.stringify(accountingPeriods)); }, [accountingPeriods]);
-  useEffect(() => { localStorage.setItem('finance_settings', JSON.stringify(financeSettings)); }, [financeSettings]);
-  useEffect(() => { localStorage.setItem('app_theme', JSON.stringify(theme)); }, [theme]);
   useEffect(() => { localStorage.setItem('leave_requests', JSON.stringify(leaveRequests)); }, [leaveRequests]);
   useEffect(() => { localStorage.setItem('job_vacancies', JSON.stringify(jobVacancies)); }, [jobVacancies]);
 
@@ -796,15 +829,16 @@ export const DataProvider: React.FC<{ children: ReactNode }> = ({ children }) =>
   const updateJobVacancy = (jv: JobVacancy) => { updatejobVacanciesDb(jv); logAction('UPDATE', 'JobVacancy', `Updated: ${jv.title}`, 'HR -> Recruitment'); };
   const deleteJobVacancy = (id: string) => { removejobVacanciesDb(id); logAction('DELETE', 'JobVacancy', `Removed vacancy ${id}`, 'HR -> Recruitment'); };
 
-  const setThemeMode = (mode: 'light' | 'dark' | 'system') => setTheme(prev => ({ ...prev, mode }));
-  const setPrimaryColor = (color: string) => setTheme(prev => ({ ...prev, primaryColor: color }));
-  const setSystemLanguage = (lang: AppTheme['language']) => setTheme(prev => ({ ...prev, language: lang }));
+  const setThemeMode = (mode: 'light' | 'dark' | 'system') => setTheme({ mode });
+  const setPrimaryColor = (color: string) => setTheme({ primaryColor: color });
+  const setSystemLanguage = (lang: AppTheme['language']) => setTheme({ language: lang });
   const updateUserProfile = (profile: UserProfile) => setUserProfile(profile);
 
   return (
     <DataContext.Provider value={{
       students, instructors, courses, exams, examResults, attendance, behaviorRecords, transactions, accountingPeriods, faculties, rooms, shifts, classes, systemUsers, roleDefinitions, auditLogs, notifications, deletionRequests, 
       leaveRequests, jobVacancies, financeSettings, isLandingPageEnabled, setLandingPageEnabled: setIsLandingPageEnabled,
+      universityInfo, setUniversityInfo,
       theme, userProfile, currentUser, isAuthenticated,
       login, logout, canAccessTab, canAccessPage, hasPower, logAction, t,
       addStudent, updateStudent, deleteStudent, calculateStudentLevel,

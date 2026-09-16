@@ -73,7 +73,7 @@ export const Dashboard = () => {
 
   return (
     <div className="space-y-8 animate-in fade-in duration-700">
-      <div className="bg-white dark:bg-slate-800 p-8 rounded-[2.5rem] border border-gray-100 dark:border-slate-700 shadow-sm flex flex-col md:flex-row justify-between items-center gap-6 relative overflow-hidden">
+      <div className="bg-white dark:bg-slate-800 p-8 rounded-[2.5rem] border border-gray-100 dark:border-slate-700 shadow-sm flex flex-col md:flex-row justify-between items-start md:items-center gap-6 relative overflow-hidden">
          <div className="flex items-center gap-6 relative z-10">
             <div className="p-4 bg-indigo-600 text-white rounded-[1.5rem] shadow-xl shadow-indigo-600/20">
                <LayoutDashboard size={40} />
