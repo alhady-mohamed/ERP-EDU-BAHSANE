@@ -1,5 +1,5 @@
 
-import React, { useState, useMemo, useEffect } from 'react';
+import React, { useState, useMemo, useEffect, useTransition } from 'react';
 import { 
   LayoutDashboard, 
   Users, 
@@ -12,7 +12,7 @@ import {
   X,
   BookOpen,
   LayoutGrid,
-  Library,
+  Landmark,
   LogOut,
   ShieldAlert,
   Bell,
@@ -47,16 +47,11 @@ const LayoutContent = () => {
   
   const [showLogin, setShowLogin] = useState(false);
   const [showPublicAcademics, setShowPublicAcademics] = useState(false);
+  
+  const [isPending, startTransition] = useTransition();
+  const [activeTab, setActiveTab] = useState<View | null>(null);
+  
   const [currentView, setCurrentView] = useState<View>(() => {
-    // 1. Specific Role Redirects (Switch Statement)
-    if (currentUser) {
-        switch (currentUser.role) {
-            case 'Admin': return 'management';
-            case 'Bursar': return 'finance';
-        }
-    }
-
-    // 2. Default Fallback: Find first accessible page
     const defaultPages: View[] = ['dashboard', 'students', 'instructors', 'courses', 'academics', 'exams', 'attendance', 'finance', 'hr', 'management'];
     for (const page of defaultPages) {
         if (canAccessPage(page)) return page;
@@ -64,25 +59,19 @@ const LayoutContent = () => {
     return 'settings';
   });
 
-  // Watch for login events to trigger redirect
+  const displayedView = activeTab || currentView;
+
+  // Watch for login events to ensure user is on an allowed page
   useEffect(() => {
     if (isAuthenticated && currentUser) {
-        switch (currentUser.role) {
-            case 'Admin': 
-                setCurrentView('management'); 
-                break;
-            case 'Bursar': 
-                setCurrentView('finance'); 
-                break;
-            default:
-                // For other roles, ensure they are on an allowed page, otherwise fallback
-                if (!canAccessPage(currentView)) {
-                    setCurrentView('dashboard');
-                }
-                break;
+        if (!canAccessPage(currentView) && currentView !== 'settings' && currentView !== 'notifications') {
+            const defaultPages: View[] = ['dashboard', 'students', 'instructors', 'courses', 'academics', 'exams', 'attendance', 'finance', 'hr', 'management'];
+            const firstAllowed = defaultPages.find(p => canAccessPage(p)) || 'settings';
+            setCurrentView(firstAllowed);
+            setActiveTab(null);
         }
     }
-  }, [isAuthenticated, currentUser?.id]);
+  }, [isAuthenticated, currentUser?.id, currentView, canAccessPage]);
   
   const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false);
   const [isSidebarCollapsed, setIsSidebarCollapsed] = useState(false);
@@ -95,7 +84,7 @@ const LayoutContent = () => {
     { id: 'students', label: t('students'), icon: Users, category: t('academic') },
     { id: 'instructors', label: t('instructors'), icon: GraduationCap, category: t('academic') },
     { id: 'courses', label: t('courses'), icon: BookOpen, category: t('academic') },
-    { id: 'academics', label: t('academics'), icon: Library, category: t('academic') },
+    { id: 'academics', label: t('academics'), icon: Landmark, category: t('academic') },
     { id: 'exams', label: t('exams'), icon: ClipboardCheck, category: t('operations') },
     { id: 'attendance', label: t('attendance'), icon: CalendarDays, category: t('operations') },
     { id: 'finance', label: t('finance'), icon: DollarSign, category: t('operations') },
@@ -148,7 +137,13 @@ const LayoutContent = () => {
                 </div>
                 <h3 className="text-2xl font-black text-gray-900 dark:text-white uppercase tracking-tight">{t('accessDenied')}</h3>
                 <p className="text-gray-500 max-w-md italic">Your institutional role <span className="font-black text-indigo-600">[{userProfile.role}]</span> does not have the required security clearing for this system sector.</p>
-                <Button onClick={() => setCurrentView('dashboard')} className="rounded-2xl px-8 h-12 bg-gray-900 text-white font-black uppercase text-[10px] tracking-widest">{t('returnDashboard')}</Button>
+                <Button onClick={() => {
+                    setActiveTab('dashboard');
+                    startTransition(() => {
+                        setCurrentView('dashboard');
+                        setActiveTab(null);
+                    });
+                }} className="rounded-2xl px-8 h-12 bg-gray-900 text-white font-black uppercase text-[10px] tracking-widest">{t('returnDashboard')}</Button>
             </div>
         );
     }
@@ -243,12 +238,19 @@ const LayoutContent = () => {
                <nav className="space-y-2">
                  {(items as typeof navItems).map((item) => {
                    const Icon = item.icon;
-                   const isActive = currentView === item.id;
+                   const isActive = displayedView === item.id;
                    const collapsed = isSidebarCollapsed && !isMobileMenuOpen;
                    return (
                      <button 
                        key={item.id} 
-                       onClick={() => { setCurrentView(item.id as View); setIsMobileMenuOpen(false); }} 
+                       onClick={() => { 
+                           setActiveTab(item.id as View);
+                           setIsMobileMenuOpen(false); 
+                           startTransition(() => {
+                               setCurrentView(item.id as View);
+                               setActiveTab(null);
+                           });
+                       }} 
                        title={collapsed ? item.label : ''}
                        className={`
                          w-full flex items-center transition-all group relative
@@ -312,29 +314,41 @@ const LayoutContent = () => {
       
       {/* Main Content Area */}
       <div className="flex-1 flex flex-col min-w-0 overflow-hidden bg-gray-50/50 dark:bg-slate-900/50 relative transition-all duration-300">
-        <header className="h-24 bg-white/80 dark:bg-slate-800/80 backdrop-blur-md border-b border-gray-200 dark:border-slate-700 flex items-center justify-between px-8 shrink-0 sticky top-0 z-30">
-          <div className="flex items-center gap-6">
+        <header className="h-20 sm:h-24 bg-white/80 dark:bg-slate-800/80 backdrop-blur-md border-b border-gray-200 dark:border-slate-700 flex items-center justify-between px-4 sm:px-8 shrink-0 sticky top-0 z-30">
+          <div className="flex items-center gap-3 sm:gap-6">
             <button onClick={() => setIsMobileMenuOpen(true)} className="lg:hidden p-2 rounded-xl bg-gray-50 text-gray-600 dark:text-gray-300 hover:bg-gray-100 dark:hover:bg-slate-700"><Menu size={24} /></button>
             <div className="flex flex-col">
-               <div className="flex items-center gap-3">
-                 <h2 className="text-2xl font-black text-gray-900 dark:text-white uppercase tracking-tighter leading-none">
+               <div className="flex items-center gap-2 sm:gap-3">
+                 <h2 className="text-xl sm:text-2xl font-black text-gray-900 dark:text-white uppercase tracking-tighter leading-none">
                    {/* Fallback translation logic for dynamic page names */}
-                   {currentView === 'academics' ? t('academics') : currentView === 'hr' ? t('hr') : t(currentView) || currentView.replace('-', ' ')}
+                   {displayedView === 'academics' ? t('academics') : displayedView === 'hr' ? t('hr') : t(displayedView) || displayedView.replace('-', ' ')}
                  </h2>
-                 <span className="hidden sm:inline-flex px-2.5 py-1 rounded-lg bg-gray-100 dark:bg-slate-700 text-[10px] font-black uppercase text-gray-500 tracking-wider">v2.4.0</span>
+                 <span className="hidden sm:inline-flex px-2.5 py-1 rounded-lg bg-gray-100 dark:bg-slate-700 text-[10px] font-black uppercase text-gray-500 tracking-wider">v2.5.0</span>
                </div>
-               <p className="text-[10px] font-black text-indigo-600 uppercase tracking-[0.2em] mt-1.5 opacity-80">
+               <p className="hidden sm:block text-[10px] font-black text-indigo-600 uppercase tracking-[0.2em] mt-1.5 opacity-80">
                  {t('securedSession')} • {userProfile.role}
                </p>
             </div>
           </div>
           <div className="flex items-center space-x-4 sm:space-x-8">
-             <button onClick={() => setCurrentView('notifications')} className="relative p-3 text-gray-500 hover:bg-gray-100 dark:hover:bg-slate-700 rounded-2xl transition-all group" title={t('systemAlerts')}>
+             <button onClick={() => {
+                 setActiveTab('notifications');
+                 startTransition(() => {
+                     setCurrentView('notifications');
+                     setActiveTab(null);
+                 });
+             }} className="relative p-3 text-gray-500 hover:bg-gray-100 dark:hover:bg-slate-700 rounded-2xl transition-all group" title={t('systemAlerts')}>
                 <Bell size={24} className="group-hover:rotate-12 transition-transform" />
                 {unreadNotifications > 0 && <div className="absolute top-2.5 right-2.5 w-3 h-3 bg-rose-500 rounded-full border-2 border-white dark:border-slate-800 animate-pulse"></div>}
              </button>
              <div className="h-10 w-px bg-gray-200 dark:border-slate-700 mx-1"></div>
-             <div onClick={() => setCurrentView('settings')} className="flex items-center gap-4 pl-2 pr-2 sm:pr-4 py-2 rounded-2xl hover:bg-gray-50 dark:hover:bg-slate-700/50 transition-all cursor-pointer group" title={t('identitySettings')}>
+             <div onClick={() => {
+                 setActiveTab('settings');
+                 startTransition(() => {
+                     setCurrentView('settings');
+                     setActiveTab(null);
+                 });
+             }} className="flex items-center gap-4 pl-2 pr-2 sm:pr-4 py-2 rounded-2xl hover:bg-gray-50 dark:hover:bg-slate-700/50 transition-all cursor-pointer group" title={t('identitySettings')}>
                 <div className={`text-${isRTL ? 'left' : 'right'} hidden md:block`}>
                    <p className="text-sm font-black text-gray-900 dark:text-white leading-tight">{userProfile.name}</p>
                    <p className="text-[10px] text-gray-500 dark:text-gray-400 font-black uppercase tracking-[0.2em] mt-1">{t('active')}</p>
@@ -348,7 +362,9 @@ const LayoutContent = () => {
              </div>
           </div>
         </header>
-        <main className="flex-1 overflow-auto p-8 relative scroll-smooth">{renderContent()}</main>
+        <main className={`flex-1 overflow-auto p-4 sm:p-6 lg:p-8 relative scroll-smooth transition-opacity duration-300 ${isPending ? 'opacity-50 pointer-events-none' : 'opacity-100'}`}>
+          {renderContent()}
+        </main>
       </div>
     </div>
   );
