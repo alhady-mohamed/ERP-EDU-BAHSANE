@@ -9,7 +9,7 @@ import {
   Pencil, Filter, Download, ChevronDown, UserCheck, ShieldCheck, 
   Briefcase as JobIcon, Layers, Building2, Wallet,
   PieChart as PieChartIcon, TrendingUp, AlertCircle, X,
-  TableProperties, FileSpreadsheet, Database, FileDown, Zap, FileBadge, Upload
+  TableProperties, FileSpreadsheet, Database, FileDown, Zap, FileBadge, Upload, Camera, Mail, Phone
 } from 'lucide-react';
 import { 
   BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip as RechartsTooltip, ResponsiveContainer, PieChart, Pie, Cell 
@@ -26,7 +26,7 @@ export const HR = () => {
     instructors, leaveRequests, jobVacancies, canAccessTab, 
     addLeaveRequest, updateLeaveRequest, deleteLeaveRequest,
     addJobVacancy, updateJobVacancy, deleteJobVacancy,
-    addTransaction, faculties, addInstructor, transactions
+    addTransaction, faculties, addInstructor, updateInstructor, transactions
   } = useData();
 
   const [activeTab, setActiveTab] = useState<HRTab>('Dashboard');
@@ -46,8 +46,10 @@ export const HR = () => {
 
   // Staff Modal
   const [isStaffModalOpen, setIsStaffModalOpen] = useState(false);
+  const [editingStaffId, setEditingStaffId] = useState<string | null>(null);
+  const [viewingStaff, setViewingStaff] = useState<Instructor | null>(null);
   const [staffFormData, setStaffFormData] = useState<Partial<Instructor>>({
-    firstName: '', lastName: '', email: '', faculty: '', subject: '', salary: 0, status: 'Active', phone: '', program: ''
+    firstName: '', lastName: '', email: '', faculty: '', subject: '', salary: 0, status: 'Active', phone: '', program: '', avatarUrl: ''
   });
 
   // Leave Modal
@@ -116,11 +118,39 @@ export const HR = () => {
     setIsVacancyModalOpen(false);
   };
 
+  const handleStaffAvatarUpload = (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    if (file) {
+      const reader = new FileReader();
+      reader.onloadend = () => {
+        setStaffFormData(prev => ({ ...prev, avatarUrl: reader.result as string }));
+      };
+      reader.readAsDataURL(file);
+    }
+  };
+
+  const handleOpenAddStaff = () => {
+    setEditingStaffId(null);
+    setStaffFormData({ firstName: '', lastName: '', email: '', faculty: '', subject: '', salary: 0, status: 'Active', phone: '', program: '', avatarUrl: '' });
+    setIsStaffModalOpen(true);
+  };
+
+  const handleOpenEditStaff = (inst: Instructor) => {
+    setEditingStaffId(inst.id);
+    setStaffFormData({ ...inst });
+    setIsStaffModalOpen(true);
+  };
+
   const handleAddStaffSubmit = (e: React.FormEvent) => {
     e.preventDefault();
-    addInstructor({ ...staffFormData, id: crypto.randomUUID() } as Instructor);
+    if (editingStaffId) {
+      updateInstructor({ ...staffFormData, id: editingStaffId } as Instructor);
+    } else {
+      addInstructor({ ...staffFormData, id: crypto.randomUUID() } as Instructor);
+    }
     setIsStaffModalOpen(false);
-    setStaffFormData({ firstName: '', lastName: '', email: '', faculty: '', subject: '', salary: 0, status: 'Active', phone: '', program: '' });
+    setEditingStaffId(null);
+    setStaffFormData({ firstName: '', lastName: '', email: '', faculty: '', subject: '', salary: 0, status: 'Active', phone: '', program: '', avatarUrl: '' });
   };
 
   const runPayroll = () => {
@@ -435,7 +465,7 @@ export const HR = () => {
                   </button>
 
                   <button 
-                      onClick={() => setIsStaffModalOpen(true)} 
+                      onClick={handleOpenAddStaff} 
                       className="px-6 py-3 bg-indigo-600 hover:bg-indigo-700 text-white rounded-xl font-black text-[10px] uppercase shadow-lg shadow-indigo-600/20 flex items-center gap-2 transition-all active:scale-95"
                   >
                       <UserPlus size={16}/> Add Staff
@@ -480,23 +510,38 @@ export const HR = () => {
                   const matchesStatus = filterStatus === 'All' || i.status === filterStatus;
                   return matchesSearch && matchesDept && matchesStatus;
                }).map(inst => (
-                  <div key={inst.id} className="bg-white dark:bg-slate-800 p-6 rounded-[2.5rem] border border-gray-100 dark:border-slate-700 shadow-sm hover:shadow-lg transition-all group relative overflow-hidden">
-                     <div className="flex items-center gap-4 mb-6 relative z-10">
-                        <div className="w-14 h-14 rounded-2xl bg-indigo-50 text-indigo-600 flex items-center justify-center text-xl font-black">{inst.firstName[0]}{inst.lastName[0]}</div>
-                        <div>
-                           <h4 className="font-black text-gray-900 dark:text-white text-lg">{inst.firstName} {inst.lastName}</h4>
-                           <p className="text-xs font-bold text-gray-500">{inst.subject}</p>
+                  <div key={inst.id} className="bg-white dark:bg-slate-800 p-6 rounded-[2.5rem] border border-gray-100 dark:border-slate-700 shadow-sm hover:shadow-lg transition-all group relative overflow-hidden flex flex-col justify-between">
+                     <div>
+                        <div className="flex items-center gap-4 mb-6 relative z-10">
+                           <div className="w-16 h-16 rounded-2xl bg-indigo-50 dark:bg-indigo-900/30 text-indigo-600 dark:text-indigo-400 flex items-center justify-center text-xl font-black overflow-hidden border-2 border-indigo-100 dark:border-indigo-900/50 shadow-inner shrink-0 group-hover:border-indigo-400 transition-colors">
+                              {inst.avatarUrl ? (
+                                 <img src={inst.avatarUrl} alt={`${inst.firstName} ${inst.lastName}`} className="w-full h-full object-cover" />
+                              ) : (
+                                 <span>{inst.firstName[0]}{inst.lastName[0]}</span>
+                              )}
+                           </div>
+                           <div className="min-w-0 flex-1">
+                              <h4 className="font-black text-gray-900 dark:text-white text-lg truncate">{inst.firstName} {inst.lastName}</h4>
+                              <p className="text-xs font-bold text-gray-500 truncate">{inst.subject}</p>
+                              {inst.avatarUrl && (
+                                 <span className="inline-flex items-center gap-1 text-[9px] font-bold text-emerald-600 dark:text-emerald-400 mt-0.5">
+                                    <CheckCircle2 size={11} /> Photo Verified
+                                 </span>
+                              )}
+                           </div>
+                        </div>
+                        <div className="space-y-3 relative z-10">
+                           <div className="flex justify-between text-xs font-medium text-gray-500"><span>Department</span><span className="font-bold text-gray-800 dark:text-gray-200 truncate ml-2">{inst.faculty}</span></div>
+                           <div className="flex justify-between text-xs font-medium text-gray-500"><span>Joined</span><span className="font-bold text-gray-800 dark:text-gray-200">{inst.joinDate || 'N/A'}</span></div>
+                           <div className="flex justify-between text-xs font-medium text-gray-500"><span>Status</span><span className={`font-black px-2 py-0.5 rounded ${inst.status === 'Active' ? 'bg-emerald-50 text-emerald-600' : 'bg-rose-50 text-rose-600'}`}>{inst.status}</span></div>
                         </div>
                      </div>
-                     <div className="space-y-3 relative z-10">
-                        <div className="flex justify-between text-xs font-medium text-gray-500"><span>Department</span><span className="font-bold text-gray-800 dark:text-gray-200">{inst.faculty}</span></div>
-                        <div className="flex justify-between text-xs font-medium text-gray-500"><span>Joined</span><span className="font-bold text-gray-800 dark:text-gray-200">{inst.joinDate || 'N/A'}</span></div>
-                        <div className="flex justify-between text-xs font-medium text-gray-500"><span>Status</span><span className={`font-black px-2 py-0.5 rounded ${inst.status === 'Active' ? 'bg-emerald-50 text-emerald-600' : 'bg-rose-50 text-rose-600'}`}>{inst.status}</span></div>
-                     </div>
                      <div className="mt-6 pt-4 border-t dark:border-slate-700 flex justify-between items-center relative z-10">
-                        <span className="text-[10px] font-black uppercase text-indigo-600 cursor-pointer hover:underline">View Profile</span>
+                        <button onClick={() => setViewingStaff(inst)} className="text-[10px] font-black uppercase text-indigo-600 cursor-pointer hover:underline">View Profile</button>
                         <div className="flex gap-1">
-                           <button className="p-2 text-gray-400 hover:text-indigo-600 hover:bg-gray-50 rounded-lg"><Pencil size={16}/></button>
+                           <button onClick={() => handleOpenEditStaff(inst)} className="p-2 text-gray-400 hover:text-indigo-600 hover:bg-gray-50 dark:hover:bg-slate-700 rounded-lg transition-colors" title="Edit Employee Profile & Photo">
+                              <Pencil size={16}/>
+                           </button>
                         </div>
                      </div>
                      <div className="absolute -bottom-6 -right-6 text-gray-50 dark:text-slate-700/50 opacity-50 rotate-12 group-hover:scale-110 transition-transform"><UserCheck size={120} /></div>
@@ -551,7 +596,13 @@ export const HR = () => {
                            <tr key={leave.id} className="hover:bg-gray-50 dark:hover:bg-slate-700/20 transition-colors">
                               <td className="px-8 py-4">
                                  <div className="flex items-center gap-3">
-                                    <div className="w-8 h-8 rounded-lg bg-indigo-50 text-indigo-600 flex items-center justify-center font-bold text-xs">{emp?.firstName[0]}</div>
+                                    <div className="w-8 h-8 rounded-lg bg-indigo-50 dark:bg-indigo-900/30 text-indigo-600 dark:text-indigo-400 flex items-center justify-center font-bold text-xs overflow-hidden shrink-0">
+                                       {emp?.avatarUrl ? (
+                                          <img src={emp.avatarUrl} alt="" className="w-full h-full object-cover" />
+                                       ) : (
+                                          <span>{emp?.firstName[0] || '?'}</span>
+                                       )}
+                                    </div>
                                     <div><p className="text-sm font-bold text-gray-900 dark:text-white">{emp ? `${emp.firstName} ${emp.lastName}` : 'Unknown'}</p><p className="text-[10px] text-gray-400">Applied: {leave.appliedOn}</p></div>
                                  </div>
                               </td>
@@ -797,9 +848,55 @@ export const HR = () => {
          </div>
       </Modal>
 
-      {/* Add Staff Modal */}
-      <Modal isOpen={isStaffModalOpen} onClose={() => setIsStaffModalOpen(false)} title="Register New Staff">
+      {/* Add / Edit Staff Modal */}
+      <Modal isOpen={isStaffModalOpen} onClose={() => { setIsStaffModalOpen(false); setEditingStaffId(null); }} title={editingStaffId ? "Update Employee Profile" : "Register New Staff"}>
          <form onSubmit={handleAddStaffSubmit} className="space-y-6 p-2">
+            {/* Profile Picture Upload Section */}
+            <div className="flex flex-col sm:flex-row items-center gap-5 p-5 bg-slate-50 dark:bg-slate-900/60 rounded-3xl border border-dashed border-indigo-200 dark:border-slate-700">
+               <div className="relative group shrink-0">
+                  <div className="w-24 h-24 rounded-2xl overflow-hidden bg-white dark:bg-slate-800 border-2 border-indigo-100 dark:border-slate-700 shadow-md flex items-center justify-center text-2xl font-black text-indigo-600">
+                     {staffFormData.avatarUrl ? (
+                        <img src={staffFormData.avatarUrl} alt="Employee Preview" className="w-full h-full object-cover" />
+                     ) : (
+                        <div className="flex flex-col items-center justify-center text-gray-400">
+                           <Camera size={28} className="text-indigo-400 mb-1" />
+                           <span className="text-[9px] font-black uppercase tracking-wider">No Photo</span>
+                        </div>
+                     )}
+                  </div>
+                  <label className="absolute inset-0 flex flex-col items-center justify-center bg-indigo-600/80 backdrop-blur-sm opacity-0 group-hover:opacity-100 transition-all cursor-pointer rounded-2xl text-white">
+                     <Camera size={22} className="mb-0.5" />
+                     <span className="text-[9px] font-black uppercase tracking-wider">Change</span>
+                     <input type="file" className="hidden" accept="image/*" onChange={handleStaffAvatarUpload} />
+                  </label>
+               </div>
+               <div className="flex-1 text-center sm:text-left space-y-1.5">
+                  <div className="flex items-center justify-center sm:justify-start gap-2">
+                     <Camera size={14} className="text-indigo-600 dark:text-indigo-400" />
+                     <span className="text-xs font-black uppercase text-gray-900 dark:text-white tracking-wider">Sawirka Profile-ka Shaqaalaha</span>
+                  </div>
+                  <p className="text-xs text-gray-500 dark:text-gray-400 leading-relaxed">
+                     Soo geli sawir tayo leh (PNG, JPG, WebP) oo loogu talagalay profile-ka qofka shaqaalaha ah.
+                  </p>
+                  <div className="flex flex-wrap items-center justify-center sm:justify-start gap-2 pt-1">
+                     <label className="cursor-pointer inline-flex items-center gap-1.5 px-4 py-2 bg-indigo-600 hover:bg-indigo-700 text-white rounded-xl text-[10px] font-black uppercase tracking-widest transition-all shadow-sm active:scale-95">
+                        <Upload size={12} />
+                        <span>Dooro Sawir</span>
+                        <input type="file" className="hidden" accept="image/*" onChange={handleStaffAvatarUpload} />
+                     </label>
+                     {staffFormData.avatarUrl && (
+                        <button 
+                           type="button" 
+                           onClick={() => setStaffFormData(prev => ({ ...prev, avatarUrl: '' }))}
+                           className="px-3 py-2 text-[10px] font-black uppercase tracking-widest text-rose-600 hover:bg-rose-50 dark:hover:bg-rose-900/20 rounded-xl transition-all"
+                        >
+                           Tirtir Sawirka
+                        </button>
+                     )}
+                  </div>
+               </div>
+            </div>
+
             <div className="grid grid-cols-2 gap-4">
                 <Input label="First Name" required value={staffFormData.firstName} onChange={e => setStaffFormData({...staffFormData, firstName: e.target.value})} />
                 <Input label="Last Name" required value={staffFormData.lastName} onChange={e => setStaffFormData({...staffFormData, lastName: e.target.value})} />
@@ -813,11 +910,71 @@ export const HR = () => {
                 <Input label="Salary ($)" type="number" required value={staffFormData.salary} onChange={e => setStaffFormData({...staffFormData, salary: parseFloat(e.target.value) || 0})} />
                 <Select label="Status" value={staffFormData.status} onChange={e => setStaffFormData({...staffFormData, status: e.target.value as any})} options={[{value: 'Active', label: 'Active'}, {value: 'On Leave', label: 'On Leave'}]} />
             </div>
+            <Input label="Contact Phone" value={staffFormData.phone || ''} onChange={e => setStaffFormData({...staffFormData, phone: e.target.value})} placeholder="e.g. +252 61 2345678" />
             <div className="flex justify-end gap-3 pt-6 border-t dark:border-slate-700">
-               <Button type="button" variant="ghost" onClick={() => setIsStaffModalOpen(false)} className="rounded-xl px-8 h-12 text-[10px] font-black uppercase text-gray-400">Cancel</Button>
-               <Button type="submit" className="h-12 px-10 rounded-2xl bg-indigo-600 hover:bg-indigo-700 text-white font-black uppercase text-[10px] tracking-widest shadow-xl shadow-indigo-600/20 active:scale-95 transition-all">Register Employee</Button>
+               <Button type="button" variant="ghost" onClick={() => { setIsStaffModalOpen(false); setEditingStaffId(null); }} className="rounded-xl px-8 h-12 text-[10px] font-black uppercase text-gray-400">Cancel</Button>
+               <Button type="submit" className="h-12 px-10 rounded-2xl bg-indigo-600 hover:bg-indigo-700 text-white font-black uppercase text-[10px] tracking-widest shadow-xl shadow-indigo-600/20 active:scale-95 transition-all">
+                  {editingStaffId ? 'Update Employee' : 'Register Employee'}
+               </Button>
             </div>
          </form>
+      </Modal>
+
+      {/* Employee Profile Dossier Modal */}
+      <Modal isOpen={!!viewingStaff} onClose={() => setViewingStaff(null)} title="Employee Profile Dossier">
+         {viewingStaff && (
+            <div className="space-y-6 p-2">
+               <div className="bg-gradient-to-br from-indigo-700 via-indigo-800 to-slate-900 p-6 rounded-3xl text-white flex flex-col sm:flex-row items-center gap-6 shadow-xl relative overflow-hidden">
+                  <div className="w-24 h-24 rounded-2xl border-4 border-white/20 bg-white/10 flex items-center justify-center text-3xl font-black shadow-inner overflow-hidden shrink-0">
+                     {viewingStaff.avatarUrl ? (
+                        <img src={viewingStaff.avatarUrl} alt="" className="w-full h-full object-cover" />
+                     ) : (
+                        <span>{viewingStaff.firstName[0]}{viewingStaff.lastName[0]}</span>
+                     )}
+                  </div>
+                  <div className="text-center sm:text-left flex-1">
+                     <div className="flex items-center justify-center sm:justify-start gap-2 mb-2">
+                        <span className={`px-3 py-1 rounded-full text-[9px] font-black uppercase tracking-widest border border-white/20 ${viewingStaff.status === 'Active' ? 'bg-emerald-500/80' : 'bg-rose-500/80'}`}>
+                           {viewingStaff.status}
+                        </span>
+                        {viewingStaff.avatarUrl && (
+                           <span className="px-3 py-1 rounded-full text-[9px] font-black uppercase tracking-widest bg-white/20 border border-white/20 flex items-center gap-1">
+                              <CheckCircle2 size={10} /> Photo Verified
+                           </span>
+                        )}
+                     </div>
+                     <h3 className="text-2xl font-black">{viewingStaff.firstName} {viewingStaff.lastName}</h3>
+                     <p className="text-indigo-200 text-sm font-bold">{viewingStaff.subject}</p>
+                  </div>
+               </div>
+
+               <div className="grid grid-cols-2 gap-4">
+                  <div className="bg-gray-50 dark:bg-slate-900/50 p-4 rounded-2xl border border-gray-100 dark:border-slate-800">
+                     <span className="text-[10px] font-black uppercase text-gray-400 tracking-widest block mb-1">Department</span>
+                     <span className="text-sm font-bold text-gray-800 dark:text-gray-200">{viewingStaff.faculty}</span>
+                  </div>
+                  <div className="bg-gray-50 dark:bg-slate-900/50 p-4 rounded-2xl border border-gray-100 dark:border-slate-800">
+                     <span className="text-[10px] font-black uppercase text-gray-400 tracking-widest block mb-1">Monthly Salary</span>
+                     <span className="text-sm font-black text-indigo-600 dark:text-indigo-400">${(viewingStaff.salary || 0).toLocaleString()}</span>
+                  </div>
+                  <div className="bg-gray-50 dark:bg-slate-900/50 p-4 rounded-2xl border border-gray-100 dark:border-slate-800">
+                     <span className="text-[10px] font-black uppercase text-gray-400 tracking-widest block mb-1">Email Address</span>
+                     <span className="text-xs font-bold text-gray-800 dark:text-gray-200 truncate block">{viewingStaff.email}</span>
+                  </div>
+                  <div className="bg-gray-50 dark:bg-slate-900/50 p-4 rounded-2xl border border-gray-100 dark:border-slate-800">
+                     <span className="text-[10px] font-black uppercase text-gray-400 tracking-widest block mb-1">Phone</span>
+                     <span className="text-xs font-bold text-gray-800 dark:text-gray-200">{viewingStaff.phone || 'N/A'}</span>
+                  </div>
+               </div>
+
+               <div className="flex justify-between items-center pt-4 border-t dark:border-slate-700">
+                  <Button variant="ghost" onClick={() => setViewingStaff(null)} className="rounded-xl px-6">Close</Button>
+                  <Button onClick={() => { const s = viewingStaff; setViewingStaff(null); handleOpenEditStaff(s); }} className="rounded-xl px-8 bg-indigo-600 hover:bg-indigo-700 text-white font-black uppercase text-[10px] tracking-widest shadow-lg flex items-center gap-2">
+                     <Pencil size={14} /> Edit Profile & Photo
+                  </Button>
+               </div>
+            </div>
+         )}
       </Modal>
 
       {/* Leave Request Modal */}

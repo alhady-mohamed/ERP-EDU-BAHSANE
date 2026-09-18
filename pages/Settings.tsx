@@ -286,7 +286,7 @@ export const Settings = () => {
 
            <div className="space-y-4">
               <label className="text-[10px] font-black text-gray-400 uppercase tracking-widest px-1">Accent Calibration</label>
-              <div className="grid grid-cols-4 gap-3">
+              <div className="grid grid-cols-5 gap-3">
                  {COLOR_PRESETS.map((preset) => (
                    <button
                      key={preset.name}
@@ -302,9 +302,34 @@ export const Settings = () => {
                      )}
                    </button>
                  ))}
+                 
+                 {/* Custom Color Picker */}
+                 <div className="relative group h-12 rounded-2xl overflow-hidden shadow-sm hover:scale-110 transition-all border border-gray-200 dark:border-slate-700" title="Custom Color">
+                    <input
+                      type="color"
+                      value={theme.primaryColor}
+                      onChange={(e) => setPrimaryColor(e.target.value)}
+                      className="absolute inset-0 w-full h-full opacity-0 cursor-pointer z-10"
+                    />
+                    <div 
+                      className="absolute inset-0 flex items-center justify-center pointer-events-none"
+                      style={{ backgroundColor: theme.primaryColor }}
+                    >
+                       {!COLOR_PRESETS.find(p => p.color === theme.primaryColor) && (
+                         <span className="text-white drop-shadow-md">
+                           <Check size={20} strokeWidth={4} />
+                         </span>
+                       )}
+                       {COLOR_PRESETS.find(p => p.color === theme.primaryColor) && (
+                         <span className="text-white drop-shadow-md">
+                           <SettingsIcon size={18} strokeWidth={3} />
+                         </span>
+                       )}
+                    </div>
+                 </div>
               </div>
               <p className="text-[9px] font-black uppercase tracking-widest text-gray-400 mt-2">
-                Active Preset: <span className="text-indigo-600 dark:text-indigo-400">{COLOR_PRESETS.find(p => p.color === theme.primaryColor)?.name}</span>
+                Active Accent: <span className="text-indigo-600 dark:text-indigo-400 font-bold px-2 py-1 bg-indigo-50 dark:bg-indigo-900/30 rounded-lg">{COLOR_PRESETS.find(p => p.color === theme.primaryColor)?.name || theme.primaryColor.toUpperCase()}</span>
               </p>
            </div>
         </div>

@@ -1,10 +1,18 @@
-@tailwind base;
-@tailwind components;
-@tailwind utilities;
+@import "tailwindcss";
 
-div#root:nth-of-type(1) > div:nth-of-type(1) > div:nth-of-type(1) > main:nth-of-type(1) > div:nth-of-type(1) > div:nth-of-type(3) {
-  
+@theme {
+  --color-indigo-50: color-mix(in srgb, var(--color-primary) 10%, white);
+  --color-indigo-100: color-mix(in srgb, var(--color-primary) 20%, white);
+  --color-indigo-200: color-mix(in srgb, var(--color-primary) 40%, white);
+  --color-indigo-300: color-mix(in srgb, var(--color-primary) 60%, white);
+  --color-indigo-400: color-mix(in srgb, var(--color-primary) 80%, white);
+  --color-indigo-500: color-mix(in srgb, var(--color-primary) 90%, white);
+  --color-indigo-600: var(--color-primary);
+  --color-indigo-700: color-mix(in srgb, var(--color-primary) 85%, #000000);
+  --color-indigo-800: color-mix(in srgb, var(--color-primary) 70%, #000000);
+  --color-indigo-900: color-mix(in srgb, var(--color-primary) 50%, #000000);
 }
-div#root:nth-of-type(1) > div:nth-of-type(1) > div:nth-of-type(1) > main:nth-of-type(1) > div:nth-of-type(1) > div:nth-of-type(3) > div:nth-of-type(2) {
-  
+
+:root {
+  --color-primary: #1e40af;
 }

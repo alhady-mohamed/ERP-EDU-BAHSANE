@@ -35,7 +35,8 @@
         "phone": { "type": "string", "maxLength": 50 },
         "status": { "type": "string", "enum": ["Active", "On Leave", "Terminated"] },
         "salary": { "type": "number" },
-        "joinDate": { "type": "string", "maxLength": 50 }
+        "joinDate": { "type": "string", "maxLength": 50 },
+        "avatarUrl": { "type": "string" }
       },
       "required": ["firstName", "lastName", "email", "status"]
     },

@@ -129,6 +129,7 @@ export interface Instructor {
   status: 'Active' | 'On Leave' | 'Terminated';
   salary?: number;
   joinDate?: string;
+  avatarUrl?: string;
 }
 
 export interface Program {

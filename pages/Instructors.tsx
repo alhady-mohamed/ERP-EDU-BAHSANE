@@ -16,13 +16,14 @@ import {
   Download, 
   AlertCircle, 
   CheckCircle,
-  ChevronDown,
+  ChevronDown, ChevronLeft, ChevronRight,
   Book,
   Mail,
   Building2,
   Layers,
   ShieldCheck,
   Eye,
+  Camera,
   Award,
   Calendar,
   X,
@@ -61,6 +62,10 @@ export const Instructors = () => {
   const [viewingInstructor, setViewingInstructor] = useState<Instructor | null>(null);
   const [isProfileExportOpen, setIsProfileExportOpen] = useState(false);
   const [isAllExportOpen, setIsAllExportOpen] = useState(false);
+
+  // Pagination State
+  const [currentPage, setCurrentPage] = useState(1);
+  const itemsPerPage = 9; // 9 cards per page looks good for this grid
   
   const searchInputRef = useRef<HTMLInputElement>(null);
 
@@ -93,12 +98,23 @@ export const Instructors = () => {
   }[]>([]);
 
   const [formData, setFormData] = useState<Partial<Instructor>>({
-     firstName: '', lastName: '', email: '', subject: '', faculty: '', program: '', phone: '', status: 'Active', salary: 0
+     firstName: '', lastName: '', email: '', subject: '', faculty: '', program: '', phone: '', status: 'Active', salary: 0, avatarUrl: ''
   });
+
+  const handleAvatarUpload = (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    if (file) {
+      const reader = new FileReader();
+      reader.onloadend = () => {
+        setFormData(prev => ({ ...prev, avatarUrl: reader.result as string }));
+      };
+      reader.readAsDataURL(file);
+    }
+  };
 
   const handleOpenAdd = () => {
     setEditingId(null);
-    setFormData({ firstName: '', lastName: '', email: '', subject: '', faculty: '', program: '', phone: '', status: 'Active', salary: 0 });
+    setFormData({ firstName: '', lastName: '', email: '', subject: '', faculty: '', program: '', phone: '', status: 'Active', salary: 0, avatarUrl: '' });
     setIsModalOpen(true);
   };
 
@@ -223,6 +239,15 @@ export const Instructors = () => {
     return matchesSearch && matchesSubject;
   });
 
+  useEffect(() => {
+    setCurrentPage(1);
+  }, [searchTerm, filterSubject]);
+
+  const totalPages = Math.ceil(filteredList.length / itemsPerPage);
+  const paginatedList = useMemo(() => {
+    return filteredList.slice((currentPage - 1) * itemsPerPage, currentPage * itemsPerPage);
+  }, [filteredList, currentPage, itemsPerPage]);
+
 
   const exportInstructorPDF = (inst: Instructor) => {
     const doc = new jsPDF();
@@ -316,7 +341,7 @@ export const Instructors = () => {
              <div className="relative">
                 <button 
                    onClick={() => setIsAllExportOpen(!isAllExportOpen)}
-                   className="flex items-center justify-center sm:justify-start gap-2 px-6 py-2.5 rounded-xl text-[10px] font-black uppercase tracking-widest text-gray-600 dark:text-gray-400 hover:bg-white dark:hover:bg-slate-800 transition-all"
+                   className="flex items-center justify-center sm:justify-start gap-2 px-6 py-2.5 rounded-xl text-[10px] font-black uppercase tracking-widest text-gray-600 dark:text-gray-400 hover:bg-white dark:hover:bg-slate-800 transition-all ml-[40px]"
                 >
                    <Download size={16} /> Registry Export <ChevronDown size={14} className={isAllExportOpen ? 'rotate-180' : ''} />
                 </button>
@@ -378,12 +403,16 @@ export const Instructors = () => {
 
       {/* Registry Grid */}
       <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-6 animate-in fade-in slide-in-from-bottom-2 duration-500">
-        {filteredList.map(inst => (
+        {paginatedList.map(inst => (
           <div key={inst.id} onClick={() => setViewingInstructor(inst)} className="bg-white dark:bg-slate-800 rounded-[2.5rem] p-8 border border-gray-100 dark:border-slate-700 shadow-sm group hover:shadow-2xl transition-all cursor-pointer relative overflow-hidden flex flex-col h-full border-t-8 border-t-indigo-600">
              <div className="flex justify-between items-start mb-6">
                 <div className="flex items-center gap-4">
-                   <div className="w-16 h-16 rounded-[1.5rem] bg-indigo-50 dark:bg-indigo-900/30 text-indigo-600 flex items-center justify-center font-black text-2xl group-hover:bg-indigo-600 group-hover:text-white transition-all shadow-inner border border-white dark:border-slate-800">
-                      {inst.firstName[0]}{inst.lastName[0]}
+                   <div className="w-16 h-16 rounded-[1.5rem] bg-indigo-50 dark:bg-indigo-900/30 text-indigo-600 flex items-center justify-center font-black text-2xl group-hover:bg-indigo-600 group-hover:text-white transition-all shadow-inner border border-white dark:border-slate-800 overflow-hidden shrink-0">
+                      {inst.avatarUrl ? (
+                         <img src={inst.avatarUrl} alt={`${inst.firstName} ${inst.lastName}`} className="w-full h-full object-cover" />
+                      ) : (
+                         <span>{inst.firstName[0]}{inst.lastName[0]}</span>
+                      )}
                    </div>
                    <div>
                       <h3 className="text-xl font-black text-gray-900 dark:text-white leading-tight group-hover:text-indigo-600 transition-colors">Dr. {inst.firstName} {inst.lastName}</h3>
@@ -439,19 +468,50 @@ export const Instructors = () => {
         )}
       </div>
 
+      {totalPages > 1 && (
+        <div className="flex justify-center items-center gap-2 mt-8 mb-4">
+          <button
+            onClick={() => setCurrentPage(prev => Math.max(prev - 1, 1))}
+            disabled={currentPage === 1}
+            className="w-10 h-10 flex items-center justify-center rounded-xl bg-white text-gray-400 hover:bg-indigo-50 hover:text-indigo-600 dark:bg-slate-800 dark:hover:bg-slate-700 disabled:opacity-50 transition-colors shadow-sm"
+          >
+            <ChevronLeft size={16} />
+          </button>
+          <span className="text-[11px] font-black uppercase text-gray-500 tracking-[0.2em] px-4">
+            Page {currentPage} of {totalPages}
+          </span>
+          <button
+            onClick={() => setCurrentPage(prev => Math.min(prev + 1, totalPages))}
+            disabled={currentPage === totalPages}
+            className="w-10 h-10 flex items-center justify-center rounded-xl bg-white text-gray-400 hover:bg-indigo-50 hover:text-indigo-600 dark:bg-slate-800 dark:hover:bg-slate-700 disabled:opacity-50 transition-colors shadow-sm"
+          >
+            <ChevronRight size={16} />
+          </button>
+        </div>
+      )}
+
       {/* Instructor Professional Dossier Modal */}
       <Modal isOpen={!!viewingInstructor} onClose={() => setViewingInstructor(null)} title="Personnel Dossier: Certified Academic Profile" size="3xl">
         {viewingInstructor && (
           <div className="space-y-8 animate-in fade-in zoom-in-95 duration-300 p-2">
              <div className="bg-gradient-to-br from-indigo-700 via-blue-600 to-indigo-800 p-10 rounded-[2.5rem] text-white relative overflow-hidden flex flex-col lg:flex-row items-center justify-between gap-10 shadow-2xl">
                 <div className="z-10 text-center lg:text-left flex flex-col items-center lg:items-start gap-4">
-                   <div className="w-28 h-28 rounded-[2rem] border-4 border-white/20 bg-white/10 backdrop-blur-sm flex items-center justify-center text-4xl font-black shadow-inner group">
-                      {viewingInstructor.firstName[0]}{viewingInstructor.lastName[0]}
+                   <div className="w-28 h-28 rounded-[2rem] border-4 border-white/20 bg-white/10 backdrop-blur-sm flex items-center justify-center text-4xl font-black shadow-inner group overflow-hidden shrink-0">
+                      {viewingInstructor.avatarUrl ? (
+                         <img src={viewingInstructor.avatarUrl} alt="" className="w-full h-full object-cover" />
+                      ) : (
+                         <span>{viewingInstructor.firstName[0]}{viewingInstructor.lastName[0]}</span>
+                      )}
                    </div>
                    <div>
                       <div className="flex items-center justify-center lg:justify-start gap-3 mb-3">
                          <span className="px-4 py-1.5 bg-white/20 rounded-full text-[10px] font-black uppercase tracking-[0.2em] border border-white/10 backdrop-blur-sm shadow-sm">Institutional Faculty</span>
                          <span className={`px-4 py-1.5 rounded-full text-[10px] font-black uppercase tracking-widest border border-white/20 backdrop-blur-md ${viewingInstructor.status === 'Active' ? 'bg-emerald-500/80' : 'bg-rose-500/80'}`}>{viewingInstructor.status}</span>
+                         {viewingInstructor.avatarUrl && (
+                            <span className="px-4 py-1.5 rounded-full text-[10px] font-black uppercase tracking-widest bg-white/20 border border-white/20 backdrop-blur-md">
+                               Photo Verified
+                            </span>
+                         )}
                       </div>
                       <h3 className="text-4xl font-black tracking-tighter leading-tight mb-2">Dr. {viewingInstructor.firstName} {viewingInstructor.lastName}</h3>
                       <p className="text-lg font-bold text-indigo-100 opacity-90">{viewingInstructor.subject} • Departmental Head</p>
@@ -695,6 +755,52 @@ export const Instructors = () => {
       {/* Staff Registration Modal */}
       <Modal isOpen={isModalOpen} onClose={() => setIsModalOpen(false)} title={editingId ? "Refine Personnel Record" : "New Staff Appointment Registration"}>
         <form onSubmit={handleSubmit} className="space-y-6 p-2 animate-in fade-in zoom-in-95 duration-300">
+            {/* Profile Picture Upload Section */}
+            <div className="flex flex-col sm:flex-row items-center gap-5 p-5 bg-slate-50 dark:bg-slate-900/60 rounded-3xl border border-dashed border-indigo-200 dark:border-slate-700">
+               <div className="relative group shrink-0">
+                  <div className="w-24 h-24 rounded-2xl overflow-hidden bg-white dark:bg-slate-800 border-2 border-indigo-100 dark:border-slate-700 shadow-md flex items-center justify-center text-2xl font-black text-indigo-600">
+                     {formData.avatarUrl ? (
+                        <img src={formData.avatarUrl} alt="Preview" className="w-full h-full object-cover" />
+                     ) : (
+                        <div className="flex flex-col items-center justify-center text-gray-400">
+                           <Camera size={28} className="text-indigo-400 mb-1" />
+                           <span className="text-[9px] font-black uppercase tracking-wider">No Photo</span>
+                        </div>
+                     )}
+                  </div>
+                  <label className="absolute inset-0 flex flex-col items-center justify-center bg-indigo-600/80 backdrop-blur-sm opacity-0 group-hover:opacity-100 transition-all cursor-pointer rounded-2xl text-white">
+                     <Camera size={22} className="mb-0.5" />
+                     <span className="text-[9px] font-black uppercase tracking-wider">Change</span>
+                     <input type="file" className="hidden" accept="image/*" onChange={handleAvatarUpload} />
+                  </label>
+               </div>
+               <div className="flex-1 text-center sm:text-left space-y-1.5">
+                  <div className="flex items-center justify-center sm:justify-start gap-2">
+                     <Camera size={14} className="text-indigo-600 dark:text-indigo-400" />
+                     <span className="text-xs font-black uppercase text-gray-900 dark:text-white tracking-wider">Sawirka Profile-ka Shaqaalaha</span>
+                  </div>
+                  <p className="text-xs text-gray-500 dark:text-gray-400 leading-relaxed">
+                     Soo geli sawir tayo leh (PNG, JPG, WebP) oo loogu talagalay profile-ka macallinka ama shaqaalaha.
+                  </p>
+                  <div className="flex flex-wrap items-center justify-center sm:justify-start gap-2 pt-1">
+                     <label className="cursor-pointer inline-flex items-center gap-1.5 px-4 py-2 bg-indigo-600 hover:bg-indigo-700 text-white rounded-xl text-[10px] font-black uppercase tracking-widest transition-all shadow-sm active:scale-95">
+                        <Upload size={12} />
+                        <span>Dooro Sawir</span>
+                        <input type="file" className="hidden" accept="image/*" onChange={handleAvatarUpload} />
+                     </label>
+                     {formData.avatarUrl && (
+                        <button 
+                           type="button" 
+                           onClick={() => setFormData(prev => ({ ...prev, avatarUrl: '' }))}
+                           className="px-3 py-2 text-[10px] font-black uppercase tracking-widest text-rose-600 hover:bg-rose-50 dark:hover:bg-rose-900/20 rounded-xl transition-all"
+                        >
+                           Tirtir Sawirka
+                        </button>
+                     )}
+                  </div>
+               </div>
+            </div>
+
             <div className="grid grid-cols-2 gap-4">
                 <Input label="First Name" required value={formData.firstName} onChange={e => setFormData({...formData, firstName: e.target.value})} />
                 <Input label="Last Name" required value={formData.lastName} onChange={e => setFormData({...formData, lastName: e.target.value})} />

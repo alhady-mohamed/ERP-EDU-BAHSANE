@@ -1,10 +1,10 @@
 
-import React, { useState, useMemo } from 'react';
+import React, { useState, useMemo, useEffect } from 'react';
 import { useData } from '../services/dataService';
 import { Student, BehaviorRecord, SchoolClass } from '../types';
 import { Button, Input, Modal, Select } from '../components/ui';
 import { 
-  Plus, Pencil, Trash2, Search, Eye, Filter, Download, ChevronDown, 
+  Plus, Pencil, Trash2, Search, Eye, Filter, Download, ChevronDown, ChevronLeft, ChevronRight, 
   FileText, Upload, Database, ShieldCheck, CheckCircle2, AlertCircle, 
   Zap, FileSpreadsheet, Fingerprint, GraduationCap, ClipboardCheck, 
   MessageCircle, Smile, Frown, Calendar, Clock, UserCheck, 
@@ -53,6 +53,10 @@ export const Students = () => {
   // Export Menu
   const [isDossierExportOpen, setIsDossierExportOpen] = useState(false);
   const [isExportMenuOpen, setIsExportMenuOpen] = useState(false);
+  
+  // Pagination State
+  const [currentPage, setCurrentPage] = useState(1);
+  const itemsPerPage = 12;
 
   // Form State
   const [selectedClassId, setSelectedClassId] = useState('');
@@ -88,6 +92,15 @@ export const Students = () => {
       return matchesSearch && matchesFaculty && matchesProgram && matchesClass;
     });
   }, [students, searchTerm, filterFaculty, filterProgram, filterClass, classes]);
+
+  useEffect(() => {
+    setCurrentPage(1);
+  }, [searchTerm, filterFaculty, filterProgram, filterClass]);
+
+  const totalPages = Math.ceil(filteredStudents.length / itemsPerPage);
+  const paginatedStudents = useMemo(() => {
+    return filteredStudents.slice((currentPage - 1) * itemsPerPage, currentPage * itemsPerPage);
+  }, [filteredStudents, currentPage]);
 
   const uniqueFaculties = useMemo(() => {
     const uniqueMap = new Map();
@@ -414,7 +427,7 @@ export const Students = () => {
              </button>
              <div className="hidden sm:block w-px h-8 bg-gray-200 dark:bg-slate-700 mx-1"></div><div className="sm:hidden h-px w-full bg-gray-200 dark:bg-slate-700 my-1"></div>
              <div className="relative">
-                <button onClick={() => setIsExportMenuOpen(!isExportMenuOpen)} className="flex items-center justify-center sm:justify-start gap-2 px-6 py-2.5 rounded-xl text-[10px] font-black uppercase tracking-widest text-gray-600 dark:text-gray-400 hover:bg-white dark:hover:bg-slate-800 transition-all">
+                <button onClick={() => setIsExportMenuOpen(!isExportMenuOpen)} className="flex items-center justify-center sm:justify-start gap-2 px-6 py-2.5 rounded-xl text-[10px] font-black uppercase tracking-widest text-gray-600 dark:text-gray-400 hover:bg-white dark:hover:bg-slate-800 transition-all ml-[40px]">
                    <Download size={16} /> Registry Export <ChevronDown size={14} className={isExportMenuOpen ? 'rotate-180' : ''} />
                 </button>
                 {isExportMenuOpen && (
@@ -506,7 +519,7 @@ export const Students = () => {
               </tr>
             </thead>
             <tbody className="divide-y divide-gray-100 dark:divide-slate-700">
-              {filteredStudents.map((student) => {
+              {paginatedStudents.map((student) => {
                 const stats = getStudentAnalytics(student);
                 return (
                   <tr key={student.id} className="hover:bg-gray-50/50 dark:hover:bg-slate-700/20 group transition-colors cursor-pointer" onClick={() => setViewingStudent(student)}>
@@ -533,6 +546,28 @@ export const Students = () => {
               })}
             </tbody>
           </table>
+          
+          {totalPages > 1 && (
+            <div className="flex justify-center items-center gap-2 mt-8 mb-4">
+              <button
+                onClick={() => setCurrentPage(prev => Math.max(prev - 1, 1))}
+                disabled={currentPage === 1}
+                className="w-10 h-10 flex items-center justify-center rounded-xl bg-gray-50 text-gray-400 hover:bg-gray-100 hover:text-gray-900 dark:bg-slate-800 dark:hover:bg-slate-700 disabled:opacity-50 transition-colors"
+              >
+                <ChevronLeft size={16} />
+              </button>
+              <span className="text-[11px] font-black uppercase text-gray-500 tracking-[0.2em] px-4">
+                Page {currentPage} of {totalPages}
+              </span>
+              <button
+                onClick={() => setCurrentPage(prev => Math.min(prev + 1, totalPages))}
+                disabled={currentPage === totalPages}
+                className="w-10 h-10 flex items-center justify-center rounded-xl bg-gray-50 text-gray-400 hover:bg-gray-100 hover:text-gray-900 dark:bg-slate-800 dark:hover:bg-slate-700 disabled:opacity-50 transition-colors"
+              >
+                <ChevronRight size={16} />
+              </button>
+            </div>
+          )}
         </div>
       </div>
 
