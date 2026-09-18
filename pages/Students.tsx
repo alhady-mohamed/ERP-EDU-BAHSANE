@@ -75,7 +75,7 @@ export const Students = () => {
     { value: 'Graduated', label: 'Graduated' }
   ];
 
-  const staffOptions = instructors.map(i => ({ value: `${i.firstName} ${i.lastName}`, label: `Dr. ${i.lastName}` }));
+  const staffOptions = instructors.map(i => ({ value: `${i.firstName} ${i.lastName}`, label: `Prof. ${i.lastName}` }));
 
   const filteredStudents = useMemo(() => {
     return students.filter(s => {

@@ -32,6 +32,18 @@ export const HR = () => {
   const [activeTab, setActiveTab] = useState<HRTab>('Dashboard');
   const [searchTerm, setSearchTerm] = useState('');
   
+  // Registered Employee Selector Dropdown State
+  const [selectedEmployeeId, setSelectedEmployeeId] = useState<string>('All');
+  const [isEmployeeDropdownOpen, setIsEmployeeDropdownOpen] = useState(false);
+  const [employeeDropdownSearch, setEmployeeDropdownSearch] = useState('');
+
+  const getEmployeeDisplayName = (emp?: { firstName: string; lastName: string } | null) => {
+    if (!emp) return '';
+    const cleanFirst = (emp.firstName || '').replace(/^(Dr\.?|Prof\.?)\s*/i, '').trim();
+    const cleanLast = (emp.lastName || '').trim();
+    return `Prof. ${cleanFirst} ${cleanLast}`.trim();
+  };
+  
   // Employee Filter State
   const [filterDept, setFilterDept] = useState('All');
   const [filterStatus, setFilterStatus] = useState('All');
@@ -443,15 +455,189 @@ export const HR = () => {
                   </div>
                </div>
 
-               <div className="relative flex-1 min-w-[240px]">
-                  <Search className="absolute left-4 top-1/2 -translate-y-1/2 text-gray-400" size={18} />
-                  <input 
-                    type="text" 
-                    placeholder="Search employees..." 
-                    className="w-full pl-10 pr-4 py-3 rounded-xl border border-gray-200 dark:border-slate-700 bg-white dark:bg-slate-800 text-sm font-bold focus:outline-none focus:ring-2 focus:ring-indigo-500/20" 
-                    value={searchTerm} 
-                    onChange={e => setSearchTerm(e.target.value)} 
-                  />
+               <div className="relative flex-1 min-w-[280px] flex flex-col sm:flex-row items-stretch sm:items-center gap-2">
+                  {/* Employees Dropdown Selector */}
+                  <div className="relative w-full sm:w-72 shrink-0">
+                     {(() => {
+                        const selectedEmp = instructors.find(i => i.id === selectedEmployeeId);
+                        return (
+                           <>
+                              <button
+                                 type="button"
+                                 onClick={() => setIsEmployeeDropdownOpen(!isEmployeeDropdownOpen)}
+                                 className={`w-full flex items-center justify-between gap-2.5 px-4 py-3 rounded-xl border text-left transition-all shadow-sm ${
+                                    selectedEmployeeId !== 'All'
+                                       ? 'bg-indigo-50/90 dark:bg-indigo-950/40 border-indigo-300 dark:border-indigo-700 text-indigo-900 dark:text-indigo-200'
+                                       : 'bg-white dark:bg-slate-800 border-gray-200 dark:border-slate-700 text-gray-700 dark:text-gray-200 hover:border-indigo-300'
+                                 }`}
+                              >
+                                 <div className="flex items-center gap-2.5 min-w-0 flex-1">
+                                    {selectedEmp ? (
+                                       <div className="w-6 h-6 rounded-lg overflow-hidden bg-indigo-600 text-white flex items-center justify-center text-[10px] font-black shrink-0">
+                                          {selectedEmp.avatarUrl ? (
+                                             <img src={selectedEmp.avatarUrl} alt="" className="w-full h-full object-cover" />
+                                          ) : (
+                                             <span>{selectedEmp.firstName[0]}</span>
+                                          )}
+                                       </div>
+                                    ) : (
+                                       <div className="w-6 h-6 rounded-lg bg-indigo-50 dark:bg-indigo-900/40 text-indigo-600 dark:text-indigo-400 flex items-center justify-center shrink-0">
+                                          <Users size={14} />
+                                       </div>
+                                    )}
+                                    <div className="min-w-0 flex-1">
+                                       <p className="text-xs font-black truncate leading-tight">
+                                          {selectedEmp ? getEmployeeDisplayName(selectedEmp) : 'Dooro Shaqaale...'}
+                                       </p>
+                                       <p className="text-[9px] font-bold text-gray-400 truncate">
+                                          {selectedEmp ? selectedEmp.faculty : `Dhammaan (${instructors.length} Shaqaale)`}
+                                       </p>
+                                    </div>
+                                 </div>
+                                 <div className="flex items-center gap-1.5 shrink-0">
+                                    {selectedEmployeeId !== 'All' && (
+                                       <span
+                                          onClick={(e) => {
+                                             e.stopPropagation();
+                                             setSelectedEmployeeId('All');
+                                          }}
+                                          className="p-1 text-gray-400 hover:text-rose-500 hover:bg-rose-50 dark:hover:bg-rose-900/30 rounded-md transition-colors cursor-pointer"
+                                          title="Deselect employee"
+                                       >
+                                          <X size={13} />
+                                       </span>
+                                    )}
+                                    <ChevronDown size={14} className={`text-gray-400 transition-transform ${isEmployeeDropdownOpen ? 'rotate-180 text-indigo-600' : ''}`} />
+                                 </div>
+                              </button>
+
+                              {/* Dropdown Popover */}
+                              {isEmployeeDropdownOpen && (
+                                 <>
+                                    <div className="fixed inset-0 z-20" onClick={() => setIsEmployeeDropdownOpen(false)}></div>
+                                    <div className="absolute top-full left-0 mt-2 w-full sm:w-80 bg-white dark:bg-slate-800 rounded-2xl shadow-2xl z-30 border border-gray-100 dark:border-slate-700 p-2 animate-in fade-in zoom-in-95">
+                                       <div className="p-2 border-b dark:border-slate-700/60 mb-1">
+                                          <div className="flex items-center justify-between mb-2">
+                                             <span className="text-[10px] font-black uppercase text-gray-400 tracking-wider flex items-center gap-1.5">
+                                                <Users size={12} className="text-indigo-600" /> Shaqaalaha Diiwaan Gashan
+                                             </span>
+                                             <span className="text-[10px] font-black px-2 py-0.5 rounded-full bg-indigo-50 dark:bg-indigo-900/30 text-indigo-600 dark:text-indigo-400">
+                                                {instructors.length}
+                                             </span>
+                                          </div>
+                                          <div className="relative">
+                                             <Search size={13} className="absolute left-2.5 top-1/2 -translate-y-1/2 text-gray-400" />
+                                             <input
+                                                type="text"
+                                                placeholder="Ku dhex raadi dropdown-ka..."
+                                                value={employeeDropdownSearch}
+                                                onChange={(e) => setEmployeeDropdownSearch(e.target.value)}
+                                                onClick={(e) => e.stopPropagation()}
+                                                className="w-full pl-8 pr-3 py-1.5 rounded-lg border border-gray-200 dark:border-slate-700 bg-gray-50 dark:bg-slate-900 text-xs font-semibold focus:outline-none focus:ring-1 focus:ring-indigo-500"
+                                             />
+                                          </div>
+                                       </div>
+
+                                       <div className="max-h-64 overflow-y-auto space-y-1 p-1">
+                                          {/* Option: All Employees */}
+                                          <button
+                                             type="button"
+                                             onClick={() => {
+                                                setSelectedEmployeeId('All');
+                                                setIsEmployeeDropdownOpen(false);
+                                             }}
+                                             className={`w-full flex items-center justify-between p-2.5 rounded-xl text-left transition-all ${
+                                                selectedEmployeeId === 'All'
+                                                   ? 'bg-indigo-600 text-white font-bold'
+                                                   : 'hover:bg-gray-50 dark:hover:bg-slate-700/40 text-gray-700 dark:text-gray-200'
+                                             }`}
+                                          >
+                                             <div className="flex items-center gap-2.5 min-w-0">
+                                                <div className={`w-8 h-8 rounded-lg flex items-center justify-center shrink-0 text-xs font-black ${selectedEmployeeId === 'All' ? 'bg-white/20 text-white' : 'bg-indigo-50 dark:bg-indigo-900/30 text-indigo-600'}`}>
+                                                   <Users size={14} />
+                                                </div>
+                                                <div>
+                                                   <p className="text-xs font-black">Dhammaan Shaqaalaha</p>
+                                                   <p className={`text-[10px] ${selectedEmployeeId === 'All' ? 'text-indigo-100' : 'text-gray-400'}`}>Tus dhammaan xogta shaqaalaha</p>
+                                                </div>
+                                             </div>
+                                             {selectedEmployeeId === 'All' && <CheckCircle2 size={16} className="text-white shrink-0" />}
+                                          </button>
+
+                                          {/* List of Registered Employees */}
+                                          {instructors
+                                             .filter(i => {
+                                                const term = employeeDropdownSearch.toLowerCase();
+                                                return !term || `${i.firstName} ${i.lastName}`.toLowerCase().includes(term) || (i.faculty || '').toLowerCase().includes(term) || (i.subject || '').toLowerCase().includes(term);
+                                             })
+                                             .map(emp => {
+                                                const isSelected = selectedEmployeeId === emp.id;
+                                                return (
+                                                   <button
+                                                      key={emp.id}
+                                                      type="button"
+                                                      onClick={() => {
+                                                         setSelectedEmployeeId(emp.id);
+                                                         setIsEmployeeDropdownOpen(false);
+                                                      }}
+                                                      className={`w-full flex items-center justify-between p-2.5 rounded-xl text-left transition-all ${
+                                                         isSelected
+                                                            ? 'bg-indigo-600 text-white font-bold shadow-sm'
+                                                            : 'hover:bg-gray-50 dark:hover:bg-slate-700/40 text-gray-800 dark:text-gray-200'
+                                                      }`}
+                                                   >
+                                                      <div className="flex items-center gap-2.5 min-w-0 flex-1">
+                                                         <div className={`w-8 h-8 rounded-lg overflow-hidden flex items-center justify-center text-xs font-black shrink-0 ${isSelected ? 'bg-white/20 text-white' : 'bg-indigo-50 dark:bg-indigo-900/30 text-indigo-600 dark:text-indigo-400'}`}>
+                                                            {emp.avatarUrl ? (
+                                                               <img src={emp.avatarUrl} alt="" className="w-full h-full object-cover" />
+                                                            ) : (
+                                                               <span>{emp.firstName[0]}</span>
+                                                            )}
+                                                         </div>
+                                                         <div className="min-w-0 flex-1">
+                                                            <p className="text-xs font-black truncate leading-tight">
+                                                               {getEmployeeDisplayName(emp)}
+                                                            </p>
+                                                            <p className={`text-[10px] truncate ${isSelected ? 'text-indigo-100' : 'text-gray-400'}`}>
+                                                               {emp.subject} • {emp.faculty}
+                                                            </p>
+                                                         </div>
+                                                      </div>
+                                                      <div className="flex items-center gap-1.5 shrink-0 ml-2">
+                                                         <span className={`text-[8px] font-black uppercase px-1.5 py-0.5 rounded ${
+                                                            isSelected 
+                                                               ? 'bg-white/20 text-white' 
+                                                               : emp.status === 'Active' 
+                                                                  ? 'bg-emerald-50 text-emerald-600 dark:bg-emerald-950/40 dark:text-emerald-400' 
+                                                                  : 'bg-rose-50 text-rose-600'
+                                                         }`}>
+                                                            {emp.status}
+                                                         </span>
+                                                         {isSelected && <CheckCircle2 size={16} className="text-white shrink-0" />}
+                                                      </div>
+                                                   </button>
+                                                );
+                                             })}
+                                       </div>
+                                    </div>
+                                 </>
+                              )}
+                           </>
+                        );
+                     })()}
+                  </div>
+
+                  {/* Freeform Search Bar */}
+                  <div className="relative flex-1">
+                     <Search className="absolute left-4 top-1/2 -translate-y-1/2 text-gray-400" size={18} />
+                     <input 
+                       type="text" 
+                       placeholder="Search employees..." 
+                       className="w-full pl-10 pr-4 py-3 rounded-xl border border-gray-200 dark:border-slate-700 bg-white dark:bg-slate-800 text-sm font-bold focus:outline-none focus:ring-2 focus:ring-indigo-500/20" 
+                       value={searchTerm} 
+                       onChange={e => setSearchTerm(e.target.value)} 
+                     />
+                  </div>
                </div>
                
                <div className="flex gap-2 relative">
@@ -502,13 +688,58 @@ export const HR = () => {
                </div>
             </div>
 
+            {/* Selected Employee Focused Banner */}
+            {selectedEmployeeId !== 'All' && (() => {
+               const selectedEmp = instructors.find(i => i.id === selectedEmployeeId);
+               if (!selectedEmp) return null;
+               return (
+                  <div className="p-4 bg-indigo-50/90 dark:bg-indigo-950/40 rounded-2xl border border-indigo-200 dark:border-indigo-800 flex flex-wrap items-center justify-between gap-4 animate-in fade-in shadow-sm">
+                     <div className="flex items-center gap-3.5">
+                        <div className="w-12 h-12 rounded-xl overflow-hidden bg-indigo-600 text-white flex items-center justify-center font-black text-sm shadow-md shrink-0">
+                           {selectedEmp.avatarUrl ? (
+                              <img src={selectedEmp.avatarUrl} alt="" className="w-full h-full object-cover" />
+                           ) : (
+                              <span>{selectedEmp.firstName[0]}</span>
+                           )}
+                        </div>
+                        <div>
+                           <div className="flex items-center gap-2 mb-0.5">
+                              <span className="text-[10px] font-black uppercase text-indigo-600 dark:text-indigo-400 tracking-wider">Shaqaalaha La Doortay</span>
+                              <span className={`text-[9px] font-black uppercase px-2 py-0.5 rounded-full ${selectedEmp.status === 'Active' ? 'bg-emerald-100 text-emerald-700 dark:bg-emerald-900/40 dark:text-emerald-300' : 'bg-rose-100 text-rose-700'}`}>{selectedEmp.status}</span>
+                           </div>
+                           <h4 className="text-base font-black text-gray-900 dark:text-white">
+                              {getEmployeeDisplayName(selectedEmp)} <span className="text-gray-500 dark:text-gray-400 font-normal text-xs">• {selectedEmp.faculty} ({selectedEmp.subject})</span>
+                           </h4>
+                        </div>
+                     </div>
+                     <div className="flex items-center gap-2">
+                        <button
+                           type="button"
+                           onClick={() => setViewingStaff(selectedEmp)}
+                           className="px-4 py-2 bg-indigo-600 hover:bg-indigo-700 text-white text-[10px] font-black uppercase tracking-wider rounded-xl shadow-sm transition-all"
+                        >
+                           Arag Dossier-ka
+                        </button>
+                        <button
+                           type="button"
+                           onClick={() => setSelectedEmployeeId('All')}
+                           className="px-3.5 py-2 bg-white dark:bg-slate-800 hover:bg-gray-100 dark:hover:bg-slate-700 text-gray-600 dark:text-gray-300 text-[10px] font-black uppercase tracking-wider rounded-xl border border-gray-200 dark:border-slate-700 transition-all flex items-center gap-1.5"
+                        >
+                           <X size={13} /> Tus Dhammaan
+                        </button>
+                     </div>
+                  </div>
+               );
+            })()}
+
             <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
                {instructors.filter(i => {
+                  const matchesSelected = selectedEmployeeId === 'All' || i.id === selectedEmployeeId;
                   const term = searchTerm.toLowerCase();
                   const matchesSearch = `${i.firstName} ${i.lastName}`.toLowerCase().includes(term) || i.email.toLowerCase().includes(term);
                   const matchesDept = filterDept === 'All' || i.faculty === filterDept;
                   const matchesStatus = filterStatus === 'All' || i.status === filterStatus;
-                  return matchesSearch && matchesDept && matchesStatus;
+                  return matchesSelected && matchesSearch && matchesDept && matchesStatus;
                }).map(inst => (
                   <div key={inst.id} className="bg-white dark:bg-slate-800 p-6 rounded-[2.5rem] border border-gray-100 dark:border-slate-700 shadow-sm hover:shadow-lg transition-all group relative overflow-hidden flex flex-col justify-between">
                      <div>
@@ -521,7 +752,7 @@ export const HR = () => {
                               )}
                            </div>
                            <div className="min-w-0 flex-1">
-                              <h4 className="font-black text-gray-900 dark:text-white text-lg truncate">{inst.firstName} {inst.lastName}</h4>
+                              <h4 className="font-black text-gray-900 dark:text-white text-lg truncate">{getEmployeeDisplayName(inst)}</h4>
                               <p className="text-xs font-bold text-gray-500 truncate">{inst.subject}</p>
                               {inst.avatarUrl && (
                                  <span className="inline-flex items-center gap-1 text-[9px] font-bold text-emerald-600 dark:text-emerald-400 mt-0.5">

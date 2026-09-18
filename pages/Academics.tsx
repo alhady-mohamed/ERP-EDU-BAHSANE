@@ -305,7 +305,7 @@ export const Academics = () => {
     let example = "";
     if (activeTab === 'faculties') {
       headers = "Name,Code,Dean,Budget,Programs(ProgName|Years|Sems;...)";
-      example = "Engineering,ENG,Dr. Smith,500000,Computer Science|4|3;Mechanical Eng|4|2";
+      example = "Engineering,ENG,Prof. Smith,500000,Computer Science|4|3;Mechanical Eng|4|2";
     } else if (activeTab === 'facilities') {
       headers = "Name,Building,Capacity,Type(Classroom/Lab/Office)";
       example = "Cyber Lab,Innovation Hub,40,Lab";
@@ -571,7 +571,7 @@ export const Academics = () => {
                              <div className="p-2.5 bg-slate-50 dark:bg-slate-900 rounded-xl text-slate-400 group-hover:text-amber-500 transition-colors"><UserCheck size={18}/></div>
                              <div>
                                 <p className="text-[9px] font-black text-gray-400 uppercase tracking-widest leading-none mb-1">Lead Instructor</p>
-                                <p className="text-xs font-bold text-gray-700 dark:text-gray-300">{instructor ? `Dr. ${instructor.lastName}` : 'Unassigned'}</p>
+                                <p className="text-xs font-bold text-gray-700 dark:text-gray-300">{instructor ? `Prof. ${instructor.lastName}` : 'Unassigned'}</p>
                              </div>
                           </div>
                           <div className="flex items-center gap-4">
@@ -898,7 +898,7 @@ export const Academics = () => {
                               <div className="space-y-4">
                                  <div className="flex justify-between items-center">
                                     <span className="text-sm font-bold text-gray-500">Instructor</span>
-                                    <span className="text-sm font-black text-gray-900 dark:text-white">{instructor ? `Dr. ${instructor.lastName}` : 'Unassigned'}</span>
+                                    <span className="text-sm font-black text-gray-900 dark:text-white">{instructor ? `Prof. ${instructor.lastName}` : 'Unassigned'}</span>
                                  </div>
                                  <div className="flex justify-between items-center">
                                     <span className="text-sm font-bold text-gray-500">Facility</span>
@@ -1224,7 +1224,7 @@ export const Academics = () => {
                      <Select label="Year" value={classFormData.year?.toString()} onChange={e => setClassFormData({...classFormData, year: parseInt(e.target.value)})} options={[{value:'1', label:'Year 1'},{value:'2', label:'Year 2'},{value:'3', label:'Year 3'},{value:'4', label:'Year 4'}]} />
                      <Select label="Semester" value={classFormData.semester?.toString()} onChange={e => setClassFormData({...classFormData, semester: parseInt(e.target.value)})} options={[{value:'1', label:'Sem 1'},{value:'2', label:'Sem 2'},{value:'3', label:'Sem 3'}]} />
                   </div>
-                  <Select label="Lead Instructor" required value={classFormData.instructorId} onChange={e => setClassFormData({...classFormData, instructorId: e.target.value})} options={[{value: '', label: 'Select Instructor...'}, ...instructors.map(i => ({ value: i.id, label: `Dr. ${i.lastName}` }))]} />
+                  <Select label="Lead Instructor" required value={classFormData.instructorId} onChange={e => setClassFormData({...classFormData, instructorId: e.target.value})} options={[{value: '', label: 'Select Instructor...'}, ...instructors.map(i => ({ value: i.id, label: `Prof. ${i.lastName}` }))]} />
                   <div className="grid grid-cols-2 gap-4">
                      <Select label="Schedule Shift" required value={classFormData.shiftId} onChange={e => setClassFormData({...classFormData, shiftId: e.target.value})} options={[{value:'', label:'Select Shift...'}, ...shifts.map(s => ({value: s.id, label: `${s.name} (${s.startTime}-${s.endTime})`}))]} />
                      <Select label="Allocated Room" required value={classFormData.roomId} onChange={e => setClassFormData({...classFormData, roomId: e.target.value})} options={[{value:'', label:'Select Room...'}, ...rooms.map(r => ({value: r.id, label: `${r.name} (${r.capacity} pax)`}))]} />

@@ -90,7 +90,7 @@ const PIE_COLORS = ['#6366f1', '#3b82f6', '#10b981', '#f59e0b', '#ef4444', '#8b5
 // Mock Data for Fallback or Demo Purposes
 const MOCK_TRANSACTIONS: Partial<Transaction>[] = [
   { id: 'TX-2024-001', relatedName: 'Alice Johnson', category: 'Tuition', amount: 1200, type: 'Income', date: '2024-03-01', description: 'Term 1 Fee', balance: 0 },
-  { id: 'TX-2024-002', relatedName: 'Dr. Smith', category: 'Salary', amount: 4500, type: 'Payroll', date: '2024-03-28', description: 'March Payroll', balance: 0 },
+  { id: 'TX-2024-002', relatedName: 'Prof. Smith', category: 'Salary', amount: 4500, type: 'Payroll', date: '2024-03-28', description: 'March Payroll', balance: 0 },
   { id: 'TX-2024-003', relatedName: 'Tech Vendor', category: 'Equipment', amount: 850, type: 'Expense', date: '2024-03-15', description: 'New Projectors', balance: 0 },
   { id: 'TX-2024-004', relatedName: 'Bob Williams', category: 'Tuition', amount: 600, type: 'Income', date: '2024-03-02', description: 'Partial Payment', balance: 600 },
 ];
@@ -219,7 +219,13 @@ export const Finance = () => {
   // Unified Person Search Data
   const allPeople = useMemo(() => {
     const st = students.map(s => ({ id: s.id, name: `${s.firstName} ${s.lastName}`, type: 'Student' as const, subtext: s.studentId, raw: s }));
-    const inst = instructors.map(i => ({ id: i.id, name: `Dr. ${i.firstName} ${i.lastName}`, type: 'Staff' as const, subtext: i.email, raw: i }));
+    const inst = instructors.map(i => ({ 
+      id: i.id, 
+      name: `Prof. ${(i.firstName || '').replace(/^(Dr\.?|Prof\.?)\s*/i, '')} ${i.lastName}`.trim(), 
+      type: 'Staff' as const, 
+      subtext: i.email, 
+      raw: i 
+    }));
     return [...st, ...inst];
   }, [students, instructors]);
 
@@ -334,7 +340,7 @@ export const Finance = () => {
   const modalEntityOptions = useMemo(() => {
     if (formData.type === 'Income') return students.map(s => ({ value: s.id, label: `${s.firstName} ${s.lastName} (${s.studentId})`, amount: s.tuitionFee || 0 }));
     if (formData.type === 'Payroll') {
-      const teachers = instructors.map(i => ({ value: i.id, label: `Dr. ${i.lastName} (Instructor)`, amount: i.salary || 0 }));
+      const teachers = instructors.map(i => ({ value: i.id, label: `Prof. ${i.lastName} (Instructor)`, amount: i.salary || 0 }));
       const staff = systemUsers.map(u => ({ value: u.id, label: `${u.fullName} (${u.role})`, amount: 4000 }));
       return [...teachers, ...staff];
     }

@@ -101,6 +101,13 @@ export const Instructors = () => {
      firstName: '', lastName: '', email: '', subject: '', faculty: '', program: '', phone: '', status: 'Active', salary: 0, avatarUrl: ''
   });
 
+  const getInstructorDisplayName = (inst?: { firstName: string; lastName: string } | null) => {
+    if (!inst) return '';
+    const cleanFirst = (inst.firstName || '').replace(/^(Dr\.?|Prof\.?)\s*/i, '').trim();
+    const cleanLast = (inst.lastName || '').trim();
+    return `Prof. ${cleanFirst} ${cleanLast}`.trim();
+  };
+
   const handleAvatarUpload = (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
     if (file) {
@@ -138,7 +145,7 @@ export const Instructors = () => {
       requestDeletion({
         entityType: 'Instructor',
         entityId: instructorToDelete.id,
-        entityName: `Dr. ${instructorToDelete.firstName} ${instructorToDelete.lastName}`,
+        entityName: getInstructorDisplayName(instructorToDelete),
         reason: deleteReason
       });
       setIsDeleteModalOpen(false);
@@ -255,7 +262,7 @@ export const Instructors = () => {
     doc.rect(0, 0, 210, 40, 'F');
     doc.setTextColor(255, 255, 255);
     doc.setFontSize(22);
-    doc.text('Dr. ' + inst.firstName + ' ' + inst.lastName, 14, 20);
+    doc.text(getInstructorDisplayName(inst), 14, 20);
     doc.setFontSize(10);
     doc.text(`Faculty: ${inst.faculty} | Core Subject: ${inst.subject}`, 14, 30);
     
@@ -280,7 +287,7 @@ export const Instructors = () => {
   const exportInstructorCSV = (inst: Instructor) => {
     const csvContent = "data:text/csv;charset=utf-8," 
       + "Field,Value\n"
-      + `Name,Dr. ${inst.firstName} ${inst.lastName}\n`
+      + `Name,${getInstructorDisplayName(inst)}\n`
       + `Email,${inst.email}\n`
       + `Faculty,${inst.faculty}\n`
       + `Program,${inst.program}\n`
@@ -415,7 +422,7 @@ export const Instructors = () => {
                       )}
                    </div>
                    <div>
-                      <h3 className="text-xl font-black text-gray-900 dark:text-white leading-tight group-hover:text-indigo-600 transition-colors">Dr. {inst.firstName} {inst.lastName}</h3>
+                      <h3 className="text-xl font-black text-gray-900 dark:text-white leading-tight group-hover:text-indigo-600 transition-colors">{getInstructorDisplayName(inst)}</h3>
                       <p className="text-[10px] font-mono font-black text-indigo-500 bg-indigo-50 dark:bg-indigo-900/30 px-2 py-0.5 rounded-lg border border-indigo-100 mt-1 uppercase">Staff-{inst.id.slice(0,5).toUpperCase()}</p>
                    </div>
                 </div>
@@ -513,7 +520,7 @@ export const Instructors = () => {
                             </span>
                          )}
                       </div>
-                      <h3 className="text-4xl font-black tracking-tighter leading-tight mb-2">Dr. {viewingInstructor.firstName} {viewingInstructor.lastName}</h3>
+                      <h3 className="text-4xl font-black tracking-tighter leading-tight mb-2">{getInstructorDisplayName(viewingInstructor)}</h3>
                       <p className="text-lg font-bold text-indigo-100 opacity-90">{viewingInstructor.subject} • Departmental Head</p>
                    </div>
                 </div>
@@ -832,7 +839,7 @@ export const Instructors = () => {
                <div>
                   <h4 className="text-[11px] font-black uppercase tracking-widest text-rose-700 dark:text-rose-400 mb-1">Authorization Protocol</h4>
                   <p className="text-xs text-rose-800 dark:text-rose-200 font-medium leading-relaxed">
-                     You are initiating a purge for record <span className="font-black text-rose-950 dark:text-rose-100">"Dr. {instructorToDelete?.firstName} {instructorToDelete?.lastName}"</span>. This action is immutable once authorized.
+                     You are initiating a purge for record <span className="font-black text-rose-950 dark:text-rose-100">"{getInstructorDisplayName(instructorToDelete)}"</span>. This action is immutable once authorized.
                   </p>
                </div>
             </div>

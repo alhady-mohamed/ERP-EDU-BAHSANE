@@ -91,8 +91,8 @@ export const INITIAL_STUDENTS: Student[] = [
 ];
 
 export const INITIAL_INSTRUCTORS: Instructor[] = [
-  { id: '1', firstName: 'Dr. Maria', lastName: 'Garcia', email: 'sarah@university.edu', subject: 'Quantum Mechanics', faculty: 'Science', program: 'Physics', phone: '555-0101', status: 'Active', salary: 4500, joinDate: '2020-01-15', avatarUrl: 'https://images.unsplash.com/photo-1573496359142-b8d87734a5a2?w=300&auto=format&fit=crop&q=80' },
-  { id: '2', firstName: 'Dr. James', lastName: 'Smith', email: 'alan@university.edu', subject: 'Artificial Intelligence', faculty: 'Engineering', program: 'Computer Science', phone: '555-0102', status: 'Active', salary: 4800, joinDate: '2019-08-20', avatarUrl: 'https://images.unsplash.com/photo-1560250097-0b93528c311a?w=300&auto=format&fit=crop&q=80' },
+  { id: '1', firstName: 'Maria', lastName: 'Garcia', email: 'sarah@university.edu', subject: 'Quantum Mechanics', faculty: 'Science', program: 'Physics', phone: '555-0101', status: 'Active', salary: 4500, joinDate: '2020-01-15', avatarUrl: 'https://images.unsplash.com/photo-1573496359142-b8d87734a5a2?w=300&auto=format&fit=crop&q=80' },
+  { id: '2', firstName: 'James', lastName: 'Smith', email: 'alan@university.edu', subject: 'Artificial Intelligence', faculty: 'Engineering', program: 'Computer Science', phone: '555-0102', status: 'Active', salary: 4800, joinDate: '2019-08-20', avatarUrl: 'https://images.unsplash.com/photo-1560250097-0b93528c311a?w=300&auto=format&fit=crop&q=80' },
 ];
 
 export const INITIAL_COURSES: Course[] = [
@@ -113,7 +113,7 @@ export const INITIAL_ATTENDANCE: AttendanceRecord[] = [
 ];
 
 export const INITIAL_BEHAVIOR_RECORDS: BehaviorRecord[] = [
-  { id: '1', studentId: '1', date: '2024-04-10', type: 'Positive', description: 'Presented research at the national symposium.', reporter: 'Dr. Sarah Connor' },
+  { id: '1', studentId: '1', date: '2024-04-10', type: 'Positive', description: 'Presented research at the national symposium.', reporter: 'Prof. Sarah Connor' },
 ];
 
 export const INITIAL_TRANSACTIONS: Transaction[] = [
@@ -121,11 +121,11 @@ export const INITIAL_TRANSACTIONS: Transaction[] = [
 ];
 
 export const INITIAL_FACULTIES: Faculty[] = [
-  { id: '1', name: 'Engineering', code: 'ENG', dean: 'Dr. James Smith', budget: 500000, programs: [
+  { id: '1', name: 'Engineering', code: 'ENG', dean: 'Prof. James Smith', budget: 500000, programs: [
       { name: 'Computer Science', durationYears: 4, semestersPerYear: 3 },
       { name: 'Electrical Engineering', durationYears: 4, semestersPerYear: 3 }
   ]},
-  { id: '2', name: 'Science', code: 'SCI', dean: 'Dr. Maria Garcia', budget: 400000, programs: [
+  { id: '2', name: 'Science', code: 'SCI', dean: 'Prof. Maria Garcia', budget: 400000, programs: [
       { name: 'Physics', durationYears: 3, semestersPerYear: 2 }
   ]},
 ];

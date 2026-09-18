@@ -256,7 +256,7 @@ export const Landing = ({ onLogin, onAcademics }: { onLogin: () => void, onAcade
                                 </div>
                                 <p className="text-slate-600 dark:text-slate-300 mb-6 font-medium leading-relaxed">"EduBahsane completely revolutionized how we handle student records and faculty scheduling. It's incredibly intuitive."</p>
                                 <div>
-                                    <p className="font-bold">Dr. Sarah Jenkins</p>
+                                    <p className="font-bold">Prof. Sarah Jenkins</p>
                                     <p className="text-xs text-slate-400 uppercase tracking-widest font-bold mt-1">Dean of Operations</p>
                                 </div>
                             </div>
