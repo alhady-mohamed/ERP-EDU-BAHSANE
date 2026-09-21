@@ -191,7 +191,7 @@ const LayoutContent = () => {
   const isRTL = theme.language === 'ar';
 
   return (
-    <div className={`flex h-screen bg-gray-50 dark:bg-slate-900 overflow-hidden animate-in fade-in duration-500 ${isRTL ? 'flex-row-reverse' : 'flex-row'}`} dir={isRTL ? 'rtl' : 'ltr'}>
+    <div className="flex h-screen bg-gray-50 dark:bg-slate-900 overflow-hidden animate-in fade-in duration-500" dir={isRTL ? 'rtl' : 'ltr'}>
       {isMobileMenuOpen && <div className="fixed inset-0 z-40 bg-black/50 lg:hidden" onClick={() => setIsMobileMenuOpen(false)} />}
       
       {/* Sidebar */}
@@ -206,7 +206,7 @@ const LayoutContent = () => {
       >
         {/* Sidebar Header */}
         <div className={`flex items-center h-24 border-b border-gray-100 dark:border-slate-700 shrink-0 relative ${isSidebarCollapsed && !isMobileMenuOpen ? 'justify-center px-0' : 'justify-between px-8'}`}>
-          <div className="flex items-center space-x-4 overflow-hidden">
+          <div className="flex items-center gap-4 overflow-hidden">
             <div className="w-12 h-12 shrink-0 rounded-2xl bg-gradient-to-br from-[var(--color-primary)] to-indigo-600 flex items-center justify-center text-white font-black text-2xl shadow-lg shadow-indigo-500/20 overflow-hidden">
               {universityInfo?.logoUrl ? (
                 <img src={universityInfo.logoUrl} alt="Logo" className="w-full h-full object-cover" />
