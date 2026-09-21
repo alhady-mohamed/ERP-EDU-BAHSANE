@@ -23,6 +23,7 @@ import {
   Briefcase
 } from 'lucide-react';
 import { DataProvider, useData } from './services/dataService';
+import { getInitialsAvatar } from './constants';
 import { Dashboard } from './pages/Dashboard';
 import { Students } from './pages/Students';
 import { Instructors } from './pages/Instructors';
@@ -39,11 +40,33 @@ import { PublicAcademics } from './pages/PublicAcademics';
 import { Notifications } from './pages/Notifications';
 import { HR } from './pages/HR';
 import { Button } from './components/ui';
+import { useInactivityTimeout } from './hooks/useInactivityTimeout';
 
 type View = 'dashboard' | 'students' | 'instructors' | 'courses' | 'academics' | 'exams' | 'attendance' | 'finance' | 'settings' | 'management' | 'notifications' | 'hr';
 
 const LayoutContent = () => {
-  const { userProfile, isAuthenticated, logout, canAccessPage, notifications, currentUser, t, theme, isLandingPageEnabled, universityInfo } = useData();
+  const { 
+    userProfile, isAuthenticated, logout, canAccessPage, 
+    notifications, currentUser, t, theme, isLandingPageEnabled, 
+    universityInfo, addNotification, logAction 
+  } = useData();
+
+  // Monitor user inactivity and automatically trigger logout after 15 minutes
+  useInactivityTimeout({
+    timeoutMs: 15 * 60 * 1000, // 15 minutes inactivity duration
+    enabled: isAuthenticated,
+    onTimeout: () => {
+      if (currentUser) {
+        logAction('SECURITY_EVENT', 'Authentication', `Automatic session logout after 15 minutes of inactivity for ${currentUser.fullName}.`);
+      }
+      addNotification({
+        title: 'Session Timeout',
+        message: 'You have been automatically logged out due to 15 minutes of inactivity for security reasons.',
+        type: 'warning'
+      });
+      logout();
+    }
+  });
   
   const [showLogin, setShowLogin] = useState(false);
   const [showPublicAcademics, setShowPublicAcademics] = useState(false);
@@ -355,7 +378,11 @@ const LayoutContent = () => {
                 </div>
                 <div className="relative shrink-0">
                   <div className="w-11 h-11 rounded-2xl bg-gray-100 dark:bg-slate-700 overflow-hidden border-2 border-[var(--color-primary)] group-hover:ring-4 group-hover:ring-[var(--color-primary)]/10 transition-all shadow-sm">
-                     <img src={userProfile.avatarUrl} alt={userProfile.name} className="w-full h-full object-cover" />
+                     <img 
+                       src={(userProfile.avatarUrl && !userProfile.avatarUrl.includes('picsum.photos')) ? userProfile.avatarUrl : getInitialsAvatar(userProfile.name)} 
+                       alt={userProfile.name} 
+                       className="w-full h-full object-cover" 
+                     />
                   </div>
                 </div>
                 <ChevronDown size={18} className="text-gray-400 group-hover:text-gray-600 transition-colors hidden sm:block" />

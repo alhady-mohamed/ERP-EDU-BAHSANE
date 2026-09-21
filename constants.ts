@@ -1,6 +1,24 @@
 
 import { Student, Instructor, Exam, AttendanceRecord, Transaction, Course, ExamResult, BehaviorRecord, Faculty, Room, Shift, SchoolClass, SystemUser, RoleDefinition, LeaveRequest, JobVacancy } from './types';
 
+export const getInitialsAvatar = (name?: string) => {
+  const cleanName = (name || '').trim();
+  const initials = cleanName
+    ? cleanName.split(/\s+/).map(n => n[0]).filter(Boolean).slice(0, 2).join('').toUpperCase()
+    : 'U';
+  const svg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 120 120" width="120" height="120">
+    <defs>
+      <linearGradient id="avatarGrad" x1="0%" y1="0%" x2="100%" y2="100%">
+        <stop offset="0%" stop-color="#4f46e5" />
+        <stop offset="100%" stop-color="#7c3aed" />
+      </linearGradient>
+    </defs>
+    <rect width="120" height="120" fill="url(#avatarGrad)" />
+    <text x="50%" y="54%" font-family="system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif" font-size="44" font-weight="900" fill="#ffffff" text-anchor="middle" dominant-baseline="middle">${initials}</text>
+  </svg>`;
+  return `data:image/svg+xml;utf8,${encodeURIComponent(svg)}`;
+};
+
 export const SYSTEM_PAGES = [
   { id: 'dashboard', label: 'Dashboard', tabs: ['Summary'] },
   { id: 'students', label: 'Students', tabs: ['Registry', 'New Admission', 'Bulk Admission'] },
@@ -71,7 +89,7 @@ export const INITIAL_SYSTEM_USERS: SystemUser[] = [
     password: 'admin',
     role: 'Admin',
     status: 'Active',
-    avatarUrl: 'https://picsum.photos/id/64/200/200'
+    avatarUrl: ''
   },
   {
     id: 'registrar-1',
@@ -81,7 +99,7 @@ export const INITIAL_SYSTEM_USERS: SystemUser[] = [
     password: 'password',
     role: 'Registrar',
     status: 'Active',
-    avatarUrl: 'https://picsum.photos/id/65/200/200'
+    avatarUrl: ''
   }
 ];
 

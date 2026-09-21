@@ -1,5 +1,5 @@
 
-import React, { createContext, useContext, useState, useEffect, ReactNode, useCallback, useRef } from 'react';
+import React, { createContext, useContext, useState, useEffect, ReactNode, useCallback, useRef, useMemo } from 'react';
 
 import { collection, doc, setDoc, deleteDoc, onSnapshot, getDocs } from 'firebase/firestore';
 import { db } from './firebase';
@@ -384,19 +384,35 @@ export const DataProvider: React.FC<{ children: ReactNode }> = ({ children }) =>
   
   const [currentUser, setCurrentUser] = useState<SystemUser | null>(() => {
     const saved = localStorage.getItem('current_user');
-    return saved ? JSON.parse(saved) : null;
+    if (!saved) return null;
+    try {
+      const parsed = JSON.parse(saved);
+      if (parsed?.avatarUrl && parsed.avatarUrl.includes('picsum.photos')) {
+        parsed.avatarUrl = '';
+      }
+      return parsed;
+    } catch {
+      return null;
+    }
   });
   
   const [isAuthenticated, setIsAuthenticated] = useState<boolean>(() => {
     return localStorage.getItem('auth_session') === 'true';
   });
   
-  const { data: userProfile, update: setUserProfile } = useFirestoreSingleton<UserProfile>('settings/userProfile', {
+  const { data: rawUserProfile, update: setUserProfile } = useFirestoreSingleton<UserProfile>('settings/userProfile', {
     name: currentUser?.fullName || 'University User',
     role: currentUser?.role || 'Guest',
     email: currentUser?.email || '',
-    avatarUrl: currentUser?.avatarUrl || 'https://picsum.photos/id/64/200/200'
+    avatarUrl: (currentUser?.avatarUrl && !currentUser.avatarUrl.includes('picsum.photos')) ? currentUser.avatarUrl : ''
   });
+
+  const userProfile = useMemo<UserProfile>(() => {
+    return {
+      ...rawUserProfile,
+      avatarUrl: (rawUserProfile?.avatarUrl && !rawUserProfile.avatarUrl.includes('picsum.photos')) ? rawUserProfile.avatarUrl : ''
+    };
+  }, [rawUserProfile]);
 
   // Initialize a stable session IP that persists until refresh/logout
   const sessionIp = useRef('10.0.0.' + Math.floor(Math.random() * 255));
@@ -511,7 +527,7 @@ export const DataProvider: React.FC<{ children: ReactNode }> = ({ children }) =>
           name: targetUser.fullName,
           role: targetUser.role,
           email: targetUser.email,
-          avatarUrl: targetUser.avatarUrl || 'https://picsum.photos/id/64/200/200'
+          avatarUrl: (targetUser.avatarUrl && !targetUser.avatarUrl.includes('picsum.photos')) ? targetUser.avatarUrl : ''
         });
         
         // Use timeout to ensure logAction sees updated state or pass params directly
@@ -832,7 +848,25 @@ export const DataProvider: React.FC<{ children: ReactNode }> = ({ children }) =>
   const setThemeMode = (mode: 'light' | 'dark' | 'system') => setTheme({ mode });
   const setPrimaryColor = (color: string) => setTheme({ primaryColor: color });
   const setSystemLanguage = (lang: AppTheme['language']) => setTheme({ language: lang });
-  const updateUserProfile = (profile: UserProfile) => setUserProfile(profile);
+  const updateUserProfile = (profile: UserProfile) => {
+    const sanitizedProfile = {
+      ...profile,
+      avatarUrl: (profile.avatarUrl && !profile.avatarUrl.includes('picsum.photos')) ? profile.avatarUrl : ''
+    };
+    setUserProfile(sanitizedProfile);
+    if (currentUser) {
+      const updatedUser: SystemUser = {
+        ...currentUser,
+        fullName: sanitizedProfile.name,
+        email: sanitizedProfile.email,
+        avatarUrl: sanitizedProfile.avatarUrl
+      };
+      setCurrentUser(updatedUser);
+      localStorage.setItem('current_user', JSON.stringify(updatedUser));
+      updatesystemUsersDb(updatedUser);
+      logAction('UPDATE', 'User Profile', `Updated profile avatar and information for ${profile.name}`);
+    }
+  };
 
   return (
     <DataContext.Provider value={{

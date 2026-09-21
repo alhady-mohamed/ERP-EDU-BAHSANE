@@ -99,7 +99,8 @@ export const Finance = () => {
   const { 
     transactions, students, instructors, systemUsers, accountingPeriods,
     addTransaction, deleteTransaction, 
-    closeAccountingPeriod, canAccessTab, currentUser, financeSettings, updateFinanceSettings
+    closeAccountingPeriod, canAccessTab, currentUser, financeSettings, updateFinanceSettings,
+    logAction
   } = useData();
 
   // Navigation Logic
@@ -403,6 +404,41 @@ export const Finance = () => {
   };
 
   const generateReceipt = () => generateProfessionalReceipt(formData, draftId);
+
+  const handleSaveTransaction = (e?: React.FormEvent) => {
+    if (e) e.preventDefault();
+    if (!formData.description) {
+      alert('Please provide a description or select an entity.');
+      return;
+    }
+
+    const finalAmount = Number(formData.amount) || 0;
+    const finalTotal = Number(formData.totalAmount) || finalAmount;
+    const finalBalance = Math.max(0, finalTotal - finalAmount);
+
+    const newTx: Transaction = {
+      id: draftId || ('REC-' + Math.random().toString(36).substr(2, 6).toUpperCase()),
+      date: formData.date || new Date().toISOString().split('T')[0],
+      description: formData.description,
+      amount: finalAmount,
+      totalAmount: finalTotal,
+      balance: finalBalance,
+      type: (formData.type as 'Income' | 'Expense' | 'Payroll') || 'Income',
+      category: formData.category || (formData.type === 'Income' ? 'Tuition' : formData.type === 'Expense' ? 'Maintenance' : 'Salary'),
+      relatedName: formData.relatedName || 'General Entity',
+      personId: formData.personId || '',
+      paymentMethod: (formData.paymentMethod as any) || 'Cash',
+      reference: formData.reference || draftId,
+      status: finalBalance <= 0 ? 'Settled' : (finalAmount === 0 ? 'Pending' : 'Settled'),
+      isArchived: false,
+    };
+
+    addTransaction(newTx);
+    if (logAction) {
+      logAction('CREATE', 'Financial Record', `Created ${newTx.type} record ${newTx.id} of ${financeSettings.currencySymbol}${newTx.amount}`);
+    }
+    setIsModalOpen(false);
+  };
   const generateTransactionReceipt = (t: Transaction) => generateProfessionalReceipt(t, t.id);
   const generatePersonStatement = () => {
     if (!selectedPerson || !personFinancials) return;

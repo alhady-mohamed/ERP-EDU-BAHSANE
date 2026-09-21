@@ -1,7 +1,7 @@
 import React, { useState, useEffect } from 'react';
 import { useData } from '../services/dataService';
-import { COLOR_PRESETS } from '../constants';
-import { Moon, Sun, Check, Camera, User, Mail, Briefcase, Save, Lock, Image as ImageIcon, Globe, LifeBuoy, MessageCircle, FileText, HelpCircle, Settings as SettingsIcon } from 'lucide-react';
+import { COLOR_PRESETS, getInitialsAvatar } from '../constants';
+import { Moon, Sun, Check, Camera, User, Mail, Briefcase, Save, Lock, Image as ImageIcon, Globe, LifeBuoy, MessageCircle, FileText, HelpCircle, Settings as SettingsIcon, Upload, Trash2, Loader2 } from 'lucide-react';
 import { Button } from '../components/ui';
 
 export const Settings = () => {
@@ -12,6 +12,8 @@ export const Settings = () => {
   const [isSaved, setIsSaved] = useState(false);
   const [instData, setInstData] = useState(universityInfo);
   const [isInstSaved, setIsInstSaved] = useState(false);
+  const [isPhotoSaving, setIsPhotoSaving] = useState(false);
+  const [photoSavedToast, setPhotoSavedToast] = useState<string | null>(null);
 
   // Security Check: Only Administrators (MANAGEMENT power) can change registry identity (Name/Email)
   const canEditIdentityMetadata = hasPower('MANAGEMENT');
@@ -24,15 +26,72 @@ export const Settings = () => {
     setInstData(universityInfo);
   }, [universityInfo]);
 
-  const handleImageUpload = (e: React.ChangeEvent<HTMLInputElement>) => {
+  // Helper to resize and compress avatar image for fast and reliable database storage
+  const resizeImage = (file: File, maxDim = 320): Promise<string> => {
+    return new Promise((resolve, reject) => {
+      const reader = new FileReader();
+      reader.onload = (e) => {
+        const img = new Image();
+        img.onload = () => {
+          let width = img.width;
+          let height = img.height;
+          if (width > height) {
+            if (width > maxDim) {
+              height = Math.round((height * maxDim) / width);
+              width = maxDim;
+            }
+          } else {
+            if (height > maxDim) {
+              width = Math.round((width * maxDim) / height);
+              height = maxDim;
+            }
+          }
+          const canvas = document.createElement('canvas');
+          canvas.width = width;
+          canvas.height = height;
+          const ctx = canvas.getContext('2d');
+          if (!ctx) {
+            resolve(e.target?.result as string);
+            return;
+          }
+          ctx.drawImage(img, 0, 0, width, height);
+          resolve(canvas.toDataURL('image/jpeg', 0.88));
+        };
+        img.onerror = () => reject(new Error('Failed to load image'));
+        img.src = e.target?.result as string;
+      };
+      reader.onerror = () => reject(new Error('Failed to read file'));
+      reader.readAsDataURL(file);
+    });
+  };
+
+  const handleImageUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
     if (file) {
-      const reader = new FileReader();
-      reader.onloadend = () => {
-        setFormData(prev => ({ ...prev, avatarUrl: reader.result as string }));
-      };
-      reader.readAsDataURL(file);
+      try {
+        setIsPhotoSaving(true);
+        const compressedBase64 = await resizeImage(file, 320);
+        const updated = { ...formData, avatarUrl: compressedBase64 };
+        setFormData(updated);
+        // Save immediately to Firestore database and user state
+        updateUserProfile(updated);
+        setIsPhotoSaving(false);
+        setPhotoSavedToast('Sawirka si guul leh ayaa loo kaydiyay database-ka!');
+        setTimeout(() => setPhotoSavedToast(null), 3500);
+      } catch (err) {
+        console.error('Error processing image:', err);
+        setIsPhotoSaving(false);
+      }
     }
+  };
+
+  const handleRemovePhoto = (e: React.MouseEvent) => {
+    e.preventDefault();
+    const updated = { ...formData, avatarUrl: '' };
+    setFormData(updated);
+    updateUserProfile(updated);
+    setPhotoSavedToast('Sawirkii waa laga saaray database-ka!');
+    setTimeout(() => setPhotoSavedToast(null), 3500);
   };
 
 
@@ -149,23 +208,71 @@ export const Settings = () => {
           <div className="flex flex-col sm:flex-row items-center gap-8 p-6 bg-slate-50 dark:bg-slate-900/50 rounded-3xl border border-dashed border-slate-200 dark:border-slate-700">
             <div className="relative group cursor-pointer">
               <div className="w-28 h-28 rounded-3xl overflow-hidden border-4 border-white dark:border-slate-800 shadow-xl transition-transform group-hover:scale-105 duration-300">
-                <img src={formData.avatarUrl} alt="Profile" className="w-full h-full object-cover" />
+                <img 
+                  src={(formData.avatarUrl && !formData.avatarUrl.includes('picsum.photos')) ? formData.avatarUrl : getInitialsAvatar(formData.name)} 
+                  alt="Profile" 
+                  className="w-full h-full object-cover" 
+                />
               </div>
-              <label className="absolute inset-0 flex flex-col items-center justify-center bg-indigo-600/60 backdrop-blur-sm opacity-0 group-hover:opacity-100 transition-all cursor-pointer rounded-3xl text-white">
-                <Camera size={28} className="mb-1" />
-                <span className="text-[9px] font-black uppercase tracking-widest">Update Photo</span>
-                <input type="file" className="hidden" accept="image/*" onChange={handleImageUpload} />
+              <label className="absolute inset-0 flex flex-col items-center justify-center bg-indigo-600/70 backdrop-blur-sm opacity-0 group-hover:opacity-100 transition-all cursor-pointer rounded-3xl text-white">
+                <Camera size={26} className="mb-1" />
+                <span className="text-[9px] font-black uppercase tracking-widest text-center px-1">
+                  {isPhotoSaving ? 'Saving...' : 'Upload Photo'}
+                </span>
+                <input 
+                  type="file" 
+                  className="hidden" 
+                  accept="image/png,image/jpeg,image/webp,image/gif" 
+                  onChange={handleImageUpload} 
+                  disabled={isPhotoSaving}
+                />
               </label>
             </div>
-            <div className="flex-1 text-center sm:text-left space-y-2">
+            <div className="flex-1 text-center sm:text-left space-y-3">
                <div className="flex items-center justify-center sm:justify-start gap-2">
                   <ImageIcon size={14} className="text-indigo-500" />
                   <h4 className="text-sm font-black text-gray-900 dark:text-white uppercase tracking-wider">Visual Branding</h4>
+                  {isPhotoSaving && (
+                    <span className="flex items-center gap-1 text-[10px] font-bold text-indigo-600 dark:text-indigo-400">
+                      <Loader2 size={12} className="animate-spin" /> Saving to database...
+                    </span>
+                  )}
                </div>
                <p className="text-xs text-gray-500 dark:text-gray-400 leading-relaxed max-w-sm">
-                  Customize your system avatar. This photo will be visible to students and fellow administrators. 
-                  <span className="block mt-1 font-bold text-indigo-600 dark:text-indigo-400">Square images (1:1) recommended.</span>
+                  Kala bixi ama soo geli sawirkaaga profile-ka. Sawirka aad soo geliso wuxuu si toos ah ugu kaydsamayaa database-ka.
                </p>
+
+               <div className="flex flex-wrap items-center justify-center sm:justify-start gap-2 pt-1">
+                  <label className="inline-flex items-center gap-1.5 px-4 py-2 bg-indigo-600 hover:bg-indigo-700 text-white rounded-xl text-xs font-bold transition-all shadow-sm shadow-indigo-200 dark:shadow-none cursor-pointer">
+                    <Upload size={13} />
+                    <span>{(formData.avatarUrl && !formData.avatarUrl.includes('picsum.photos')) ? 'Baddel Sawirka' : 'Soo Geli Sawir'}</span>
+                    <input 
+                      type="file" 
+                      className="hidden" 
+                      accept="image/png,image/jpeg,image/webp,image/gif" 
+                      onChange={handleImageUpload} 
+                      disabled={isPhotoSaving}
+                    />
+                  </label>
+
+                  {(formData.avatarUrl && !formData.avatarUrl.includes('picsum.photos')) && (
+                    <button
+                      type="button"
+                      onClick={handleRemovePhoto}
+                      className="inline-flex items-center gap-1.5 px-3.5 py-2 bg-rose-50 hover:bg-rose-100 text-rose-600 dark:bg-rose-950/40 dark:hover:bg-rose-900/50 dark:text-rose-400 rounded-xl text-xs font-bold transition-all border border-rose-200/60 dark:border-rose-800/40"
+                    >
+                      <Trash2 size={13} />
+                      <span>Kasaar Sawirka</span>
+                    </button>
+                  )}
+               </div>
+
+               {photoSavedToast && (
+                  <div className="flex items-center justify-center sm:justify-start gap-1.5 text-emerald-600 dark:text-emerald-400 text-xs font-bold animate-in fade-in duration-200">
+                    <Check size={14} className="stroke-[3]" />
+                    <span>{photoSavedToast}</span>
+                  </div>
+               )}
             </div>
           </div>
 
