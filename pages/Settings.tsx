@@ -5,7 +5,15 @@ import { Moon, Sun, Check, Camera, User, Mail, Briefcase, Save, Lock, Image as I
 import { Button } from '../components/ui';
 
 export const Settings = () => {
-  const { theme, setThemeMode, setPrimaryColor, setSystemLanguage, userProfile, updateUserProfile, hasPower, isLandingPageEnabled, setLandingPageEnabled, universityInfo, setUniversityInfo } = useData();
+  const { 
+    theme, setThemeMode, setPrimaryColor, setSystemLanguage, 
+    userProfile, updateUserProfile, hasPower, 
+    isLandingPageEnabled, setLandingPageEnabled, 
+    universityInfo, setUniversityInfo, t 
+  } = useData();
+
+  const isRTL = theme?.language === 'ar';
+
   const [activeTab, setActiveTab] = useState<'personal' | 'appearance' | 'system' | 'institution'>('personal');
   const [showToggleToast, setShowToggleToast] = useState(false);
   const [formData, setFormData] = useState(userProfile);
@@ -76,7 +84,7 @@ export const Settings = () => {
         // Save immediately to Firestore database and user state
         updateUserProfile(updated);
         setIsPhotoSaving(false);
-        setPhotoSavedToast('Sawirka si guul leh ayaa loo kaydiyay database-ka!');
+        setPhotoSavedToast(t('photoSavedSuccessMsg'));
         setTimeout(() => setPhotoSavedToast(null), 3500);
       } catch (err) {
         console.error('Error processing image:', err);
@@ -90,10 +98,9 @@ export const Settings = () => {
     const updated = { ...formData, avatarUrl: '' };
     setFormData(updated);
     updateUserProfile(updated);
-    setPhotoSavedToast('Sawirkii waa laga saaray database-ka!');
+    setPhotoSavedToast(t('photoRemovedSuccessMsg'));
     setTimeout(() => setPhotoSavedToast(null), 3500);
   };
-
 
   const handleToggleLanding = () => {
     if (!hasPower('MANAGEMENT')) return;
@@ -157,48 +164,50 @@ export const Settings = () => {
   ];
 
   return (
-    <div className="max-w-2xl mx-auto space-y-8 animate-in fade-in duration-500 pb-20">
+    <div className="max-w-2xl mx-auto space-y-8 animate-in fade-in duration-500 pb-20" dir={isRTL ? 'rtl' : 'ltr'}>
+      {/* Tabs Navigation */}
       <div className="flex p-1 bg-gray-100/80 dark:bg-slate-800/80 backdrop-blur-md rounded-2xl w-full sm:w-max overflow-x-auto">
         <button
           onClick={() => setActiveTab('personal')}
           className={`flex items-center gap-2 px-6 py-3 rounded-xl text-xs font-black uppercase tracking-widest transition-all ${activeTab === 'personal' ? 'bg-white dark:bg-slate-700 text-indigo-600 dark:text-indigo-400 shadow-sm' : 'text-gray-500 dark:text-gray-400 hover:text-gray-900 dark:hover:text-white hover:bg-gray-200/50 dark:hover:bg-slate-700/50'}`}
         >
-          <User size={16} /> Personal
+          <User size={16} /> {t('personalTab')}
         </button>
         {canEditIdentityMetadata && (
           <button
             onClick={() => setActiveTab('institution')}
             className={`flex items-center gap-2 px-6 py-3 rounded-xl text-xs font-black uppercase tracking-widest transition-all ${activeTab === 'institution' ? 'bg-white dark:bg-slate-700 text-indigo-600 dark:text-indigo-400 shadow-sm' : 'text-gray-500 dark:text-gray-400 hover:text-gray-900 dark:hover:text-white hover:bg-gray-200/50 dark:hover:bg-slate-700/50'}`}
           >
-            <Briefcase size={16} /> Institution
+            <Briefcase size={16} /> {t('institutionTab')}
           </button>
         )}
         <button
           onClick={() => setActiveTab('appearance')}
           className={`flex items-center gap-2 px-6 py-3 rounded-xl text-xs font-black uppercase tracking-widest transition-all ${activeTab === 'appearance' ? 'bg-white dark:bg-slate-700 text-indigo-600 dark:text-indigo-400 shadow-sm' : 'text-gray-500 dark:text-gray-400 hover:text-gray-900 dark:hover:text-white hover:bg-gray-200/50 dark:hover:bg-slate-700/50'}`}
         >
-          <Moon size={16} /> Appearance
+          <Moon size={16} /> {t('appearanceTab')}
         </button>
         <button
           onClick={() => setActiveTab('system')}
           className={`flex items-center gap-2 px-6 py-3 rounded-xl text-xs font-black uppercase tracking-widest transition-all ${activeTab === 'system' ? 'bg-white dark:bg-slate-700 text-indigo-600 dark:text-indigo-400 shadow-sm' : 'text-gray-500 dark:text-gray-400 hover:text-gray-900 dark:hover:text-white hover:bg-gray-200/50 dark:hover:bg-slate-700/50'}`}
         >
-          <SettingsIcon size={16} /> System
+          <SettingsIcon size={16} /> {t('systemTab')}
         </button>
       </div>
 
+      {/* PERSONAL TAB */}
       {activeTab === 'personal' && (
       <div className="bg-white dark:bg-slate-800 p-8 rounded-[2rem] shadow-sm border border-gray-100 dark:border-slate-700 animate-in fade-in slide-in-from-bottom-4 duration-300">
         {/* Profile & Identity Section */}
         <div className="flex justify-between items-center mb-8">
            <div>
-              <h3 className="text-xl font-black text-gray-900 dark:text-white uppercase tracking-tight">Identity Management</h3>
-              <p className="text-xs text-gray-500 font-medium italic">Configure your institutional presence</p>
+              <h3 className="text-xl font-black text-gray-900 dark:text-white uppercase tracking-tight">{t('identityManagementTitle')}</h3>
+              <p className="text-xs text-gray-500 font-medium italic">{t('identityManagementSubtitle')}</p>
            </div>
            {!canEditIdentityMetadata && (
               <div className="flex items-center gap-2 px-3 py-1 bg-amber-50 dark:bg-amber-900/20 border border-amber-100 dark:border-amber-900/40 rounded-full">
                  <Lock size={12} className="text-amber-600" />
-                 <span className="text-[9px] font-black uppercase tracking-widest text-amber-700 dark:text-amber-400">Identity Verified</span>
+                 <span className="text-[9px] font-black uppercase tracking-widest text-amber-700 dark:text-amber-400">{t('identityVerifiedBadge')}</span>
               </div>
            )}
         </div>
@@ -217,7 +226,7 @@ export const Settings = () => {
               <label className="absolute inset-0 flex flex-col items-center justify-center bg-indigo-600/70 backdrop-blur-sm opacity-0 group-hover:opacity-100 transition-all cursor-pointer rounded-3xl text-white">
                 <Camera size={26} className="mb-1" />
                 <span className="text-[9px] font-black uppercase tracking-widest text-center px-1">
-                  {isPhotoSaving ? 'Saving...' : 'Upload Photo'}
+                  {isPhotoSaving ? t('savingPhotoLabel') : t('uploadPhotoLabel')}
                 </span>
                 <input 
                   type="file" 
@@ -228,24 +237,24 @@ export const Settings = () => {
                 />
               </label>
             </div>
-            <div className="flex-1 text-center sm:text-left space-y-3">
-               <div className="flex items-center justify-center sm:justify-start gap-2">
+            <div className={`flex-1 text-center ${isRTL ? 'sm:text-right' : 'sm:text-left'} space-y-3`}>
+               <div className={`flex items-center justify-center ${isRTL ? 'sm:justify-start' : 'sm:justify-start'} gap-2`}>
                   <ImageIcon size={14} className="text-indigo-500" />
-                  <h4 className="text-sm font-black text-gray-900 dark:text-white uppercase tracking-wider">Visual Branding</h4>
+                  <h4 className="text-sm font-black text-gray-900 dark:text-white uppercase tracking-wider">{t('visualBrandingHeader')}</h4>
                   {isPhotoSaving && (
                     <span className="flex items-center gap-1 text-[10px] font-bold text-indigo-600 dark:text-indigo-400">
-                      <Loader2 size={12} className="animate-spin" /> Saving to database...
+                      <Loader2 size={12} className="animate-spin" /> {t('savingToDbMsg')}
                     </span>
                   )}
                </div>
                <p className="text-xs text-gray-500 dark:text-gray-400 leading-relaxed max-w-sm">
-                  Kala bixi ama soo geli sawirkaaga profile-ka. Sawirka aad soo geliso wuxuu si toos ah ugu kaydsamayaa database-ka.
+                  {t('avatarUploadDesc')}
                </p>
 
-               <div className="flex flex-wrap items-center justify-center sm:justify-start gap-2 pt-1">
+               <div className={`flex flex-wrap items-center justify-center ${isRTL ? 'sm:justify-start' : 'sm:justify-start'} gap-2 pt-1`}>
                   <label className="inline-flex items-center gap-1.5 px-4 py-2 bg-indigo-600 hover:bg-indigo-700 text-white rounded-xl text-xs font-bold transition-all shadow-sm shadow-indigo-200 dark:shadow-none cursor-pointer">
                     <Upload size={13} />
-                    <span>{(formData.avatarUrl && !formData.avatarUrl.includes('picsum.photos')) ? 'Baddel Sawirka' : 'Soo Geli Sawir'}</span>
+                    <span>{(formData.avatarUrl && !formData.avatarUrl.includes('picsum.photos')) ? t('changePhotoBtn') : t('uploadPhotoBtn')}</span>
                     <input 
                       type="file" 
                       className="hidden" 
@@ -262,13 +271,13 @@ export const Settings = () => {
                       className="inline-flex items-center gap-1.5 px-3.5 py-2 bg-rose-50 hover:bg-rose-100 text-rose-600 dark:bg-rose-950/40 dark:hover:bg-rose-900/50 dark:text-rose-400 rounded-xl text-xs font-bold transition-all border border-rose-200/60 dark:border-rose-800/40"
                     >
                       <Trash2 size={13} />
-                      <span>Kasaar Sawirka</span>
+                      <span>{t('removePhotoBtn')}</span>
                     </button>
                   )}
                </div>
 
                {photoSavedToast && (
-                  <div className="flex items-center justify-center sm:justify-start gap-1.5 text-emerald-600 dark:text-emerald-400 text-xs font-bold animate-in fade-in duration-200">
+                  <div className={`flex items-center justify-center ${isRTL ? 'sm:justify-start' : 'sm:justify-start'} gap-1.5 text-emerald-600 dark:text-emerald-400 text-xs font-bold animate-in fade-in duration-200`}>
                     <Check size={14} className="stroke-[3]" />
                     <span>{photoSavedToast}</span>
                   </div>
@@ -279,16 +288,16 @@ export const Settings = () => {
           {/* Identity Fields - LOCKED UNLESS ADMIN */}
           <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
              <div className="space-y-1.5">
-                <label className="text-[10px] font-black text-gray-400 uppercase tracking-widest px-1">Full Legal Name</label>
+                <label className="text-[10px] font-black text-gray-400 uppercase tracking-widest px-1">{t('fullLegalNameLabel')}</label>
                 <div className="relative group">
-                   <User className={`absolute left-4 top-1/2 -translate-y-1/2 transition-colors ${canEditIdentityMetadata ? 'text-gray-400 group-focus-within:text-indigo-500' : 'text-slate-300'}`} size={18} />
+                   <User className={`absolute ${isRTL ? 'right-4' : 'left-4'} top-1/2 -translate-y-1/2 transition-colors ${canEditIdentityMetadata ? 'text-gray-400 group-focus-within:text-indigo-500' : 'text-slate-300'}`} size={18} />
                    <input 
                       type="text" 
                       value={formData.name}
                       readOnly={!canEditIdentityMetadata}
                       onChange={e => setFormData({...formData, name: e.target.value})}
-                      placeholder="Display Name"
-                      className={`w-full pl-12 pr-4 py-3.5 rounded-2xl border-2 outline-none transition-all text-sm font-bold ${
+                      placeholder={t('displayNamePlaceholder')}
+                      className={`w-full ${isRTL ? 'pr-12 pl-4' : 'pl-12 pr-4'} py-3.5 rounded-2xl border-2 outline-none transition-all text-sm font-bold ${
                         canEditIdentityMetadata 
                           ? "border-gray-100 dark:border-slate-700 bg-white dark:bg-slate-900 text-gray-900 dark:text-white focus:ring-4 focus:ring-indigo-500/10 focus:border-indigo-500" 
                           : "border-transparent bg-gray-50 dark:bg-slate-900/30 text-gray-500 dark:text-gray-400 cursor-not-allowed italic"
@@ -297,28 +306,28 @@ export const Settings = () => {
                 </div>
              </div>
              <div className="space-y-1.5">
-                <label className="text-[10px] font-black text-gray-400 uppercase tracking-widest px-1">Institutional Role</label>
+                <label className="text-[10px] font-black text-gray-400 uppercase tracking-widest px-1">{t('institutionalRoleLabel')}</label>
                 <div className="relative">
-                   <Briefcase className="absolute left-4 top-1/2 -translate-y-1/2 text-slate-300" size={18} />
+                   <Briefcase className={`absolute ${isRTL ? 'right-4' : 'left-4'} top-1/2 -translate-y-1/2 text-slate-300`} size={18} />
                    <input 
                       type="text" 
                       value={formData.role}
                       readOnly
-                      className="w-full pl-12 pr-4 py-3.5 border-2 border-transparent rounded-2xl bg-gray-50 dark:bg-slate-900/30 text-gray-500 dark:text-gray-400 cursor-not-allowed outline-none text-sm font-bold italic"
+                      className={`w-full ${isRTL ? 'pr-12 pl-4' : 'pl-12 pr-4'} py-3.5 border-2 border-transparent rounded-2xl bg-gray-50 dark:bg-slate-900/30 text-gray-500 dark:text-gray-400 cursor-not-allowed outline-none text-sm font-bold italic`}
                    />
                 </div>
              </div>
              <div className="md:col-span-2 space-y-1.5">
-                <label className="text-[10px] font-black text-gray-400 uppercase tracking-widest px-1">Primary Email Address</label>
+                <label className="text-[10px] font-black text-gray-400 uppercase tracking-widest px-1">{t('primaryEmailLabel')}</label>
                 <div className="relative group">
-                   <Mail className={`absolute left-4 top-1/2 -translate-y-1/2 transition-colors ${canEditIdentityMetadata ? 'text-gray-400 group-focus-within:text-indigo-500' : 'text-slate-300'}`} size={18} />
+                   <Mail className={`absolute ${isRTL ? 'right-4' : 'left-4'} top-1/2 -translate-y-1/2 transition-colors ${canEditIdentityMetadata ? 'text-gray-400 group-focus-within:text-indigo-500' : 'text-slate-300'}`} size={18} />
                    <input 
                       type="email" 
                       value={formData.email}
                       readOnly={!canEditIdentityMetadata}
                       onChange={e => setFormData({...formData, email: e.target.value})}
-                      placeholder="Institutional Email"
-                      className={`w-full pl-12 pr-4 py-3.5 rounded-2xl border-2 outline-none transition-all text-sm font-bold ${
+                      placeholder={t('institutionalEmailPlaceholder')}
+                      className={`w-full ${isRTL ? 'pr-12 pl-4' : 'pl-12 pr-4'} py-3.5 rounded-2xl border-2 outline-none transition-all text-sm font-bold ${
                         canEditIdentityMetadata 
                           ? "border-gray-100 dark:border-slate-700 bg-white dark:bg-slate-900 text-gray-900 dark:text-white focus:ring-4 focus:ring-indigo-500/10 focus:border-indigo-500" 
                           : "border-transparent bg-gray-50 dark:bg-slate-900/30 text-gray-500 dark:text-gray-400 cursor-not-allowed italic"
@@ -327,7 +336,7 @@ export const Settings = () => {
                 </div>
                 {!canEditIdentityMetadata && (
                    <p className="text-[9px] text-gray-400 font-bold uppercase tracking-tighter mt-1 px-1">
-                      Identity metadata is synchronized with the HR registry. Contact IT to update official details.
+                      {t('identityLockedNotice')}
                    </p>
                 )}
              </div>
@@ -337,17 +346,17 @@ export const Settings = () => {
             <Button 
                type="submit" 
                disabled={isSaved}
-               className="h-12 px-10 rounded-2xl shadow-xl shadow-indigo-600/20 bg-indigo-600 hover:bg-indigo-700 text-white font-black uppercase text-[10px] tracking-widest transition-all active:scale-95"
+               className="h-12 px-10 rounded-2xl shadow-xl shadow-indigo-600/20 bg-indigo-600 hover:bg-indigo-700 text-white font-black uppercase text-[10px] tracking-widest transition-all active:scale-95 flex items-center"
             >
               {isSaved ? (
                 <>
-                  <Check size={18} className="mr-2" strokeWidth={3} />
-                  Registry Synchronized
+                  <Check size={18} className={isRTL ? 'ml-2' : 'mr-2'} strokeWidth={3} />
+                  {t('registrySynchronizedBtn')}
                 </>
               ) : (
                 <>
-                  <Save size={18} className="mr-2" />
-                  Save Visual Changes
+                  <Save size={18} className={isRTL ? 'ml-2' : 'mr-2'} />
+                  {t('saveVisualChangesBtn')}
                 </>
               )}
             </Button>
@@ -356,15 +365,15 @@ export const Settings = () => {
       </div>
       )}
 
+      {/* APPEARANCE TAB */}
       {activeTab === 'appearance' && (
       <>
-      {/* Appearance Section */}
       <div className="bg-white dark:bg-slate-800 p-8 rounded-[2rem] shadow-sm border border-gray-100 dark:border-slate-700 animate-in fade-in slide-in-from-bottom-4 duration-300">
-        <h3 className="text-xl font-black text-gray-900 dark:text-white uppercase tracking-tight mb-8">System Aesthetics</h3>
+        <h3 className="text-xl font-black text-gray-900 dark:text-white uppercase tracking-tight mb-8">{t('systemAestheticsTitle')}</h3>
         
         <div className="grid grid-cols-1 md:grid-cols-2 gap-12">
            <div className="space-y-4">
-             <label className="text-[10px] font-black text-gray-400 uppercase tracking-widest px-1">Theme Mode</label>
+             <label className="text-[10px] font-black text-gray-400 uppercase tracking-widest px-1">{t('themeModeLabel')}</label>
              <div className="flex gap-4">
                <button
                  onClick={() => setThemeMode('light')}
@@ -375,7 +384,7 @@ export const Settings = () => {
                  }`}
                >
                  <Sun size={32} />
-                 <span className="text-[10px] font-black uppercase tracking-widest">Day Mode</span>
+                 <span className="text-[10px] font-black uppercase tracking-widest">{t('dayModeLabel')}</span>
                </button>
                <button
                  onClick={() => setThemeMode('dark')}
@@ -386,13 +395,13 @@ export const Settings = () => {
                  }`}
                >
                  <Moon size={32} />
-                 <span className="text-[10px] font-black uppercase tracking-widest">Midnight</span>
+                 <span className="text-[10px] font-black uppercase tracking-widest">{t('midnightModeLabel')}</span>
                </button>
              </div>
            </div>
 
            <div className="space-y-4">
-              <label className="text-[10px] font-black text-gray-400 uppercase tracking-widest px-1">Accent Calibration</label>
+              <label className="text-[10px] font-black text-gray-400 uppercase tracking-widest px-1">{t('accentCalibrationLabel')}</label>
               <div className="grid grid-cols-5 gap-3">
                  {COLOR_PRESETS.map((preset) => (
                    <button
@@ -411,7 +420,7 @@ export const Settings = () => {
                  ))}
                  
                  {/* Custom Color Picker */}
-                 <div className="relative group h-12 rounded-2xl overflow-hidden shadow-sm hover:scale-110 transition-all border border-gray-200 dark:border-slate-700" title="Custom Color">
+                 <div className="relative group h-12 rounded-2xl overflow-hidden shadow-sm hover:scale-110 transition-all border border-gray-200 dark:border-slate-700" title={t('customColorTooltip')}>
                     <input
                       type="color"
                       value={theme.primaryColor}
@@ -436,7 +445,7 @@ export const Settings = () => {
                  </div>
               </div>
               <p className="text-[9px] font-black uppercase tracking-widest text-gray-400 mt-2">
-                Active Accent: <span className="text-indigo-600 dark:text-indigo-400 font-bold px-2 py-1 bg-indigo-50 dark:bg-indigo-900/30 rounded-lg">{COLOR_PRESETS.find(p => p.color === theme.primaryColor)?.name || theme.primaryColor.toUpperCase()}</span>
+                {t('activeAccentLabel')} <span className="text-indigo-600 dark:text-indigo-400 font-bold px-2 py-1 bg-indigo-50 dark:bg-indigo-900/30 rounded-lg">{COLOR_PRESETS.find(p => p.color === theme.primaryColor)?.name || theme.primaryColor.toUpperCase()}</span>
               </p>
            </div>
         </div>
@@ -444,12 +453,12 @@ export const Settings = () => {
 
       {/* Localization & Support Section */}
       <div className="bg-white dark:bg-slate-800 p-8 rounded-[2rem] shadow-sm border border-gray-100 dark:border-slate-700">
-        <h3 className="text-xl font-black text-gray-900 dark:text-white uppercase tracking-tight mb-8">Localization & Support</h3>
+        <h3 className="text-xl font-black text-gray-900 dark:text-white uppercase tracking-tight mb-8">{t('localizationSupportTitle')}</h3>
         
         <div className="space-y-10">
            {/* Language */}
            <div className="space-y-4">
-             <label className="text-[10px] font-black text-gray-400 uppercase tracking-widest px-1 flex items-center gap-2"><Globe size={14} /> System Language</label>
+             <label className="text-[10px] font-black text-gray-400 uppercase tracking-widest px-1 flex items-center gap-2"><Globe size={14} /> {t('systemLanguageLabel')}</label>
              <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
                {languages.map(lang => (
                  <button
@@ -470,45 +479,45 @@ export const Settings = () => {
 
            {/* Support Grid */}
            <div className="space-y-4">
-              <label className="text-[10px] font-black text-gray-400 uppercase tracking-widest px-1 flex items-center gap-2"><LifeBuoy size={14} /> Help Resources</label>
+              <label className="text-[10px] font-black text-gray-400 uppercase tracking-widest px-1 flex items-center gap-2"><LifeBuoy size={14} /> {t('helpResourcesLabel')}</label>
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                 <button className="flex items-center gap-4 p-5 bg-blue-50 dark:bg-blue-900/10 rounded-3xl border border-blue-100 dark:border-blue-900/30 group hover:shadow-lg hover:border-blue-200 transition-all text-left">
-                    <div className="p-3 bg-white dark:bg-slate-800 text-blue-600 rounded-2xl shadow-sm group-hover:scale-110 transition-transform">
+                 <button className={`flex items-center gap-4 p-5 bg-blue-50 dark:bg-blue-900/10 rounded-3xl border border-blue-100 dark:border-blue-900/30 group hover:shadow-lg hover:border-blue-200 transition-all ${isRTL ? 'text-right' : 'text-left'}`}>
+                    <div className="p-3 bg-white dark:bg-slate-800 text-blue-600 rounded-2xl shadow-sm group-hover:scale-110 transition-transform shrink-0">
                        <FileText size={20} />
                     </div>
                     <div>
-                       <p className="text-xs font-black uppercase tracking-tight text-blue-900 dark:text-blue-100">Documentation</p>
-                       <p className="text-[10px] font-bold text-blue-600/70 dark:text-blue-400/70 mt-0.5">System Guides & API</p>
+                       <p className="text-xs font-black uppercase tracking-tight text-blue-900 dark:text-blue-100">{t('documentationCardTitle')}</p>
+                       <p className="text-[10px] font-bold text-blue-600/70 dark:text-blue-400/70 mt-0.5">{t('documentationCardDesc')}</p>
                     </div>
                  </button>
                  
-                 <button className="flex items-center gap-4 p-5 bg-emerald-50 dark:bg-emerald-900/10 rounded-3xl border border-emerald-100 dark:border-emerald-900/30 group hover:shadow-lg hover:border-emerald-200 transition-all text-left">
-                    <div className="p-3 bg-white dark:bg-slate-800 text-emerald-600 rounded-2xl shadow-sm group-hover:scale-110 transition-transform">
+                 <button className={`flex items-center gap-4 p-5 bg-emerald-50 dark:bg-emerald-900/10 rounded-3xl border border-emerald-100 dark:border-emerald-900/30 group hover:shadow-lg hover:border-emerald-200 transition-all ${isRTL ? 'text-right' : 'text-left'}`}>
+                    <div className="p-3 bg-white dark:bg-slate-800 text-emerald-600 rounded-2xl shadow-sm group-hover:scale-110 transition-transform shrink-0">
                        <MessageCircle size={20} />
                     </div>
                     <div>
-                       <p className="text-xs font-black uppercase tracking-tight text-emerald-900 dark:text-emerald-100">Live Support</p>
-                       <p className="text-[10px] font-bold text-emerald-600/70 dark:text-emerald-400/70 mt-0.5">Chat with Agent</p>
+                       <p className="text-xs font-black uppercase tracking-tight text-emerald-900 dark:text-emerald-100">{t('liveSupportCardTitle')}</p>
+                       <p className="text-[10px] font-bold text-emerald-600/70 dark:text-emerald-400/70 mt-0.5">{t('liveSupportCardDesc')}</p>
                     </div>
                  </button>
 
-                 <button className="flex items-center gap-4 p-5 bg-purple-50 dark:bg-purple-900/10 rounded-3xl border border-purple-100 dark:border-purple-900/30 group hover:shadow-lg hover:border-purple-200 transition-all text-left">
-                    <div className="p-3 bg-white dark:bg-slate-800 text-purple-600 rounded-2xl shadow-sm group-hover:scale-110 transition-transform">
+                 <button className={`flex items-center gap-4 p-5 bg-purple-50 dark:bg-purple-900/10 rounded-3xl border border-purple-100 dark:border-purple-900/30 group hover:shadow-lg hover:border-purple-200 transition-all ${isRTL ? 'text-right' : 'text-left'}`}>
+                    <div className="p-3 bg-white dark:bg-slate-800 text-purple-600 rounded-2xl shadow-sm group-hover:scale-110 transition-transform shrink-0">
                        <HelpCircle size={20} />
                     </div>
                     <div>
-                       <p className="text-xs font-black uppercase tracking-tight text-purple-900 dark:text-purple-100">Ticket Center</p>
-                       <p className="text-[10px] font-bold text-purple-600/70 dark:text-purple-400/70 mt-0.5">Report Issues</p>
+                       <p className="text-xs font-black uppercase tracking-tight text-purple-900 dark:text-purple-100">{t('ticketCenterCardTitle')}</p>
+                       <p className="text-[10px] font-bold text-purple-600/70 dark:text-purple-400/70 mt-0.5">{t('ticketCenterCardDesc')}</p>
                     </div>
                  </button>
 
-                 <button className="flex items-center gap-4 p-5 bg-amber-50 dark:bg-amber-900/10 rounded-3xl border border-amber-100 dark:border-amber-900/30 group hover:shadow-lg hover:border-amber-200 transition-all text-left">
-                    <div className="p-3 bg-white dark:bg-slate-800 text-amber-600 rounded-2xl shadow-sm group-hover:scale-110 transition-transform">
+                 <button className={`flex items-center gap-4 p-5 bg-amber-50 dark:bg-amber-900/10 rounded-3xl border border-amber-100 dark:border-amber-900/30 group hover:shadow-lg hover:border-amber-200 transition-all ${isRTL ? 'text-right' : 'text-left'}`}>
+                    <div className="p-3 bg-white dark:bg-slate-800 text-amber-600 rounded-2xl shadow-sm group-hover:scale-110 transition-transform shrink-0">
                        <Lock size={20} />
                     </div>
                     <div>
-                       <p className="text-xs font-black uppercase tracking-tight text-amber-900 dark:text-amber-100">Security Audit</p>
-                       <p className="text-[10px] font-bold text-amber-600/70 dark:text-amber-400/70 mt-0.5">View Login Logs</p>
+                       <p className="text-xs font-black uppercase tracking-tight text-amber-900 dark:text-amber-100">{t('securityAuditCardTitle')}</p>
+                       <p className="text-[10px] font-bold text-amber-600/70 dark:text-amber-400/70 mt-0.5">{t('securityAuditCardDesc')}</p>
                     </div>
                  </button>
               </div>
@@ -518,47 +527,51 @@ export const Settings = () => {
       </>
       )}
 
+      {/* SYSTEM TAB */}
       {activeTab === 'system' && (
       <div className={`bg-white dark:bg-slate-800 p-8 rounded-[2rem] shadow-sm border border-gray-100 dark:border-slate-700 transition-opacity animate-in fade-in slide-in-from-bottom-4 duration-300 ${!hasPower('MANAGEMENT') ? 'opacity-40' : ''}`}>
         {/* Advanced System Prefs (Read Only for non-mgmt) */}
         <div className="flex justify-between items-center mb-6">
            <div>
-              <h3 className="text-xl font-black text-gray-900 dark:text-white uppercase tracking-tight">System Preferences</h3>
-              <p className="text-xs text-gray-500 font-medium italic">Advanced operational settings</p>
+              <h3 className="text-xl font-black text-gray-900 dark:text-white uppercase tracking-tight">{t('systemPreferencesTitle')}</h3>
+              <p className="text-xs text-gray-500 font-medium italic">{t('systemPreferencesSubtitle')}</p>
            </div>
            {!hasPower('MANAGEMENT') && <Lock size={16} className="text-gray-400" />}
         </div>
-        
         
         <div className="space-y-4">
             {/* Real Interactive Toggle */}
             <div className="flex items-center justify-between p-4 bg-gray-50 dark:bg-slate-900/50 rounded-2xl cursor-pointer" onClick={handleToggleLanding}>
                 <div className="flex flex-col">
                    <span className="text-sm font-bold text-gray-800 dark:text-gray-200 flex items-center gap-2">
-                       Enable Landing / Home Page
-                       {showToggleToast && <span className="text-[9px] font-black uppercase text-emerald-500 bg-emerald-100 dark:bg-emerald-900/30 px-2 py-0.5 rounded-full animate-in fade-in duration-300">Updated</span>}
+                       {t('enableLandingPageLabel')}
+                       {showToggleToast && <span className="text-[9px] font-black uppercase text-emerald-500 bg-emerald-100 dark:bg-emerald-900/30 px-2 py-0.5 rounded-full animate-in fade-in duration-300">{t('updatedToast')}</span>}
                    </span>
-                   <span className="text-[9px] font-black uppercase text-gray-400 mt-1">When disabled, root traffic bypasses the home page and lands directly on the login page</span>
+                   <span className="text-[9px] font-black uppercase text-gray-400 mt-1">{t('landingPageToggleDesc')}</span>
                 </div>
                 <div className={`w-11 h-6 rounded-full relative transition-colors ${isLandingPageEnabled ? 'bg-emerald-500' : 'bg-gray-200 dark:bg-slate-700'}`}>
-                    <div className={`absolute top-1 w-4 h-4 bg-white rounded-full shadow transition-all ${isLandingPageEnabled ? 'right-1' : 'left-1'}`}></div>
+                    <div className={`absolute top-1 w-4 h-4 bg-white rounded-full shadow transition-all ${isLandingPageEnabled ? (isRTL ? 'left-1' : 'right-1') : (isRTL ? 'right-1' : 'left-1')}`}></div>
                 </div>
             </div>
 
             <div className="space-y-4 pointer-events-none opacity-60">
               <div className="flex items-center justify-between p-4 bg-gray-50 dark:bg-slate-900/50 rounded-2xl">
                   <div className="flex flex-col">
-                     <span className="text-sm font-bold text-gray-800 dark:text-gray-200">Continuous Registry Backups</span>
-                     <span className="text-[9px] font-black uppercase text-gray-400">Hourly encrypted redundancy</span>
+                     <span className="text-sm font-bold text-gray-800 dark:text-gray-200">{t('continuousBackupsLabel')}</span>
+                     <span className="text-[9px] font-black uppercase text-gray-400">{t('continuousBackupsDesc')}</span>
                   </div>
-                  <div className="w-11 h-6 bg-emerald-500 rounded-full relative"><div className="absolute right-1 top-1 w-4 h-4 bg-white rounded-full shadow"></div></div>
+                  <div className="w-11 h-6 bg-emerald-500 rounded-full relative">
+                    <div className={`absolute ${isRTL ? 'left-1' : 'right-1'} top-1 w-4 h-4 bg-white rounded-full shadow`}></div>
+                  </div>
               </div>
               <div className="flex items-center justify-between p-4 bg-gray-50 dark:bg-slate-900/50 rounded-2xl">
                   <div className="flex flex-col">
-                     <span className="text-sm font-bold text-gray-800 dark:text-gray-200">Push Alert Notifications</span>
-                     <span className="text-[9px] font-black uppercase text-gray-400">Desktop & Mobile triggers</span>
+                     <span className="text-sm font-bold text-gray-800 dark:text-gray-200">{t('pushAlertsLabel')}</span>
+                     <span className="text-[9px] font-black uppercase text-gray-400">{t('pushAlertsDesc')}</span>
                   </div>
-                  <div className="w-11 h-6 bg-gray-200 dark:bg-slate-700 rounded-full relative"><div className="absolute left-1 top-1 w-4 h-4 bg-white rounded-full shadow"></div></div>
+                  <div className="w-11 h-6 bg-gray-200 dark:bg-slate-700 rounded-full relative">
+                    <div className={`absolute ${isRTL ? 'right-1' : 'left-1'} top-1 w-4 h-4 bg-white rounded-full shadow`}></div>
+                  </div>
               </div>
             </div>
         </div>
@@ -566,12 +579,13 @@ export const Settings = () => {
       </div>
       )}
 
+      {/* INSTITUTION TAB */}
       {activeTab === 'institution' && canEditIdentityMetadata && (
       <div className="bg-white dark:bg-slate-800 p-8 rounded-[2rem] shadow-sm border border-gray-100 dark:border-slate-700 animate-in fade-in slide-in-from-bottom-4 duration-300">
         <div className="flex justify-between items-center mb-8">
            <div>
-              <h3 className="text-xl font-black text-gray-900 dark:text-white uppercase tracking-tight">Institution Details</h3>
-              <p className="text-xs text-gray-500 font-medium italic">Configure official university information for exports and reports</p>
+              <h3 className="text-xl font-black text-gray-900 dark:text-white uppercase tracking-tight">{t('institutionDetailsTitle')}</h3>
+              <p className="text-xs text-gray-500 font-medium italic">{t('institutionDetailsSubtitle')}</p>
            </div>
         </div>
         
@@ -587,74 +601,74 @@ export const Settings = () => {
               </div>
               <label className="absolute inset-0 flex flex-col items-center justify-center bg-black/50 text-white opacity-0 group-hover:opacity-100 transition-opacity rounded-3xl cursor-pointer">
                 <Camera size={20} className="mb-1" />
-                <span className="text-[9px] font-black uppercase tracking-widest">Update Logo</span>
+                <span className="text-[9px] font-black uppercase tracking-widest">{t('updateLogoLabel')}</span>
                 <input type="file" accept="image/*" className="hidden" onChange={handleInstImageUpload} />
               </label>
             </div>
             <div>
-              <h4 className="text-sm font-black text-gray-900 dark:text-white uppercase tracking-tight">Institution Logo</h4>
-              <p className="text-[10px] text-gray-500 font-bold mt-1 max-w-sm">Upload a high-resolution logo to appear on printed reports, ID cards, and official transcripts.</p>
+              <h4 className="text-sm font-black text-gray-900 dark:text-white uppercase tracking-tight">{t('institutionLogoHeader')}</h4>
+              <p className="text-[10px] text-gray-500 font-bold mt-1 max-w-sm">{t('institutionLogoDesc')}</p>
             </div>
           </div>
 
           <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
             <div className="space-y-2">
-              <label className="text-[10px] font-black text-gray-400 uppercase tracking-widest px-1">Institution Name</label>
-              <input type="text" value={instData?.name || ''} onChange={e => setInstData({...instData, name: e.target.value})} className="w-full bg-gray-50 dark:bg-slate-900 border-none rounded-xl px-4 py-3 text-sm font-bold text-gray-900 dark:text-white focus:ring-2 focus:ring-indigo-500/20" placeholder="e.g. EduBahsane University" />
+              <label className="text-[10px] font-black text-gray-400 uppercase tracking-widest px-1">{t('institutionNameLabel')}</label>
+              <input type="text" value={instData?.name || ''} onChange={e => setInstData({...instData, name: e.target.value})} className="w-full bg-gray-50 dark:bg-slate-900 border-none rounded-xl px-4 py-3 text-sm font-bold text-gray-900 dark:text-white focus:ring-2 focus:ring-indigo-500/20" placeholder={t('institutionNamePlaceholder')} />
             </div>
             <div className="space-y-2">
-              <label className="text-[10px] font-black text-gray-400 uppercase tracking-widest px-1">Contact Email</label>
+              <label className="text-[10px] font-black text-gray-400 uppercase tracking-widest px-1">{t('contactEmailLabel')}</label>
               <input type="email" value={instData?.email || ''} onChange={e => setInstData({...instData, email: e.target.value})} className="w-full bg-gray-50 dark:bg-slate-900 border-none rounded-xl px-4 py-3 text-sm font-bold text-gray-900 dark:text-white focus:ring-2 focus:ring-indigo-500/20" placeholder="info@university.edu" />
             </div>
             <div className="space-y-2">
-              <label className="text-[10px] font-black text-gray-400 uppercase tracking-widest px-1">Phone Number</label>
+              <label className="text-[10px] font-black text-gray-400 uppercase tracking-widest px-1">{t('phoneNumberLabel')}</label>
               <input type="text" value={instData?.phone || ''} onChange={e => setInstData({...instData, phone: e.target.value})} className="w-full bg-gray-50 dark:bg-slate-900 border-none rounded-xl px-4 py-3 text-sm font-bold text-gray-900 dark:text-white focus:ring-2 focus:ring-indigo-500/20" placeholder="+1 234 567 8900" />
             </div>
             <div className="space-y-2">
-              <label className="text-[10px] font-black text-gray-400 uppercase tracking-widest px-1">Website URL</label>
+              <label className="text-[10px] font-black text-gray-400 uppercase tracking-widest px-1">{t('websiteUrlLabel')}</label>
               <input type="text" value={instData?.website || ''} onChange={e => setInstData({...instData, website: e.target.value})} className="w-full bg-gray-50 dark:bg-slate-900 border-none rounded-xl px-4 py-3 text-sm font-bold text-gray-900 dark:text-white focus:ring-2 focus:ring-indigo-500/20" placeholder="www.university.edu" />
             </div>
             <div className="space-y-2 md:col-span-2">
-              <label className="text-[10px] font-black text-gray-400 uppercase tracking-widest px-1">Physical Address</label>
-              <input type="text" value={instData?.address || ''} onChange={e => setInstData({...instData, address: e.target.value})} className="w-full bg-gray-50 dark:bg-slate-900 border-none rounded-xl px-4 py-3 text-sm font-bold text-gray-900 dark:text-white focus:ring-2 focus:ring-indigo-500/20" placeholder="123 Academic Way, City, Country" />
+              <label className="text-[10px] font-black text-gray-400 uppercase tracking-widest px-1">{t('physicalAddressLabel')}</label>
+              <input type="text" value={instData?.address || ''} onChange={e => setInstData({...instData, address: e.target.value})} className="w-full bg-gray-50 dark:bg-slate-900 border-none rounded-xl px-4 py-3 text-sm font-bold text-gray-900 dark:text-white focus:ring-2 focus:ring-indigo-500/20" placeholder={t('physicalAddressPlaceholder')} />
             </div>
 
             <div className="md:col-span-2 grid grid-cols-1 md:grid-cols-2 gap-6 pt-4 border-t border-gray-100 dark:border-slate-700">
               <div className="space-y-4">
-                <label className="text-[10px] font-black text-gray-400 uppercase tracking-widest px-1">Document Header Image</label>
+                <label className="text-[10px] font-black text-gray-400 uppercase tracking-widest px-1">{t('docHeaderImageLabel')}</label>
                 <div className="relative group cursor-pointer border-2 border-dashed border-gray-200 dark:border-slate-700 rounded-2xl h-32 flex items-center justify-center overflow-hidden bg-gray-50 dark:bg-slate-900 hover:bg-gray-100 dark:hover:bg-slate-800 transition-colors">
                   {instData?.headerImageUrl ? (
                     <img src={instData.headerImageUrl} alt="Header" className="w-full h-full object-contain p-2" />
                   ) : (
                     <div className="text-center">
                       <ImageIcon size={24} className="mx-auto text-gray-400 mb-2" />
-                      <span className="text-[10px] font-black uppercase tracking-widest text-gray-500">Upload Header</span>
+                      <span className="text-[10px] font-black uppercase tracking-widest text-gray-500">{t('uploadHeaderPrompt')}</span>
                     </div>
                   )}
                   <input type="file" accept="image/*" className="absolute inset-0 opacity-0 cursor-pointer" onChange={handleHeaderImageUpload} />
                 </div>
                 <div className="space-y-2">
-                  <label className="text-[10px] font-black text-gray-400 uppercase tracking-widest px-1">Or Header Text Fallback</label>
-                  <input type="text" value={instData?.headerText || ''} onChange={e => setInstData({...instData, headerText: e.target.value})} className="w-full bg-gray-50 dark:bg-slate-900 border-none rounded-xl px-4 py-3 text-sm font-bold text-gray-900 dark:text-white focus:ring-2 focus:ring-indigo-500/20" placeholder="Office of the Registrar" />
+                  <label className="text-[10px] font-black text-gray-400 uppercase tracking-widest px-1">{t('headerTextFallbackLabel')}</label>
+                  <input type="text" value={instData?.headerText || ''} onChange={e => setInstData({...instData, headerText: e.target.value})} className="w-full bg-gray-50 dark:bg-slate-900 border-none rounded-xl px-4 py-3 text-sm font-bold text-gray-900 dark:text-white focus:ring-2 focus:ring-indigo-500/20" placeholder={t('headerTextFallbackPlaceholder')} />
                 </div>
               </div>
               
               <div className="space-y-4">
-                <label className="text-[10px] font-black text-gray-400 uppercase tracking-widest px-1">Document Footer Image</label>
+                <label className="text-[10px] font-black text-gray-400 uppercase tracking-widest px-1">{t('docFooterImageLabel')}</label>
                 <div className="relative group cursor-pointer border-2 border-dashed border-gray-200 dark:border-slate-700 rounded-2xl h-32 flex items-center justify-center overflow-hidden bg-gray-50 dark:bg-slate-900 hover:bg-gray-100 dark:hover:bg-slate-800 transition-colors">
                   {instData?.footerImageUrl ? (
                     <img src={instData.footerImageUrl} alt="Footer" className="w-full h-full object-contain p-2" />
                   ) : (
                     <div className="text-center">
                       <ImageIcon size={24} className="mx-auto text-gray-400 mb-2" />
-                      <span className="text-[10px] font-black uppercase tracking-widest text-gray-500">Upload Footer</span>
+                      <span className="text-[10px] font-black uppercase tracking-widest text-gray-500">{t('uploadFooterPrompt')}</span>
                     </div>
                   )}
                   <input type="file" accept="image/*" className="absolute inset-0 opacity-0 cursor-pointer" onChange={handleFooterImageUpload} />
                 </div>
                 <div className="space-y-2">
-                  <label className="text-[10px] font-black text-gray-400 uppercase tracking-widest px-1">Or Footer Text Fallback</label>
-                  <input type="text" value={instData?.footerText || ''} onChange={e => setInstData({...instData, footerText: e.target.value})} className="w-full bg-gray-50 dark:bg-slate-900 border-none rounded-xl px-4 py-3 text-sm font-bold text-gray-900 dark:text-white focus:ring-2 focus:ring-indigo-500/20" placeholder="This document is official only if it bears the university seal." />
+                  <label className="text-[10px] font-black text-gray-400 uppercase tracking-widest px-1">{t('footerTextFallbackLabel')}</label>
+                  <input type="text" value={instData?.footerText || ''} onChange={e => setInstData({...instData, footerText: e.target.value})} className="w-full bg-gray-50 dark:bg-slate-900 border-none rounded-xl px-4 py-3 text-sm font-bold text-gray-900 dark:text-white focus:ring-2 focus:ring-indigo-500/20" placeholder={t('footerTextFallbackPlaceholder')} />
                 </div>
               </div>
             </div>
@@ -663,7 +677,7 @@ export const Settings = () => {
           <div className="pt-6 border-t border-gray-100 dark:border-slate-700 flex justify-end">
             <Button type="submit" variant="primary" className="gap-2">
               {isInstSaved ? <Check size={16} /> : <Save size={16} />}
-              {isInstSaved ? 'Saved' : 'Save Details'}
+              {isInstSaved ? t('savedBtn') : t('saveDetailsBtn')}
             </Button>
           </div>
         </form>

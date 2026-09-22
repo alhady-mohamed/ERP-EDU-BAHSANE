@@ -13,6 +13,10 @@ service cloud.firestore {
       return id is string && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
     }
 
+    match /test/{docId} {
+      allow read, write: if true;
+    }
+
     match /students/{studentId} {
       allow read: if isSignedIn();
       allow create, update, delete: if isSignedIn() && isValidId(studentId);
