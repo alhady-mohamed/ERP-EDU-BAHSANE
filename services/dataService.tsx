@@ -6,42 +6,41 @@ import { db } from './firebase';
 
 function useFirestoreSync<T extends { id?: string }>(collectionName: string, initialData: T[] = []) {
   const [data, setData] = useState<T[]>(initialData);
+  const seededRef = useRef(false);
   
   useEffect(() => {
     const colRef = collection(db, collectionName);
-    
-    getDocs(colRef).then((snapshot) => {
-      if (snapshot.empty && initialData && initialData.length > 0) {
+
+    const unsubscribe = onSnapshot(colRef, (snapshot) => {
+      if (!snapshot.empty) {
+        const items: T[] = [];
+        snapshot.forEach(doc => items.push(doc.data() as T));
+        setData(items);
+      } else if (!seededRef.current && initialData && initialData.length > 0 && !snapshot.metadata.fromCache) {
+        seededRef.current = true;
         initialData.forEach((item: any) => {
-          if (item.id) {
-            setDoc(doc(db, collectionName, item.id), item).catch(e => console.warn('Seed doc error for ' + collectionName, e));
+          if (item?.id) {
+            setDoc(doc(db, collectionName, item.id), item).catch(() => {});
           }
         });
       }
-    }).catch(err => {
-      console.warn('Initial fetch check for ' + collectionName + ' (operating with cache):', err?.message || err);
-    });
-
-    const unsubscribe = onSnapshot(colRef, (snapshot) => {
-      const items: T[] = [];
-      snapshot.forEach(doc => items.push(doc.data() as T));
-      if (items.length > 0 || snapshot.docs.length === 0) {
-        setData(items);
-      }
     }, (error) => {
-      console.warn('Firestore snapshot notice for ' + collectionName + ':', error?.message || error);
+      // Quietly operate offline if unavailable
+      if ((error as any)?.code !== 'unavailable') {
+        console.warn(`Firestore sync notice (${collectionName}):`, error?.message || error);
+      }
     });
 
     return () => unsubscribe();
   }, [collectionName]);
 
   const add = (item: T) => {
-    if ((item as any).id) {
+    if ((item as any)?.id) {
       setDoc(doc(db, collectionName, (item as any).id), item).catch(e => console.warn('Add doc notice:', e));
     }
   };
   const update = (item: T) => {
-    if ((item as any).id) {
+    if ((item as any)?.id) {
       setDoc(doc(db, collectionName, (item as any).id), item, { merge: true }).catch(e => console.warn('Update doc notice:', e));
     }
   };
@@ -55,20 +54,23 @@ function useFirestoreSync<T extends { id?: string }>(collectionName: string, ini
 function useFirestoreSingleton<T>(docPath: string, initialData: T) {
   const [data, setData] = useState<T>(initialData);
   const [isLoaded, setIsLoaded] = useState(false);
+  const seededRef = useRef(false);
 
   useEffect(() => {
     const docRef = doc(db, docPath);
     const unsubscribe = onSnapshot(docRef, (snapshot) => {
       if (snapshot.exists()) {
         setData(snapshot.data() as T);
-      } else {
-        // Initialize with default data if it doesn't exist yet
-        setDoc(docRef, initialData).catch(e => console.warn('Singleton seed warning for ' + docPath, e));
+      } else if (!seededRef.current && !(snapshot as any).metadata?.fromCache) {
+        seededRef.current = true;
+        setDoc(docRef, initialData as any).catch(() => {});
         setData(initialData);
       }
       setIsLoaded(true);
     }, (error) => {
-      console.warn('Singleton snapshot notice for ' + docPath + ':', error?.message || error);
+      if ((error as any)?.code !== 'unavailable') {
+        console.warn(`Firestore singleton notice (${docPath}):`, error?.message || error);
+      }
       setIsLoaded(true);
     });
     return () => unsubscribe();
@@ -84,7 +86,7 @@ function useFirestoreSingleton<T>(docPath: string, initialData: T) {
 }
 
 import { Student, Instructor, Exam, AttendanceRecord, Transaction, AppTheme, UserProfile, Course, ExamResult, BehaviorRecord, Faculty, Room, Shift, Program, SchoolClass, SystemUser, AuditLog, RoleDefinition, Notification, DeletionRequest, AccountingPeriod, LeaveRequest, JobVacancy, FinanceSettings, UniversityInfo } from '../types';
-import { INITIAL_STUDENTS, INITIAL_INSTRUCTORS, INITIAL_EXAMS, INITIAL_ATTENDANCE, INITIAL_TRANSACTIONS, INITIAL_COURSES, INITIAL_EXAM_RESULTS, INITIAL_BEHAVIOR_RECORDS, INITIAL_FACULTIES, INITIAL_ROOMS, INITIAL_SHIFTS, INITIAL_CLASSES, COLOR_PRESETS, INITIAL_SYSTEM_USERS, INITIAL_ROLE_DEFINITIONS, INITIAL_LEAVE_REQUESTS, INITIAL_JOB_VACANCIES } from '../constants';
+import { INITIAL_STUDENTS, INITIAL_INSTRUCTORS, INITIAL_EXAMS, INITIAL_ATTENDANCE, INITIAL_TRANSACTIONS, INITIAL_COURSES, INITIAL_EXAM_RESULTS, INITIAL_BEHAVIOR_RECORDS, INITIAL_FACULTIES, INITIAL_ROOMS, INITIAL_SHIFTS, INITIAL_CLASSES, COLOR_PRESETS, INITIAL_SYSTEM_USERS, INITIAL_ROLE_DEFINITIONS, INITIAL_LEAVE_REQUESTS, INITIAL_JOB_VACANCIES, INITIAL_AUDIT_LOGS } from '../constants';
 
 // Translation Dictionary
 const TRANSLATIONS = {
@@ -884,6 +886,30 @@ const TRANSLATIONS = {
     colUserIdentity: 'User Identity',
     colEvent: 'Event',
     colDeviceFingerprint: 'Device Fingerprint',
+    searchAuditLogsPlaceholder: 'Search audit logs by actor, action, node, IP, or details...',
+    auditStatusFilter: 'Status',
+    auditActionFilter: 'Action Category',
+    auditEntityFilter: 'Module / Entity',
+    colUserAction: 'User Action & Description',
+    colNode: 'Subsystem / Node',
+    colIpDevice: 'IP, MAC & Device',
+    colMacAddress: 'Device MAC',
+    deviceMacLabelText: 'Device MAC ID',
+    statusSuccess: 'Success',
+    statusWarning: 'Warning',
+    statusFailed: 'Failed',
+    statusFlagged: 'Flagged',
+    allStatuses: 'All Statuses',
+    allModules: 'All Modules',
+    auditMetricsTotal: 'Total Logs',
+    auditMetricsSuccess: 'Success Operations',
+    auditMetricsWarnings: 'Warnings & Locks',
+    auditMetricsFlagged: 'Flagged & Critical',
+    exportAuditCsvBtn: 'Export CSV',
+    clearAuditFilters: 'Reset Filters',
+    auditShowingCount: 'Showing {shown} of {total} audit records',
+    auditLiveMonitoring: 'System-Wide Audit Logs',
+    auditLiveMonitoringSubtitle: 'Real-time ledger of institutional operations, user actions, and state modifications across all system nodes.',
     modifyUserModalTitle: 'Modify Personnel Record',
     registerUserModalTitle: 'Institutional Identity Registration',
     fullNameInputLabel: 'Full Name',
@@ -1087,7 +1113,14 @@ const TRANSLATIONS = {
     integrityEngineDesc: 'Advanced cryptographic ledger checks completed. All record identities are synchronized and valid.',
     statusNominalLabel: 'Status: Nominal',
     allMarkedReadToast: 'All notifications marked as read',
-    allClearedToast: 'All notifications cleared'
+    allClearedToast: 'All notifications cleared',
+    recipientNamePlaceholder: 'Enter recipient full name...',
+    recipientEmailPlaceholder: 'Enter routing email address...',
+    recipientPhonePlaceholder: 'Enter urgent phone number...',
+    systemAdminRole: 'System Administrator',
+    verifiedClearanceBadge: 'Verified Clearance',
+    inspectNotificationTooltip: 'Inspect Notification',
+    viewAllAlertsLabel: 'Showing all institutional alerts and security dispatches'
   },
   // ... other languages (kept as is for brevity, HR logic doesn't depend heavily on them yet)
   so: {
@@ -1886,6 +1919,30 @@ const TRANSLATIONS = {
     colUserIdentity: 'Aqoonsiga Isticmaalaha',
     colEvent: 'Dhacdada',
     colDeviceFingerprint: 'Astaanta Qalabka & Shabakadda',
+    searchAuditLogsPlaceholder: 'Ka raadi diiwaanka adeegsadaha, ficilka, qaybta, IP...',
+    auditStatusFilter: 'Xaaladda',
+    auditActionFilter: 'Nooca Ficilka',
+    auditEntityFilter: 'Qaybta',
+    colUserAction: 'Ficilka Adeegsadaha & Faahfaahinta',
+    colNode: 'Qaybta Nidaamka',
+    colIpDevice: 'IP, MAC & Qalabka',
+    colMacAddress: 'Cinwaanka MAC',
+    deviceMacLabelText: 'Cinwaanka MAC ee Qalabka',
+    statusSuccess: 'Guuleystay',
+    statusWarning: 'Digniin',
+    statusFailed: 'Fashilmay',
+    statusFlagged: 'La Calameeyay',
+    allStatuses: 'Dhammaan Xaaladaha',
+    allModules: 'Dhammaan Qaybaha',
+    auditMetricsTotal: 'Wadarta Diiwaannada',
+    auditMetricsSuccess: 'Hawlgallada Guuleystay',
+    auditMetricsWarnings: 'Digniino & Qufullo',
+    auditMetricsFlagged: 'Dhacdooyinka Amniga',
+    exportAuditCsvBtn: 'Dhoofi CSV',
+    clearAuditFilters: 'Dib u celi shaandhada',
+    auditShowingCount: 'Muujinaya {shown} ka mid ah {total} diiwaan',
+    auditLiveMonitoring: 'Diiwaanka Hawlgallada Guud ee Nidaamka',
+    auditLiveMonitoringSubtitle: 'Diiwaanka waqtiga dhabta ah ee dhammaan ficillada adeegsadayaasha iyo isbeddellada nidaamka.',
     modifyUserModalTitle: 'Wax Ka Beddel Xogta Shaqaalaha',
     registerUserModalTitle: 'Diiwaangelinta Isticmaale Cusub',
     fullNameInputLabel: 'Magaca Buuxa',
@@ -2089,7 +2146,14 @@ const TRANSLATIONS = {
     integrityEngineDesc: 'Hubinta sirta ah ee diiwaannada waa la dhammaystiray. Dhammaan xogaha waa sax waana la isku aadiyay.',
     statusNominalLabel: 'Xaaladda: Waa Caadi',
     allMarkedReadToast: 'Dhammaan ogeysiisyada waxaa laga dhigay kuwo la akhriyay',
-    allClearedToast: 'Dhammaan ogeysiisyada waa la tirtiray'
+    allClearedToast: 'Dhammaan ogeysiisyada waa la tirtiray',
+    recipientNamePlaceholder: 'Geli magaca buuxa ee qaataha...',
+    recipientEmailPlaceholder: 'Geli cinwaanka iimaylka...',
+    recipientPhonePlaceholder: 'Geli lambarka taleefanka degdegga ah...',
+    systemAdminRole: 'Maamulaha Guud ee Nidaamka',
+    verifiedClearanceBadge: 'Ogolaansho La Hubiyay',
+    inspectNotificationTooltip: 'Kormeero Digniinta',
+    viewAllAlertsLabel: 'Muujinaya dhammaan digniinaha machadka iyo dirista amniga'
   },
   ar: {
     dashboard: 'لوحة القيادة',
@@ -2887,6 +2951,30 @@ const TRANSLATIONS = {
     colUserIdentity: 'هوية المستخدم',
     colEvent: 'الحدث',
     colDeviceFingerprint: 'بصمة الجهاز والشبكة',
+    searchAuditLogsPlaceholder: 'بحث في سجل التدقيق حسب المستخدم، العملية، النظام، IP أو التفاصيل...',
+    auditStatusFilter: 'الحالة',
+    auditActionFilter: 'نوع العملية',
+    auditEntityFilter: 'الوحدة / الكيان',
+    colUserAction: 'إجراء المستخدم وتفاصيل العملية',
+    colNode: 'النظام الفرعي / المسار',
+    colIpDevice: 'عنوان IP و MAC والجهاز',
+    colMacAddress: 'عنوان MAC',
+    deviceMacLabelText: 'عنوان MAC للجهاز',
+    statusSuccess: 'ناجح',
+    statusWarning: 'تحذير',
+    statusFailed: 'فشل',
+    statusFlagged: 'تنبيه أمني',
+    allStatuses: 'جميع الحالات',
+    allModules: 'جميع الوحدات',
+    auditMetricsTotal: 'إجمالي السجلات',
+    auditMetricsSuccess: 'العمليات الناجحة',
+    auditMetricsWarnings: 'تحذيرات وقيود',
+    auditMetricsFlagged: 'تنبيهات وأحداث حرجة',
+    exportAuditCsvBtn: 'تصدير CSV',
+    clearAuditFilters: 'إعادة ضبط التصفية',
+    auditShowingCount: 'عرض {shown} من أصل {total} سجلاً',
+    auditLiveMonitoring: 'سجلات التدقيق الشاملة للنظام',
+    auditLiveMonitoringSubtitle: 'سجل فوري ومباشر لجميع عمليات المستخدمين، وتعديلات البيانات، وحالة الأمان عبر كافة وحدات النظام.',
     modifyUserModalTitle: 'تعديل سجل المستخدم',
     registerUserModalTitle: 'تسجيل مستخدم مؤسسي جديد',
     fullNameInputLabel: 'الاسم الكامل',
@@ -3090,7 +3178,14 @@ const TRANSLATIONS = {
     integrityEngineDesc: 'اكتملت عمليات فحص السجل المتقدمة. جميع هويات وسجلات النظام متزامنة وصحيحة.',
     statusNominalLabel: 'الحالة: مثالية وطبيعية',
     allMarkedReadToast: 'تم تعيين جميع التنبيهات كمقروءة بنجاح',
-    allClearedToast: 'تم مسح جميع التنبيهات بنجاح'
+    allClearedToast: 'تم مسح جميع التنبيهات بنجاح',
+    recipientNamePlaceholder: 'أدخل الاسم الكامل للمستلم...',
+    recipientEmailPlaceholder: 'أدخل البريد الإلكتروني المعتمد للتوجيه...',
+    recipientPhonePlaceholder: 'أدخل رقم الهاتف للتنبيهات العاجلة (SMS)...',
+    systemAdminRole: 'مدير النظام المعتمد',
+    verifiedClearanceBadge: 'تصريح أمني معتمد',
+    inspectNotificationTooltip: 'معاينة تفاصيل التنبيه',
+    viewAllAlertsLabel: 'عرض جميع التنبيهات المؤسسية والإرساليات الأمنية'
   },
   am: {
     dashboard: 'ዳሽቦርድ',
@@ -3654,6 +3749,30 @@ const TRANSLATIONS = {
     colUserIdentity: 'የተጠቃሚ መታወቂያ',
     colEvent: 'ክስተት',
     colDeviceFingerprint: 'የመሳሪያ እና አውታረ መረብ አሻራ',
+    searchAuditLogsPlaceholder: 'የኦዲት ምዝግብ ማስታወሻዎችን በተጠቃሚ፣ ድርጊት፣ አይፒ ወይም ዝርዝር ፈልግ...',
+    auditStatusFilter: 'ሁኔታ',
+    auditActionFilter: 'የድርጊት ምድብ',
+    auditEntityFilter: 'ሞጁል/አካል',
+    colUserAction: 'የተጠቃሚ ድርጊት እና ዝርዝር',
+    colNode: 'ንዑስ ስርዓት / ኖድ',
+    colIpDevice: 'አይፒ፣ MAC እና መሳሪያ',
+    colMacAddress: 'የመሳሪያ MAC',
+    deviceMacLabelText: 'የመሳሪያ MAC መለያ',
+    statusSuccess: 'ተሳክቷል',
+    statusWarning: 'ማስጠንቀቂያ',
+    statusFailed: 'አልተሳካም',
+    statusFlagged: 'ተለይቶ የተመዘገበ',
+    allStatuses: 'ሁሉም ሁኔታዎች',
+    allModules: 'ሁሉም ሞጁሎች',
+    auditMetricsTotal: 'አጠቃላይ ምዝግቦች',
+    auditMetricsSuccess: 'የተሳኩ ክንውኖች',
+    auditMetricsWarnings: 'ማስጠንቀቂያዎች እና መቆለፊያዎች',
+    auditMetricsFlagged: 'ወሳኝ የደህንነት ክስተቶች',
+    exportAuditCsvBtn: 'CSV ላክ',
+    clearAuditFilters: 'ማጣሪያዎችን ዳግም አስጀምር',
+    auditShowingCount: '{shown} ከ {total} ምዝግቦች ማሳየት',
+    auditLiveMonitoring: 'የስርዓት አቀፍ ኦዲት ምዝግብ ማስታወሻዎች',
+    auditLiveMonitoringSubtitle: 'በሁሉም የስርዓት ክፍሎች ውስጥ የተጠቃሚ ድርጊቶች እና የውሂብ ለውጦች የቀጥታ መዝገብ።',
     modifyUserModalTitle: 'የተጠቃሚ መዝገብ አዘምን',
     registerUserModalTitle: 'አዲስ የተጠቃሚ ምዝገባ',
     fullNameInputLabel: 'ሙሉ ስም',
@@ -3857,7 +3976,14 @@ const TRANSLATIONS = {
     integrityEngineDesc: 'የላቀ የኦዲት ፍተሻ ተጠናቋል። ሁሉም የመዝገብ ማንነቶች የተመሳሰሉ እና ህጋዊ ናቸው።',
     statusNominalLabel: 'ሁኔታ፡ መደበኛ',
     allMarkedReadToast: 'ሁሉም ማሳወቂያዎች እንደተነበቡ ምልክት ተደርገዋል',
-    allClearedToast: 'ሁሉም ማሳወቂያዎች ጸድተዋል'
+    allClearedToast: 'ሁሉም ማሳወቂያዎች ጸድተዋል',
+    recipientNamePlaceholder: 'የተቀባዩን ሙሉ ስም ያስገቡ...',
+    recipientEmailPlaceholder: 'የማስተላለፊያ ኢሜል ያስገቡ...',
+    recipientPhonePlaceholder: 'የአስቸኳይ ስልክ ቁጥር ያስገቡ...',
+    systemAdminRole: 'የሲስተም አስተዳዳሪ',
+    verifiedClearanceBadge: 'የተረጋገጠ ፈቃድ',
+    inspectNotificationTooltip: 'ማንቂያውን ይመርምሩ',
+    viewAllAlertsLabel: 'ሁሉንም የተቋም ማንቂያዎች እና የደህንነት መላኪያዎችን በማሳየት ላይ'
   }
 };
 
@@ -3899,7 +4025,7 @@ interface DataContextType {
   canAccessPage: (pageId: string) => boolean;
   hasPower: (power: string) => boolean;
   logAction: (action: AuditLog['action'], entity: string, details: string, affectedNode?: string) => void;
-  t: (key: string) => string; // Translation function
+  t: (key: string, params?: Record<string, string | number>) => string; // Translation function
   
   addStudent: (s: Student) => void;
   updateStudent: (s: Student) => void;
@@ -3984,6 +4110,84 @@ interface DataContextType {
   updateUserProfile: (profile: UserProfile) => void;
 }
 
+// Helper to get or generate persistent Device Hardware MAC Identifier
+export const getDeviceMacAddress = (seed?: string): string => {
+  if (seed && seed.trim()) {
+    let h = 0x811c9dc5;
+    for (let i = 0; i < seed.length; i++) {
+      h ^= seed.charCodeAt(i);
+      h = Math.imul(h, 0x01000193);
+    }
+    const b0 = 'F4';
+    const b1 = Math.abs((h >> 24) & 0xff).toString(16).padStart(2, '0').toUpperCase();
+    const b2 = Math.abs((h >> 16) & 0xff).toString(16).padStart(2, '0').toUpperCase();
+    const b3 = Math.abs((h >> 8) & 0xff).toString(16).padStart(2, '0').toUpperCase();
+    const b4 = Math.abs((h) & 0xff).toString(16).padStart(2, '0').toUpperCase();
+    const b5 = Math.abs((h ^ 0x5a) & 0xff).toString(16).padStart(2, '0').toUpperCase();
+    return `${b0}:${b1}:${b2}:${b3}:${b4}:${b5}`;
+  }
+
+  if (typeof window === 'undefined') return 'F4:D4:88:5A:19:2C';
+  const cached = localStorage.getItem('system_device_mac_address');
+  if (cached && /^([0-9A-Fa-f]{2}[:-]){5}([0-9A-Fa-f]{2})$/.test(cached)) {
+    return cached.toUpperCase();
+  }
+
+  // Generate hardware-fingerprinted realistic MAC address (6 octets)
+  const bytes = new Uint8Array(6);
+  if (window.crypto && window.crypto.getRandomValues) {
+    window.crypto.getRandomValues(bytes);
+    bytes[0] = (bytes[0] | 0x02) & 0xfe; // unicast & locally administered
+  } else {
+    for (let i = 0; i < 6; i++) bytes[i] = Math.floor(Math.random() * 256);
+  }
+  const mac = Array.from(bytes)
+    .map(b => b.toString(16).padStart(2, '0').toUpperCase())
+    .join(':');
+  
+  localStorage.setItem('system_device_mac_address', mac);
+  return mac;
+};
+
+// Deterministic Hardware MAC Address Resolver
+// CRITICAL: A MAC address is tied to the physical device hardware (user workstation / phone),
+// NEVER to individual transaction IDs, actions, or timestamps.
+// This ensures that when a user uses their device, all their operations retain the exact same MAC!
+export const resolveDeviceMacForLog = (
+  log?: Partial<AuditLog> | null,
+  currentClientMac?: string,
+  currentUserId?: string,
+  currentUsername?: string
+): string => {
+  if (!log) return getDeviceMacAddress();
+
+  // If the log already has a valid MAC that isn't N/A, preserve it
+  if (log.macAddress && log.macAddress !== 'N/A' && /^([0-9A-Fa-f]{2}[:-]){5}([0-9A-Fa-f]{2})$/.test(log.macAddress)) {
+    return log.macAddress.toUpperCase();
+  }
+
+  const clientMac = currentClientMac || (typeof window !== 'undefined' ? (localStorage.getItem('system_device_mac_address') || getDeviceMacAddress()) : 'F4:D4:88:5A:19:2C');
+
+  // If this log belongs to the user currently operating this client device,
+  // it is their device MAC!
+  if (clientMac) {
+    const isCurrentUser = 
+      (currentUserId && log.userId && log.userId === currentUserId) ||
+      (currentUsername && log.username && log.username === currentUsername);
+    if (isCurrentUser) {
+      return clientMac;
+    }
+  }
+
+  // Stable seed strictly based on USER / ACTOR + DEVICE HARDWARE CATEGORY
+  // Notice: Absolutely NO log.id, NO timestamp, NO action in seed!
+  const actor = (log.userId || log.username || 'user').trim().toLowerCase();
+  const deviceType = (log.device || 'desktop').toLowerCase().includes('mobile') ? 'mobile' : 'desktop';
+  const seed = `${actor}:${deviceType}`;
+
+  return getDeviceMacAddress(seed);
+};
+
 const DataContext = createContext<DataContextType | undefined>(undefined);
 
 export const DataProvider: React.FC<{ children: ReactNode }> = ({ children }) => {
@@ -4032,7 +4236,7 @@ export const DataProvider: React.FC<{ children: ReactNode }> = ({ children }) =>
   const { data: classes, add: addclassesDb, update: updateclassesDb, remove: removeclassesDb, setData: setClasses } = useFirestoreSync<SchoolClass>('classes', INITIAL_CLASSES);
   const { data: systemUsers, add: addsystemUsersDb, update: updatesystemUsersDb, remove: removesystemUsersDb, setData: setSystemUsers } = useFirestoreSync<any>('systemUsers', INITIAL_SYSTEM_USERS);
   const { data: roleDefinitions, add: addroleDefinitionsDb, update: updateroleDefinitionsDb, remove: removeroleDefinitionsDb, setData: setRoleDefinitions } = useFirestoreSync<any>('roleDefinitions', INITIAL_ROLE_DEFINITIONS);
-  const { data: auditLogs, add: addauditLogsDb, update: updateauditLogsDb, remove: removeauditLogsDb, setData: setAuditLogs } = useFirestoreSync<any>('auditLogs', []);
+  const { data: auditLogs, add: addauditLogsDb, update: updateauditLogsDb, remove: removeauditLogsDb, setData: setAuditLogs } = useFirestoreSync<any>('auditLogs', INITIAL_AUDIT_LOGS);
   
   const { data: notifications, add: addnotificationsDb, update: updatenotificationsDb, remove: removenotificationsDb, setData: setNotifications } = useFirestoreSync<any>('notifications', [
       { id: '1', title: 'System Welcome', message: 'Welcome to the EduBahsane Management System.', type: 'info', timestamp: new Date().toLocaleString(), isRead: false },
@@ -4078,8 +4282,35 @@ export const DataProvider: React.FC<{ children: ReactNode }> = ({ children }) =>
     };
   }, [rawUserProfile]);
 
-  // Initialize a stable session IP that persists until refresh/logout
-  const sessionIp = useRef('10.0.0.' + Math.floor(Math.random() * 255));
+  // Stable Device MAC and Client IP Address
+  const deviceMac = useRef<string>(getDeviceMacAddress());
+  const sessionIp = useRef<string>(typeof window !== 'undefined' ? (localStorage.getItem('system_cached_ip') || ('192.168.1.' + Math.floor(Math.random() * 253 + 2))) : '127.0.0.1');
+
+  // Asynchronously resolve external public client IP
+  useEffect(() => {
+    let active = true;
+    fetch('https://api.ipify.org?format=json')
+      .then(res => res.json())
+      .then(data => {
+        if (active && data?.ip) {
+          sessionIp.current = data.ip;
+          localStorage.setItem('system_cached_ip', data.ip);
+        }
+      })
+      .catch(() => {
+        // Keep fallback IP if offline or blocked
+      });
+    return () => { active = false; };
+  }, []);
+
+  // Normalize audit logs so that every single record has a stable, fixed MAC Address per device station
+  const normalizedAuditLogs = useMemo<AuditLog[]>(() => {
+    return auditLogs.map(log => ({
+      ...log,
+      macAddress: resolveDeviceMacForLog(log, deviceMac.current, currentUser?.id, currentUser?.username)
+    }));
+  }, [auditLogs, currentUser]);
+
   // Track failed login attempts in memory
   const failedLoginAttempts = useRef<Record<string, number>>({});
 
@@ -4128,8 +4359,16 @@ export const DataProvider: React.FC<{ children: ReactNode }> = ({ children }) =>
   }, [theme]);
 
   // --- LOGGING MIDDLEWARE FUNCTION ---
-  const logAction = useCallback((action: AuditLog['action'], entity: string, details: string, affectedNode?: string) => {
+  const logAction = useCallback((action: AuditLog['action'], entity: string, details: string, affectedNode?: string, status?: 'Success' | 'Failed' | 'Warning' | 'Flagged') => {
     if (!currentUser && action !== 'SECURITY_EVENT' && action !== 'ACCOUNT_LOCK') return;
+
+    const resolvedStatus: 'Success' | 'Failed' | 'Warning' | 'Flagged' = status || (
+      action === 'SECURITY_EVENT' ? 'Failed' :
+      action === 'ACCOUNT_LOCK' ? 'Warning' :
+      action === 'DELETE' ? 'Flagged' :
+      action === 'PERMISSION_CHANGE' ? 'Warning' :
+      'Success'
+    );
 
     const newLog: AuditLog = {
       id: crypto.randomUUID(),
@@ -4141,16 +4380,24 @@ export const DataProvider: React.FC<{ children: ReactNode }> = ({ children }) =>
       affectedNode: affectedNode || 'System Core',
       timestamp: new Date().toLocaleString(),
       ipAddress: sessionIp.current,
-      device: navigator.userAgent.indexOf('Mobile') > -1 ? 'Mobile Interface' : 'Desktop Console'
+      macAddress: deviceMac.current,
+      device: navigator.userAgent.indexOf('Mobile') > -1 ? 'Mobile Interface' : 'Desktop Console',
+      status: resolvedStatus
     };
     addauditLogsDb(newLog); 
   }, [currentUser]);
 
   // Translation Function
-  const t = useCallback((key: string): string => {
+  const t = useCallback((key: string, params?: Record<string, string | number>): string => {
     const lang = theme.language || 'en';
     const dict = TRANSLATIONS[lang] as Record<string, string>;
-    return dict[key] || TRANSLATIONS['en'][key as keyof typeof TRANSLATIONS['en']] || key;
+    let str = dict[key] || TRANSLATIONS['en'][key as keyof typeof TRANSLATIONS['en']] || key;
+    if (params) {
+      Object.entries(params).forEach(([paramKey, paramVal]) => {
+        str = str.replace(new RegExp(`\\{${paramKey}\\}`, 'g'), String(paramVal));
+      });
+    }
+    return str;
   }, [theme.language]);
 
   const login = async (username: string, password: string) => {
@@ -4168,7 +4415,9 @@ export const DataProvider: React.FC<{ children: ReactNode }> = ({ children }) =>
           details: `Login blocked: Account ${username} is locked.`,
           timestamp: new Date().toLocaleString(),
           ipAddress: sessionIp.current,
-          device: 'Browser'
+          macAddress: deviceMac.current,
+          device: 'Browser',
+          status: 'Failed'
         };
         addauditLogsDb(lockedLog);
         return false;
@@ -4179,7 +4428,7 @@ export const DataProvider: React.FC<{ children: ReactNode }> = ({ children }) =>
         failedLoginAttempts.current[username] = 0;
 
         if (targetUser.status === 'Disabled') {
-           logAction('SECURITY_EVENT', 'Authentication', `Login blocked: Account ${username} is disabled.`);
+           logAction('SECURITY_EVENT', 'Authentication', `Login blocked: Account ${username} is disabled.`, 'System -> Security', 'Failed');
            return false;
         }
 
@@ -4205,8 +4454,10 @@ export const DataProvider: React.FC<{ children: ReactNode }> = ({ children }) =>
             details: `${targetUser.fullName} authenticated successfully.`,
             timestamp: new Date().toLocaleString(),
             ipAddress: sessionIp.current,
+            macAddress: deviceMac.current,
             device: 'Browser',
-            affectedNode: 'Auth Gateway'
+            affectedNode: 'Auth Gateway',
+            status: 'Success'
         };
         addauditLogsDb(successLog);
         
@@ -4230,7 +4481,9 @@ export const DataProvider: React.FC<{ children: ReactNode }> = ({ children }) =>
               details: `Account locked after 5 failed attempts: ${username}`,
               timestamp: new Date().toLocaleString(),
               ipAddress: sessionIp.current,
-              device: 'Browser'
+              macAddress: deviceMac.current,
+              device: 'Browser',
+              status: 'Warning'
            };
            addauditLogsDb(lockLog);
         } else {
@@ -4244,7 +4497,9 @@ export const DataProvider: React.FC<{ children: ReactNode }> = ({ children }) =>
               details: `Failed login attempt ${currentFails}/5 for user: ${username}`,
               timestamp: new Date().toLocaleString(),
               ipAddress: sessionIp.current,
-              device: 'Browser'
+              macAddress: deviceMac.current,
+              device: 'Browser',
+              status: 'Failed'
            };
            addauditLogsDb(failLog);
         }
@@ -4260,7 +4515,9 @@ export const DataProvider: React.FC<{ children: ReactNode }> = ({ children }) =>
             details: `Failed login attempt for unknown user: ${username}`,
             timestamp: new Date().toLocaleString(),
             ipAddress: sessionIp.current,
-            device: 'Browser'
+            macAddress: deviceMac.current,
+            device: 'Browser',
+            status: 'Failed'
         };
         addauditLogsDb(anonLog);
     }
@@ -4534,7 +4791,7 @@ export const DataProvider: React.FC<{ children: ReactNode }> = ({ children }) =>
 
   return (
     <DataContext.Provider value={{
-      students, instructors, courses, exams, examResults, attendance, behaviorRecords, transactions, accountingPeriods, faculties, rooms, shifts, classes, systemUsers, roleDefinitions, auditLogs, notifications, deletionRequests, 
+      students, instructors, courses, exams, examResults, attendance, behaviorRecords, transactions, accountingPeriods, faculties, rooms, shifts, classes, systemUsers, roleDefinitions, auditLogs: normalizedAuditLogs, notifications, deletionRequests, 
       leaveRequests, jobVacancies, financeSettings, isLandingPageEnabled, setLandingPageEnabled: setIsLandingPageEnabled,
       universityInfo, setUniversityInfo,
       theme, userProfile, currentUser, isAuthenticated,

@@ -1,16 +1,19 @@
 import React, { useState, useMemo } from 'react';
-import { useData } from '../services/dataService';
+import { useData, resolveDeviceMacForLog } from '../services/dataService';
 import { SystemUser, AuditLog, RoleDefinition } from '../types';
 import { Button, Input, Modal, Select } from '../components/ui';
 import { SYSTEM_PAGES } from '../constants';
 import { 
   ShieldAlert, Trash2, Pencil, Search, Key, ShieldCheck, Lock, Unlock,
   UserPlus, Users, Eye, History, Check,
-  ChevronRight, Shield, FileSearch, AlertCircle,
+  ChevronRight, ChevronLeft, Shield, FileSearch, AlertCircle,
   Activity, ListPlus, Terminal,
   Ban, UserCheck, Monitor,
   ShieldCheck as VerifiedIcon, Copy as CloneIcon,
-  Mail, User as UserIcon, Building2
+  Mail, User as UserIcon, Building2,
+  CheckCircle2, XCircle, AlertTriangle, Download, Filter,
+  RotateCcw, Calendar, Laptop, Smartphone, Clock, FileDown, PlusCircle,
+  ArrowUpDown, ExternalLink
 } from 'lucide-react';
 
 export const Management = () => {
@@ -28,6 +31,17 @@ export const Management = () => {
   const [historySearchTerm, setHistorySearchTerm] = useState('');
   const [actionFilter, setActionFilter] = useState('All');
   
+  // System-wide audit table states
+  const [auditSearchTerm, setAuditSearchTerm] = useState('');
+  const [auditStatusFilter, setAuditStatusFilter] = useState<'All' | 'Success' | 'Warning' | 'Failed' | 'Flagged'>('All');
+  const [auditActionFilter, setAuditActionFilter] = useState<string>('All');
+  const [auditEntityFilter, setAuditEntityFilter] = useState<string>('All');
+  const [auditTimeRange, setAuditTimeRange] = useState<'all' | 'today' | 'week' | 'month'>('all');
+  const [auditSortDirection, setAuditSortDirection] = useState<'desc' | 'asc'>('desc');
+  const [auditPage, setAuditPage] = useState(1);
+  const [auditPageSize, setAuditPageSize] = useState(15);
+  const [copiedId, setCopiedId] = useState<string | null>(null);
+
   const [isModalOpen, setIsModalOpen] = useState(false);
   const [isRoleModalOpen, setIsRoleModalOpen] = useState(false);
   const [editingUser, setEditingUser] = useState<SystemUser | null>(null);
@@ -42,6 +56,204 @@ export const Management = () => {
   const [roleFormData, setRoleFormData] = useState<Partial<RoleDefinition>>({
     name: '', capabilities: {}
   });
+
+  const getLogStatus = (log: AuditLog): 'Success' | 'Warning' | 'Failed' | 'Flagged' => {
+    if (log.status) return log.status;
+    if (log.action === 'SECURITY_EVENT') return 'Failed';
+    if (log.action === 'ACCOUNT_LOCK') return 'Warning';
+    if (log.action === 'DELETE') return 'Flagged';
+    if (log.action === 'PERMISSION_CHANGE') return 'Warning';
+    return 'Success';
+  };
+
+  const formatStatusName = (status: 'Success' | 'Warning' | 'Failed' | 'Flagged') => {
+    switch (status) {
+      case 'Success': return t('statusSuccess') || 'Success';
+      case 'Warning': return t('statusWarning') || 'Warning';
+      case 'Failed': return t('statusFailed') || 'Failed';
+      case 'Flagged': return t('statusFlagged') || 'Flagged';
+    }
+  };
+
+  const getStatusBadgeConfig = (status: 'Success' | 'Warning' | 'Failed' | 'Flagged') => {
+    switch (status) {
+      case 'Success':
+        return {
+          bg: 'bg-emerald-50 dark:bg-emerald-950/40 text-emerald-700 dark:text-emerald-400 border-emerald-200 dark:border-emerald-800/60',
+          dot: 'bg-emerald-500 shadow-[0_0_8px_rgba(16,185,129,0.5)]',
+          icon: CheckCircle2,
+          label: formatStatusName('Success')
+        };
+      case 'Warning':
+        return {
+          bg: 'bg-amber-50 dark:bg-amber-950/40 text-amber-700 dark:text-amber-400 border-amber-200 dark:border-amber-800/60',
+          dot: 'bg-amber-500 shadow-[0_0_8px_rgba(245,158,11,0.5)]',
+          icon: AlertTriangle,
+          label: formatStatusName('Warning')
+        };
+      case 'Failed':
+        return {
+          bg: 'bg-rose-50 dark:bg-rose-950/40 text-rose-700 dark:text-rose-400 border-rose-200 dark:border-rose-800/60',
+          dot: 'bg-rose-500 shadow-[0_0_8px_rgba(244,63,94,0.5)]',
+          icon: XCircle,
+          label: formatStatusName('Failed')
+        };
+      case 'Flagged':
+        return {
+          bg: 'bg-purple-50 dark:bg-purple-950/40 text-purple-700 dark:text-purple-400 border-purple-200 dark:border-purple-800/60',
+          dot: 'bg-purple-500 shadow-[0_0_8px_rgba(168,85,247,0.5)]',
+          icon: ShieldAlert,
+          label: formatStatusName('Flagged')
+        };
+    }
+  };
+
+  const getActionIcon = (action: AuditLog['action']) => {
+    switch (action) {
+      case 'CREATE': return PlusCircle;
+      case 'UPDATE': return Pencil;
+      case 'DELETE': return Trash2;
+      case 'LOGIN': return Key;
+      case 'LOGOUT': return Lock;
+      case 'PERMISSION_CHANGE': return Shield;
+      case 'SECURITY_EVENT': return AlertTriangle;
+      case 'ACCOUNT_LOCK': return Lock;
+      default: return Activity;
+    }
+  };
+
+  const uniqueEntities = useMemo(() => {
+    const set = new Set<string>();
+    auditLogs.forEach(l => {
+      if (l.entity) set.add(l.entity);
+    });
+    return Array.from(set).sort();
+  }, [auditLogs]);
+
+  const auditMetrics = useMemo(() => {
+    const total = auditLogs.length;
+    let success = 0;
+    let warning = 0;
+    let failed = 0;
+    let flagged = 0;
+
+    auditLogs.forEach(l => {
+      const st = getLogStatus(l);
+      if (st === 'Success') success++;
+      else if (st === 'Warning') warning++;
+      else if (st === 'Failed') failed++;
+      else if (st === 'Flagged') flagged++;
+    });
+
+    const successRate = total > 0 ? Math.round((success / total) * 100) : 100;
+    return { total, success, warning, failed, flagged, successRate };
+  }, [auditLogs]);
+
+  const filteredAuditLogs = useMemo(() => {
+    let list = [...auditLogs];
+
+    if (auditSearchTerm.trim()) {
+      const term = auditSearchTerm.toLowerCase();
+      list = list.filter(l => 
+        (l.username || '').toLowerCase().includes(term) ||
+        (l.details || '').toLowerCase().includes(term) ||
+        (l.entity || '').toLowerCase().includes(term) ||
+        (l.affectedNode || '').toLowerCase().includes(term) ||
+        (l.ipAddress || '').toLowerCase().includes(term) ||
+        resolveDeviceMacForLog(l, undefined, currentUser?.id, currentUser?.username).toLowerCase().includes(term) ||
+        (l.device || '').toLowerCase().includes(term) ||
+        (l.action || '').toLowerCase().includes(term) ||
+        (l.id || '').toLowerCase().includes(term)
+      );
+    }
+
+    if (auditStatusFilter !== 'All') {
+      list = list.filter(l => getLogStatus(l) === auditStatusFilter);
+    }
+
+    if (auditActionFilter !== 'All') {
+      list = list.filter(l => l.action === auditActionFilter);
+    }
+
+    if (auditEntityFilter !== 'All') {
+      list = list.filter(l => l.entity === auditEntityFilter);
+    }
+
+    if (auditTimeRange !== 'all') {
+      const now = new Date().getTime();
+      list = list.filter(l => {
+        const time = new Date(l.timestamp).getTime();
+        if (isNaN(time)) return true;
+        const diffHours = (now - time) / (1000 * 60 * 60);
+        if (auditTimeRange === 'today') return diffHours <= 24;
+        if (auditTimeRange === 'week') return diffHours <= 24 * 7;
+        if (auditTimeRange === 'month') return diffHours <= 24 * 30;
+        return true;
+      });
+    }
+
+    list.sort((a, b) => {
+      const tA = new Date(a.timestamp).getTime();
+      const tB = new Date(b.timestamp).getTime();
+      if (!isNaN(tA) && !isNaN(tB)) {
+        return auditSortDirection === 'desc' ? tB - tA : tA - tB;
+      }
+      return auditSortDirection === 'desc' 
+        ? (b.timestamp || '').localeCompare(a.timestamp || '') 
+        : (a.timestamp || '').localeCompare(b.timestamp || '');
+    });
+
+    return list;
+  }, [auditLogs, auditSearchTerm, auditStatusFilter, auditActionFilter, auditEntityFilter, auditTimeRange, auditSortDirection]);
+
+  const totalAuditPages = Math.max(1, Math.ceil(filteredAuditLogs.length / auditPageSize));
+  const paginatedAuditLogs = useMemo(() => {
+    const start = (auditPage - 1) * auditPageSize;
+    return filteredAuditLogs.slice(start, start + auditPageSize);
+  }, [filteredAuditLogs, auditPage, auditPageSize]);
+
+  const handleResetAuditFilters = () => {
+    setAuditSearchTerm('');
+    setAuditStatusFilter('All');
+    setAuditActionFilter('All');
+    setAuditEntityFilter('All');
+    setAuditTimeRange('all');
+    setAuditPage(1);
+  };
+
+  const handleCopyId = (id: string) => {
+    if (navigator?.clipboard?.writeText) {
+      navigator.clipboard.writeText(id);
+    }
+    setCopiedId(id);
+    setTimeout(() => setCopiedId(null), 2000);
+  };
+
+  const handleExportCsv = () => {
+    if (filteredAuditLogs.length === 0) return;
+    const headers = ['Timestamp', 'Actor', 'Action', 'Status', 'Entity', 'Subsystem Node', 'Details', 'IP Address', 'MAC Address', 'Device', 'Audit ID'];
+    const rows = filteredAuditLogs.map(l => [
+      `"${l.timestamp}"`,
+      `"${l.username}"`,
+      `"${l.action}"`,
+      `"${getLogStatus(l)}"`,
+      `"${l.entity || ''}"`,
+      `"${l.affectedNode || ''}"`,
+      `"${(l.details || '').replace(/"/g, '""')}"`,
+      `"${l.ipAddress || ''}"`,
+      `"${resolveDeviceMacForLog(l, undefined, currentUser?.id, currentUser?.username)}"`,
+      `"${l.device || ''}"`,
+      `"${l.id}"`
+    ]);
+    const csvContent = 'data:text/csv;charset=utf-8,\uFEFF' + [headers.join(','), ...rows.map(r => r.join(','))].join('\n');
+    const encodedUri = encodeURI(csvContent);
+    const link = document.createElement('a');
+    link.setAttribute('href', encodedUri);
+    link.setAttribute('download', `system_audit_logs_${new Date().toISOString().slice(0, 10)}.csv`);
+    document.body.appendChild(link);
+    link.click();
+    document.body.removeChild(link);
+  };
 
   const filteredUsers = systemUsers.filter(u => 
     u.fullName.toLowerCase().includes(searchTerm.toLowerCase()) || 
@@ -453,29 +665,41 @@ export const Management = () => {
                            <th className="px-6 py-5 text-[10px] font-black text-gray-400 uppercase tracking-widest text-center">{t('colActionType')}</th>
                            <th className="px-6 py-5 text-[10px] font-black text-gray-400 uppercase tracking-widest">{t('colTargetNode')}</th>
                            <th className="px-6 py-5 text-[10px] font-black text-gray-400 uppercase tracking-widest">{t('colDetails')}</th>
+                           <th className="px-6 py-5 text-[10px] font-black text-gray-400 uppercase tracking-widest text-center">{t('colStatus')}</th>
                         </tr>
                      </thead>
                      <tbody className="divide-y divide-gray-50 dark:divide-slate-800">
-                        {filteredHistory.map(log => (
-                           <tr key={log.id} className="hover:bg-gray-50 dark:hover:bg-slate-700/20 transition-colors cursor-pointer" onClick={() => setViewingLog(log)}>
-                              <td className="px-8 py-4 text-xs font-mono font-bold text-gray-500">{log.timestamp}</td>
-                              <td className="px-6 py-4">
-                                 <div className="flex items-center gap-2">
-                                    <UserIcon size={14} className="text-indigo-400" />
-                                    <span className="text-sm font-bold text-gray-900 dark:text-white">{log.username}</span>
-                                 </div>
-                              </td>
-                              <td className="px-6 py-4 text-center">
-                                 <span className={`px-3 py-1 rounded-full text-[9px] font-black uppercase tracking-widest border ${getActionStyle(log.action)}`}>
-                                    {formatActionName(log.action)}
-                                 </span>
-                              </td>
-                              <td className="px-6 py-4 text-xs font-bold text-gray-600 dark:text-gray-300">{log.affectedNode || t('systemRootNode')}</td>
-                              <td className="px-6 py-4 text-xs font-medium text-gray-500 max-w-xs truncate" title={log.details}>{log.details}</td>
-                           </tr>
-                        ))}
+                        {filteredHistory.map(log => {
+                           const statusConfig = getStatusBadgeConfig(getLogStatus(log));
+                           const StatusIcon = statusConfig.icon;
+                           return (
+                              <tr key={log.id} className="hover:bg-gray-50 dark:hover:bg-slate-700/20 transition-colors cursor-pointer" onClick={() => setViewingLog(log)}>
+                                 <td className="px-8 py-4 text-xs font-mono font-bold text-gray-500">{log.timestamp}</td>
+                                 <td className="px-6 py-4">
+                                    <div className="flex items-center gap-2">
+                                       <UserIcon size={14} className="text-indigo-400" />
+                                       <span className="text-sm font-bold text-gray-900 dark:text-white">{log.username}</span>
+                                    </div>
+                                 </td>
+                                 <td className="px-6 py-4 text-center">
+                                    <span className={`px-3 py-1 rounded-full text-[9px] font-black uppercase tracking-widest border ${getActionStyle(log.action)}`}>
+                                       {formatActionName(log.action)}
+                                    </span>
+                                 </td>
+                                 <td className="px-6 py-4 text-xs font-bold text-gray-600 dark:text-gray-300">{log.affectedNode || t('systemRootNode')}</td>
+                                 <td className="px-6 py-4 text-xs font-medium text-gray-500 max-w-xs truncate" title={log.details}>{log.details}</td>
+                                 <td className="px-6 py-4 text-center">
+                                    <span className={`inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-[10px] font-black tracking-wide border ${statusConfig.bg}`}>
+                                       <span className={`w-1.5 h-1.5 rounded-full ${statusConfig.dot}`}></span>
+                                       <StatusIcon size={11} />
+                                       <span>{statusConfig.label}</span>
+                                    </span>
+                                 </td>
+                              </tr>
+                           );
+                        })}
                         {filteredHistory.length === 0 && (
-                           <tr><td colSpan={5} className="py-20 text-center opacity-40"><History size={48} className="mx-auto mb-4 text-gray-300"/><p className="text-sm font-black uppercase">{t('noLogsFoundMsg')}</p></td></tr>
+                           <tr><td colSpan={6} className="py-20 text-center opacity-40"><History size={48} className="mx-auto mb-4 text-gray-300"/><p className="text-sm font-black uppercase">{t('noLogsFoundMsg')}</p></td></tr>
                         )}
                      </tbody>
                   </table>
@@ -487,71 +711,506 @@ export const Management = () => {
       {/* SECURITY AUDIT TAB */}
       {activeTab === 'audit' && (
          <div className="space-y-8 animate-in slide-in-from-right-4">
-            <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
-               <div className="bg-gradient-to-br from-slate-800 to-black p-8 rounded-[2.5rem] text-white shadow-xl relative overflow-hidden flex flex-col justify-between">
-                  <div className="relative z-10">
-                     <h3 className="text-2xl font-black mb-2">{t('securityConsoleTitle')}</h3>
-                     <p className="text-slate-400 text-xs font-medium mb-6">{t('securityConsoleDesc')}</p>
-                     <div className="flex flex-wrap items-center gap-4">
-                        <div className="px-4 py-2 bg-emerald-500/20 rounded-xl border border-emerald-500/30 text-emerald-400 text-xs font-bold flex items-center gap-2"><Check size={14}/> {t('systemSecureBadge')}</div>
-                        <div className="px-4 py-2 bg-indigo-500/20 rounded-xl border border-indigo-500/30 text-indigo-400 text-xs font-bold flex items-center gap-2"><Activity size={14}/> {t('monitoringActiveBadge')}</div>
+            {/* Top Interactive Metric Summary Cards */}
+            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+               {/* Total Logs */}
+               <div 
+                  onClick={() => { setAuditStatusFilter('All'); setAuditPage(1); }}
+                  className={`p-6 rounded-[2rem] border transition-all cursor-pointer ${auditStatusFilter === 'All' ? 'bg-indigo-600 text-white border-indigo-500 shadow-lg shadow-indigo-500/20' : 'bg-white dark:bg-slate-800 text-gray-900 dark:text-white border-gray-100 dark:border-slate-700 hover:border-indigo-300'}`}
+               >
+                  <div className="flex items-center justify-between mb-3">
+                     <span className={`text-[10px] font-black uppercase tracking-widest ${auditStatusFilter === 'All' ? 'text-indigo-200' : 'text-gray-400'}`}>
+                        {t('auditMetricsTotal')}
+                     </span>
+                     <div className={`p-2.5 rounded-xl ${auditStatusFilter === 'All' ? 'bg-white/10 text-white' : 'bg-indigo-50 dark:bg-indigo-900/30 text-indigo-600 dark:text-indigo-400'}`}>
+                        <Activity size={18} />
                      </div>
                   </div>
-                  <div className={`absolute top-0 ${isRTL ? 'left-0' : 'right-0'} p-8 opacity-10`}><ShieldCheck size={150}/></div>
+                  <div className="text-3xl font-black">{auditMetrics.total}</div>
+                  <p className={`text-xs mt-1 font-medium ${auditStatusFilter === 'All' ? 'text-indigo-100' : 'text-gray-400'}`}>
+                     {t('auditLiveMonitoring')}
+                  </p>
                </div>
-               
-               <div className="lg:col-span-2 bg-white dark:bg-slate-800 p-8 rounded-[2.5rem] border border-gray-100 dark:border-slate-700 shadow-sm flex flex-col">
-                  <div className="flex justify-between items-center mb-6">
-                     <h4 className="text-[10px] font-black uppercase tracking-widest text-gray-400 flex items-center gap-2"><Lock size={14} className="text-rose-500"/> {t('highPriorityEventsHeader')}</h4>
+
+               {/* Success */}
+               <div 
+                  onClick={() => { setAuditStatusFilter(auditStatusFilter === 'Success' ? 'All' : 'Success'); setAuditPage(1); }}
+                  className={`p-6 rounded-[2rem] border transition-all cursor-pointer ${auditStatusFilter === 'Success' ? 'bg-emerald-600 text-white border-emerald-500 shadow-lg shadow-emerald-500/20' : 'bg-white dark:bg-slate-800 text-gray-900 dark:text-white border-gray-100 dark:border-slate-700 hover:border-emerald-300'}`}
+               >
+                  <div className="flex items-center justify-between mb-3">
+                     <span className={`text-[10px] font-black uppercase tracking-widest ${auditStatusFilter === 'Success' ? 'text-emerald-100' : 'text-gray-400'}`}>
+                        {t('auditMetricsSuccess')}
+                     </span>
+                     <div className={`p-2.5 rounded-xl ${auditStatusFilter === 'Success' ? 'bg-white/10 text-white' : 'bg-emerald-50 dark:bg-emerald-900/30 text-emerald-600 dark:text-emerald-400'}`}>
+                        <CheckCircle2 size={18} />
+                     </div>
                   </div>
-                  <div className="flex-1 overflow-auto max-h-[200px] custom-scrollbar space-y-3 pr-2">
-                     {securityLogs.length > 0 ? securityLogs.map(log => (
-                        <div key={log.id} className="flex items-center justify-between p-3 bg-gray-50 dark:bg-slate-900/50 rounded-xl border border-gray-100 dark:border-slate-800 cursor-pointer hover:bg-gray-100 dark:hover:bg-slate-800 transition-colors" onClick={() => setViewingLog(log)}>
-                           <div className="flex items-center gap-3">
-                              <div className={`p-2 rounded-lg shrink-0 ${log.action === 'ACCOUNT_LOCK' ? 'bg-rose-100 text-rose-600' : 'bg-amber-100 text-amber-600'}`}>
-                                 <AlertCircle size={16}/>
+                  <div className="flex items-baseline gap-2">
+                     <span className="text-3xl font-black">{auditMetrics.success}</span>
+                     <span className={`text-xs font-black px-2 py-0.5 rounded-full ${auditStatusFilter === 'Success' ? 'bg-white/20 text-white' : 'bg-emerald-100 dark:bg-emerald-900/50 text-emerald-700 dark:text-emerald-300'}`}>
+                        {auditMetrics.successRate}%
+                     </span>
+                  </div>
+                  <p className={`text-xs mt-1 font-medium ${auditStatusFilter === 'Success' ? 'text-emerald-100' : 'text-gray-400'}`}>
+                     Verified valid operations
+                  </p>
+               </div>
+
+               {/* Warnings */}
+               <div 
+                  onClick={() => { setAuditStatusFilter(auditStatusFilter === 'Warning' ? 'All' : 'Warning'); setAuditPage(1); }}
+                  className={`p-6 rounded-[2rem] border transition-all cursor-pointer ${auditStatusFilter === 'Warning' ? 'bg-amber-600 text-white border-amber-500 shadow-lg shadow-amber-500/20' : 'bg-white dark:bg-slate-800 text-gray-900 dark:text-white border-gray-100 dark:border-slate-700 hover:border-amber-300'}`}
+               >
+                  <div className="flex items-center justify-between mb-3">
+                     <span className={`text-[10px] font-black uppercase tracking-widest ${auditStatusFilter === 'Warning' ? 'text-amber-100' : 'text-gray-400'}`}>
+                        {t('auditMetricsWarnings')}
+                     </span>
+                     <div className={`p-2.5 rounded-xl ${auditStatusFilter === 'Warning' ? 'bg-white/10 text-white' : 'bg-amber-50 dark:bg-amber-900/30 text-amber-600 dark:text-amber-400'}`}>
+                        <AlertTriangle size={18} />
+                     </div>
+                  </div>
+                  <div className="text-3xl font-black">{auditMetrics.warning}</div>
+                  <p className={`text-xs mt-1 font-medium ${auditStatusFilter === 'Warning' ? 'text-amber-100' : 'text-gray-400'}`}>
+                     Locks & privilege changes
+                  </p>
+               </div>
+
+               {/* Flagged / Incidents */}
+               <div 
+                  onClick={() => { setAuditStatusFilter(auditStatusFilter === 'Flagged' ? 'All' : 'Flagged'); setAuditPage(1); }}
+                  className={`p-6 rounded-[2rem] border transition-all cursor-pointer ${auditStatusFilter === 'Flagged' ? 'bg-rose-600 text-white border-rose-500 shadow-lg shadow-rose-500/20' : 'bg-white dark:bg-slate-800 text-gray-900 dark:text-white border-gray-100 dark:border-slate-700 hover:border-rose-300'}`}
+               >
+                  <div className="flex items-center justify-between mb-3">
+                     <span className={`text-[10px] font-black uppercase tracking-widest ${auditStatusFilter === 'Flagged' ? 'text-rose-100' : 'text-gray-400'}`}>
+                        {t('auditMetricsFlagged')}
+                     </span>
+                     <div className={`p-2.5 rounded-xl ${auditStatusFilter === 'Flagged' ? 'bg-white/10 text-white' : 'bg-rose-50 dark:bg-rose-900/30 text-rose-600 dark:text-rose-400'}`}>
+                        <ShieldAlert size={18} />
+                     </div>
+                  </div>
+                  <div className="text-3xl font-black">{auditMetrics.flagged + auditMetrics.failed}</div>
+                  <p className={`text-xs mt-1 font-medium ${auditStatusFilter === 'Flagged' ? 'text-rose-100' : 'text-gray-400'}`}>
+                     High risk & deletes
+                  </p>
+               </div>
+            </div>
+
+            {/* High Priority Critical Strip (if any exist) */}
+            {securityLogs.length > 0 && (
+               <div className="bg-gradient-to-r from-slate-900 via-indigo-950 to-slate-900 text-white p-6 rounded-[2rem] border border-indigo-900/50 shadow-xl">
+                  <div className="flex flex-wrap items-center justify-between gap-4 mb-4">
+                     <div className="flex items-center gap-3">
+                        <div className="p-2 bg-rose-500/20 border border-rose-500/30 rounded-xl text-rose-400">
+                           <AlertCircle size={20} />
+                        </div>
+                        <div>
+                           <h4 className="text-sm font-black tracking-wide flex items-center gap-2">
+                              {t('highPriorityEventsHeader')}
+                              <span className="px-2 py-0.5 rounded-full text-[10px] bg-rose-500 text-white font-black">{securityLogs.length}</span>
+                           </h4>
+                           <p className="text-xs text-slate-400">{t('securityConsoleDesc')}</p>
+                        </div>
+                     </div>
+                     <div className="flex items-center gap-3">
+                        <span className="px-3 py-1.5 rounded-xl bg-emerald-500/20 text-emerald-400 border border-emerald-500/30 text-xs font-bold flex items-center gap-1.5">
+                           <span className="w-2 h-2 rounded-full bg-emerald-400 animate-ping"></span>
+                           {t('monitoringActiveBadge')}
+                        </span>
+                     </div>
+                  </div>
+                  <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-3">
+                     {securityLogs.slice(0, 3).map(log => {
+                        const statusConfig = getStatusBadgeConfig(getLogStatus(log));
+                        const StatusIcon = statusConfig.icon;
+                        return (
+                           <div 
+                              key={log.id} 
+                              onClick={() => setViewingLog(log)}
+                              className="p-3.5 rounded-2xl bg-white/5 hover:bg-white/10 border border-white/10 transition-all cursor-pointer flex items-start gap-3 group"
+                           >
+                              <div className="p-2 rounded-xl bg-slate-800 text-slate-300 group-hover:text-white shrink-0 mt-0.5">
+                                 <StatusIcon size={16} />
                               </div>
-                              <div>
-                                 <p className="text-xs font-bold text-gray-900 dark:text-white">{log.details}</p>
-                                 <p className="text-[9px] font-mono text-gray-400 uppercase">{log.timestamp} • {log.ipAddress}</p>
+                              <div className="min-w-0 flex-1">
+                                 <div className="flex items-center justify-between gap-2 mb-1">
+                                    <span className="text-xs font-bold text-white truncate">@{log.username}</span>
+                                    <span className="text-[10px] font-mono text-slate-400 shrink-0">{log.timestamp}</span>
+                                 </div>
+                                 <p className="text-xs text-slate-300 line-clamp-1">{log.details}</p>
                               </div>
                            </div>
-                        </div>
-                     )) : (
-                        <div className="text-center py-10 text-gray-400 text-xs font-bold italic">{t('noCriticalEventsMsg')}</div>
+                        );
+                     })}
+                  </div>
+               </div>
+            )}
+
+            {/* Main Search & Multi-Filter Control Console */}
+            <div className="bg-white dark:bg-slate-800 p-6 rounded-[2.5rem] border border-gray-100 dark:border-slate-700 shadow-sm space-y-4">
+               <div className="flex flex-col lg:flex-row items-stretch lg:items-center justify-between gap-4">
+                  {/* Search Input */}
+                  <div className="relative flex-1 group">
+                     <Search className={`absolute ${isRTL ? 'right-4' : 'left-4'} top-1/2 -translate-y-1/2 text-gray-400 group-focus-within:text-indigo-500 transition-colors`} size={20} />
+                     <input 
+                        type="text" 
+                        placeholder={t('searchAuditLogsPlaceholder')} 
+                        className={`w-full ${isRTL ? 'pr-12 pl-10' : 'pl-12 pr-10'} py-3.5 rounded-2xl border border-gray-200 dark:border-slate-700 bg-gray-50/50 dark:bg-slate-900/50 text-sm font-bold focus:ring-4 focus:ring-indigo-500/10 focus:border-indigo-500 outline-none transition-all`}
+                        value={auditSearchTerm}
+                        onChange={e => { setAuditSearchTerm(e.target.value); setAuditPage(1); }}
+                     />
+                     {auditSearchTerm && (
+                        <button 
+                           onClick={() => setAuditSearchTerm('')}
+                           className={`absolute ${isRTL ? 'left-3' : 'right-3'} top-1/2 -translate-y-1/2 p-1 text-gray-400 hover:text-gray-600 dark:hover:text-gray-200`}
+                        >
+                           <XCircle size={16} />
+                        </button>
                      )}
+                  </div>
+
+                  {/* Actions Right */}
+                  <div className="flex flex-wrap items-center gap-3">
+                     {/* Export CSV */}
+                     <button
+                        onClick={handleExportCsv}
+                        className="px-5 py-3.5 rounded-2xl bg-gray-100 dark:bg-slate-700 hover:bg-gray-200 dark:hover:bg-slate-600 text-gray-700 dark:text-gray-200 text-xs font-black uppercase tracking-wider flex items-center gap-2 transition-all shadow-sm active:scale-95"
+                        title={t('exportAuditCsvBtn')}
+                     >
+                        <FileDown size={16} className="text-indigo-500" />
+                        <span>{t('exportAuditCsvBtn')}</span>
+                     </button>
+
+                     {/* Reset Filters (conditional) */}
+                     {(auditSearchTerm || auditStatusFilter !== 'All' || auditActionFilter !== 'All' || auditEntityFilter !== 'All' || auditTimeRange !== 'all') && (
+                        <button
+                           onClick={handleResetAuditFilters}
+                           className="px-4 py-3.5 rounded-2xl bg-rose-50 dark:bg-rose-950/40 hover:bg-rose-100 dark:hover:bg-rose-900/50 text-rose-600 dark:text-rose-400 border border-rose-200 dark:border-rose-800 text-xs font-black uppercase tracking-wider flex items-center gap-1.5 transition-all"
+                        >
+                           <RotateCcw size={14} />
+                           <span>{t('clearAuditFilters')}</span>
+                        </button>
+                     )}
+                  </div>
+               </div>
+
+               {/* Filter Dropdown Bar */}
+               <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-3 pt-2 border-t border-gray-100 dark:border-slate-700/60">
+                  {/* Status Filter */}
+                  <div className="space-y-1">
+                     <label className="text-[10px] font-black uppercase tracking-widest text-gray-400 flex items-center gap-1">
+                        <Filter size={10} /> {t('auditStatusFilter')}
+                     </label>
+                     <select 
+                        value={auditStatusFilter} 
+                        onChange={e => { setAuditStatusFilter(e.target.value as any); setAuditPage(1); }}
+                        className="w-full h-11 px-3 rounded-xl border border-gray-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-xs font-bold text-gray-700 dark:text-gray-200 outline-none cursor-pointer focus:border-indigo-500"
+                     >
+                        <option value="All">{t('allStatuses')}</option>
+                        <option value="Success">● {t('statusSuccess')}</option>
+                        <option value="Warning">● {t('statusWarning')}</option>
+                        <option value="Failed">● {t('statusFailed')}</option>
+                        <option value="Flagged">● {t('statusFlagged')}</option>
+                     </select>
+                  </div>
+
+                  {/* Action Category Filter */}
+                  <div className="space-y-1">
+                     <label className="text-[10px] font-black uppercase tracking-widest text-gray-400 flex items-center gap-1">
+                        <Activity size={10} /> {t('auditActionFilter')}
+                     </label>
+                     <select 
+                        value={auditActionFilter} 
+                        onChange={e => { setAuditActionFilter(e.target.value); setAuditPage(1); }}
+                        className="w-full h-11 px-3 rounded-xl border border-gray-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-xs font-bold text-gray-700 dark:text-gray-200 outline-none cursor-pointer focus:border-indigo-500"
+                     >
+                        <option value="All">{t('allActionsFilter')}</option>
+                        <option value="CREATE">{t('createsFilter')} (CREATE)</option>
+                        <option value="UPDATE">{t('updatesFilter')} (UPDATE)</option>
+                        <option value="DELETE">{t('deletesFilter')} (DELETE)</option>
+                        <option value="LOGIN">{t('loginsFilter')} (LOGIN)</option>
+                        <option value="LOGOUT">LOGOUT</option>
+                        <option value="PERMISSION_CHANGE">PERMISSION_CHANGE</option>
+                        <option value="SECURITY_EVENT">SECURITY_EVENT</option>
+                        <option value="ACCOUNT_LOCK">ACCOUNT_LOCK</option>
+                     </select>
+                  </div>
+
+                  {/* Module / Entity Filter */}
+                  <div className="space-y-1">
+                     <label className="text-[10px] font-black uppercase tracking-widest text-gray-400 flex items-center gap-1">
+                        <Building2 size={10} /> {t('auditEntityFilter')}
+                     </label>
+                     <select 
+                        value={auditEntityFilter} 
+                        onChange={e => { setAuditEntityFilter(e.target.value); setAuditPage(1); }}
+                        className="w-full h-11 px-3 rounded-xl border border-gray-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-xs font-bold text-gray-700 dark:text-gray-200 outline-none cursor-pointer focus:border-indigo-500"
+                     >
+                        <option value="All">{t('allModules')}</option>
+                        {uniqueEntities.map(ent => (
+                           <option key={ent} value={ent}>{ent}</option>
+                        ))}
+                     </select>
+                  </div>
+
+                  {/* Time Range Filter */}
+                  <div className="space-y-1">
+                     <label className="text-[10px] font-black uppercase tracking-widest text-gray-400 flex items-center gap-1">
+                        <Calendar size={10} /> Time Horizon
+                     </label>
+                     <select 
+                        value={auditTimeRange} 
+                        onChange={e => { setAuditTimeRange(e.target.value as any); setAuditPage(1); }}
+                        className="w-full h-11 px-3 rounded-xl border border-gray-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-xs font-bold text-gray-700 dark:text-gray-200 outline-none cursor-pointer focus:border-indigo-500"
+                     >
+                        <option value="all">All Time</option>
+                        <option value="today">Today (24h)</option>
+                        <option value="week">Past 7 Days</option>
+                        <option value="month">Past 30 Days</option>
+                     </select>
+                  </div>
+
+                  {/* Sort Direction Toggle */}
+                  <div className="space-y-1">
+                     <label className="text-[10px] font-black uppercase tracking-widest text-gray-400 flex items-center gap-1">
+                        <ArrowUpDown size={10} /> Sorting
+                     </label>
+                     <button
+                        onClick={() => setAuditSortDirection(prev => prev === 'desc' ? 'asc' : 'desc')}
+                        className="w-full h-11 px-3 rounded-xl border border-gray-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-xs font-bold text-gray-700 dark:text-gray-200 flex items-center justify-between hover:bg-gray-50 dark:hover:bg-slate-800 transition-colors"
+                     >
+                        <span>{auditSortDirection === 'desc' ? 'Newest First' : 'Oldest First'}</span>
+                        <ArrowUpDown size={14} className="text-gray-400" />
+                     </button>
                   </div>
                </div>
             </div>
 
+            {/* Searchable Audit Log Table Container */}
             <div className="bg-white dark:bg-slate-800 rounded-[2.5rem] border border-gray-100 dark:border-slate-700 shadow-sm overflow-hidden">
-               <div className="px-8 py-6 border-b dark:border-slate-700 bg-slate-50 dark:bg-slate-900/30">
-                  <h4 className="text-[10px] font-black uppercase tracking-widest text-gray-500">{t('fullAccessLedgerHeader')}</h4>
+               {/* Table Header Summary */}
+               <div className="px-8 py-5 border-b dark:border-slate-700 bg-slate-50/80 dark:bg-slate-900/50 flex flex-wrap items-center justify-between gap-4">
+                  <div className="flex items-center gap-3">
+                     <div className="p-2 bg-indigo-50 dark:bg-indigo-900/30 rounded-xl text-indigo-600 dark:text-indigo-400">
+                        <History size={18} />
+                     </div>
+                     <div>
+                        <h4 className="text-xs font-black uppercase tracking-widest text-gray-800 dark:text-white">
+                           {t('auditLiveMonitoring')}
+                        </h4>
+                        <p className="text-[11px] font-bold text-gray-400">
+                           {t('auditShowingCount', { shown: filteredAuditLogs.length, total: auditLogs.length })}
+                        </p>
+                     </div>
+                  </div>
+
+                  {/* Page Size Selector */}
+                  <div className="flex items-center gap-2">
+                     <span className="text-[10px] font-black uppercase tracking-widest text-gray-400">Rows:</span>
+                     <select
+                        value={auditPageSize}
+                        onChange={e => { setAuditPageSize(Number(e.target.value)); setAuditPage(1); }}
+                        className="h-8 px-2 rounded-lg border border-gray-200 dark:border-slate-700 bg-white dark:bg-slate-800 text-xs font-bold text-gray-700 dark:text-gray-300 outline-none"
+                     >
+                        <option value={10}>10</option>
+                        <option value={15}>15</option>
+                        <option value={25}>25</option>
+                        <option value={50}>50</option>
+                     </select>
+                  </div>
                </div>
+
+               {/* Table Body */}
                <div className="overflow-x-auto">
                   <table className={`w-full ${isRTL ? 'text-right' : 'text-left'}`}>
-                     <thead className="bg-white dark:bg-slate-800 border-b dark:border-slate-700">
+                     <thead className="bg-gray-50/50 dark:bg-slate-900/30 border-b dark:border-slate-700">
                         <tr>
-                           <th className="px-8 py-4 text-[9px] font-black text-gray-400 uppercase tracking-widest">{t('colTime')}</th>
-                           <th className="px-6 py-4 text-[9px] font-black text-gray-400 uppercase tracking-widest">{t('colUserIdentity')}</th>
-                           <th className="px-6 py-4 text-[9px] font-black text-gray-400 uppercase tracking-widest">{t('colEvent')}</th>
-                           <th className={`px-6 py-4 text-[9px] font-black text-gray-400 uppercase tracking-widest ${isRTL ? 'text-left' : 'text-right'}`}>{t('colDeviceFingerprint')}</th>
+                           <th className="px-6 py-4 text-[10px] font-black text-gray-400 uppercase tracking-widest">{t('colTimestamp')}</th>
+                           <th className="px-6 py-4 text-[10px] font-black text-gray-400 uppercase tracking-widest">{t('colActor')}</th>
+                           <th className="px-6 py-4 text-[10px] font-black text-gray-400 uppercase tracking-widest">{t('colActionType')}</th>
+                           <th className="px-6 py-4 text-[10px] font-black text-gray-400 uppercase tracking-widest">{t('colUserAction')}</th>
+                           <th className="px-6 py-4 text-[10px] font-black text-gray-400 uppercase tracking-widest text-center">{t('colStatus')}</th>
+                           <th className="px-6 py-4 text-[10px] font-black text-gray-400 uppercase tracking-widest">{t('colIpDevice')}</th>
+                           <th className="px-6 py-4 text-[10px] font-black text-gray-400 uppercase tracking-widest text-center">Inspect</th>
                         </tr>
                      </thead>
-                     <tbody className="divide-y dark:divide-slate-700">
-                        {auditLogs.slice(0, 50).map(log => (
-                           <tr key={log.id} className="hover:bg-slate-50 dark:hover:bg-slate-700/20 cursor-pointer" onClick={() => setViewingLog(log)}>
-                              <td className="px-8 py-3 text-xs font-mono text-gray-500">{log.timestamp}</td>
-                              <td className="px-6 py-3 text-xs font-bold text-gray-800 dark:text-gray-200">{log.username}</td>
-                              <td className="px-6 py-3">
-                                 <span className={`px-2 py-0.5 rounded text-[9px] font-black uppercase border ${getActionStyle(log.action)}`}>{formatActionName(log.action)}</span>
+                     <tbody className="divide-y divide-gray-50 dark:divide-slate-800">
+                        {paginatedAuditLogs.map(log => {
+                           const status = getLogStatus(log);
+                           const statusConfig = getStatusBadgeConfig(status);
+                           const StatusIcon = statusConfig.icon;
+                           const ActionIcon = getActionIcon(log.action);
+
+                           return (
+                              <tr 
+                                 key={log.id} 
+                                 className="hover:bg-slate-50/80 dark:hover:bg-slate-700/20 transition-colors cursor-pointer group"
+                                 onClick={() => setViewingLog(log)}
+                              >
+                                 {/* Timestamp */}
+                                 <td className="px-6 py-4 whitespace-nowrap">
+                                    <div className="flex items-center gap-2">
+                                       <Clock size={13} className="text-gray-400 group-hover:text-indigo-500 transition-colors" />
+                                       <span className="text-xs font-mono font-bold text-gray-600 dark:text-gray-300">
+                                          {log.timestamp}
+                                       </span>
+                                    </div>
+                                 </td>
+
+                                 {/* Actor */}
+                                 <td className="px-6 py-4 whitespace-nowrap">
+                                    <div className="flex items-center gap-2.5">
+                                       <div className="w-8 h-8 rounded-full bg-gradient-to-br from-indigo-500 to-purple-600 text-white flex items-center justify-center font-black text-xs shadow-sm">
+                                          {(log.username || 'U').slice(0, 2).toUpperCase()}
+                                       </div>
+                                       <div>
+                                          <p className="text-sm font-bold text-gray-900 dark:text-white leading-tight">
+                                             {log.username}
+                                          </p>
+                                          <p className="text-[10px] font-mono text-gray-400">
+                                             {log.userId === 'SYSTEM_GUEST' || log.userId === 'ANONYMOUS' ? 'System Guest' : log.userId.slice(0, 10)}
+                                          </p>
+                                       </div>
+                                    </div>
+                                 </td>
+
+                                 {/* Action Type & Module */}
+                                 <td className="px-6 py-4 whitespace-nowrap">
+                                    <div className="flex flex-col items-start gap-1">
+                                       <span className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[9px] font-black uppercase tracking-wider border ${getActionStyle(log.action)}`}>
+                                          <ActionIcon size={11} />
+                                          {formatActionName(log.action)}
+                                       </span>
+                                       {log.entity && (
+                                          <span className="text-[10px] font-bold text-gray-400 px-1">
+                                             {log.entity}
+                                          </span>
+                                       )}
+                                    </div>
+                                 </td>
+
+                                 {/* User Action Details & Subsystem Node */}
+                                 <td className="px-6 py-4 max-w-md">
+                                    <p className="text-xs font-bold text-gray-800 dark:text-gray-200 line-clamp-2" title={log.details}>
+                                       {log.details}
+                                    </p>
+                                    <div className="flex items-center gap-1.5 mt-1 text-[10px] font-mono text-indigo-600/70 dark:text-indigo-400/70">
+                                       <Terminal size={11} />
+                                       <span>{log.affectedNode || t('systemRootNode')}</span>
+                                    </div>
+                                 </td>
+
+                                 {/* Status Indicator */}
+                                 <td className="px-6 py-4 whitespace-nowrap text-center">
+                                    <span className={`inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-black tracking-wide border shadow-sm ${statusConfig.bg}`}>
+                                       <span className={`w-2 h-2 rounded-full ${statusConfig.dot}`}></span>
+                                       <StatusIcon size={13} />
+                                       <span>{statusConfig.label}</span>
+                                    </span>
+                                 </td>
+
+                                 {/* IP & Device */}
+                                 <td className="px-6 py-4 whitespace-nowrap">
+                                    <div className="space-y-1">
+                                       <div className="text-xs font-mono font-bold text-gray-700 dark:text-gray-200 flex items-center gap-1.5">
+                                          <span className="text-[10px] font-sans font-bold text-gray-400">IP:</span>
+                                          <span>{log.ipAddress || '127.0.0.1'}</span>
+                                       </div>
+                                       <div className="text-[11px] font-mono font-semibold text-indigo-600 dark:text-indigo-400 flex items-center gap-1.5">
+                                          <span className="text-[9px] font-sans font-bold text-gray-400">MAC:</span>
+                                          <span>{resolveDeviceMacForLog(log, undefined, currentUser?.id, currentUser?.username)}</span>
+                                       </div>
+                                       <div className="flex items-center gap-1 text-[10px] text-gray-400">
+                                          {log.device?.toLowerCase().includes('mobile') ? <Smartphone size={11} /> : <Laptop size={11} />}
+                                          <span>{log.device || 'Desktop'}</span>
+                                       </div>
+                                    </div>
+                                 </td>
+
+                                 {/* Inspect */}
+                                 <td className="px-6 py-4 whitespace-nowrap text-center" onClick={e => e.stopPropagation()}>
+                                    <button
+                                       onClick={() => setViewingLog(log)}
+                                       className="p-2 rounded-xl text-gray-400 hover:text-indigo-600 hover:bg-indigo-50 dark:hover:bg-indigo-900/30 transition-all"
+                                       title="Inspect Log"
+                                    >
+                                       <Eye size={16} />
+                                    </button>
+                                 </td>
+                              </tr>
+                           );
+                        })}
+
+                        {paginatedAuditLogs.length === 0 && (
+                           <tr>
+                              <td colSpan={7} className="py-20 text-center">
+                                 <div className="max-w-sm mx-auto space-y-3">
+                                    <div className="p-4 bg-gray-100 dark:bg-slate-700/50 rounded-full w-16 h-16 mx-auto flex items-center justify-center text-gray-400">
+                                       <FileSearch size={28} />
+                                    </div>
+                                    <h5 className="text-sm font-black uppercase text-gray-700 dark:text-gray-200">
+                                       {t('noLogsFoundMsg')}
+                                    </h5>
+                                    <p className="text-xs text-gray-400">
+                                       Try adjusting your search criteria, status filters, or time horizon.
+                                    </p>
+                                    <button
+                                       onClick={handleResetAuditFilters}
+                                       className="px-4 py-2 rounded-xl bg-indigo-50 dark:bg-indigo-900/30 text-indigo-600 dark:text-indigo-400 text-xs font-black uppercase"
+                                    >
+                                       {t('clearAuditFilters')}
+                                    </button>
+                                 </div>
                               </td>
-                              <td className={`px-6 py-3 ${isRTL ? 'text-left' : 'text-right'} text-[10px] font-mono text-gray-400`}>{log.ipAddress} • {log.device}</td>
                            </tr>
-                        ))}
+                        )}
                      </tbody>
                   </table>
                </div>
+
+               {/* Pagination Controls */}
+               {totalAuditPages > 1 && (
+                  <div className="px-8 py-5 border-t dark:border-slate-700 bg-slate-50/50 dark:bg-slate-900/30 flex flex-wrap items-center justify-between gap-4">
+                     <div className="text-xs font-bold text-gray-400">
+                        Page {auditPage} of {totalAuditPages} ({filteredAuditLogs.length} total entries)
+                     </div>
+                     <div className="flex items-center gap-1.5">
+                        <button
+                           disabled={auditPage === 1}
+                           onClick={() => setAuditPage(prev => Math.max(1, prev - 1))}
+                           className="p-2 rounded-xl border border-gray-200 dark:border-slate-700 bg-white dark:bg-slate-800 disabled:opacity-40 disabled:cursor-not-allowed hover:bg-gray-50 dark:hover:bg-slate-700 text-gray-700 dark:text-gray-300 transition-colors"
+                        >
+                           <ChevronLeft size={16} />
+                        </button>
+
+                        {Array.from({ length: Math.min(5, totalAuditPages) }, (_, i) => {
+                           let pageNum = i + 1;
+                           if (totalAuditPages > 5) {
+                              if (auditPage > 3) {
+                                 pageNum = auditPage - 2 + i;
+                                 if (pageNum > totalAuditPages) pageNum = totalAuditPages - (4 - i);
+                              }
+                           }
+                           return (
+                              <button
+                                 key={pageNum}
+                                 onClick={() => setAuditPage(pageNum)}
+                                 className={`w-9 h-9 rounded-xl text-xs font-black transition-all ${auditPage === pageNum ? 'bg-indigo-600 text-white shadow-md shadow-indigo-500/20' : 'bg-white dark:bg-slate-800 border border-gray-200 dark:border-slate-700 text-gray-600 dark:text-gray-300 hover:bg-gray-50 dark:hover:bg-slate-700'}`}
+                              >
+                                 {pageNum}
+                              </button>
+                           );
+                        })}
+
+                        <button
+                           disabled={auditPage === totalAuditPages}
+                           onClick={() => setAuditPage(prev => Math.min(totalAuditPages, prev + 1))}
+                           className="p-2 rounded-xl border border-gray-200 dark:border-slate-700 bg-white dark:bg-slate-800 disabled:opacity-40 disabled:cursor-not-allowed hover:bg-gray-50 dark:hover:bg-slate-700 text-gray-700 dark:text-gray-300 transition-colors"
+                        >
+                           <ChevronRight size={16} />
+                        </button>
+                     </div>
+                  </div>
+               )}
             </div>
          </div>
       )}
@@ -709,21 +1368,32 @@ export const Management = () => {
 
       {/* LOG VIEWING MODAL */}
       <Modal isOpen={!!viewingLog} onClose={() => setViewingLog(null)} title={t('deepAuditLogModalTitle')}>
-         {viewingLog && (
+         {viewingLog && (() => {
+            const status = getLogStatus(viewingLog);
+            const statusConfig = getStatusBadgeConfig(status);
+            const StatusIcon = statusConfig.icon;
+            return (
             <div className="space-y-6 p-2 animate-in fade-in zoom-in-95 duration-300" dir={isRTL ? 'rtl' : 'ltr'}>
-               <div className="flex items-center justify-between border-b dark:border-slate-700 pb-4">
+               <div className="flex flex-wrap items-center justify-between border-b dark:border-slate-700 pb-4 gap-4">
                   <div className="flex items-center gap-3">
-                     <div className={`p-3 rounded-xl ${getActionStyle(viewingLog.action)}`}>
+                     <div className={`p-3.5 rounded-2xl ${getActionStyle(viewingLog.action)}`}>
                         <Activity size={24} />
                      </div>
                      <div>
                         <h3 className="text-lg font-black text-gray-900 dark:text-white tracking-tight">{formatActionName(viewingLog.action)}</h3>
-                        <p className="text-xs font-bold text-gray-500">{viewingLog.timestamp}</p>
+                        <p className="text-xs font-mono font-bold text-gray-500">{viewingLog.timestamp}</p>
                      </div>
                   </div>
-                  <div className={isRTL ? 'text-left' : 'text-right'}>
-                     <p className="text-[10px] font-black text-gray-400 uppercase tracking-widest mb-1">{t('targetEntityLabelText')}</p>
-                     <p className="text-sm font-bold text-gray-900 dark:text-white">{viewingLog.entity}</p>
+                  <div className="flex items-center gap-3">
+                     <span className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-black tracking-wide border shadow-sm ${statusConfig.bg}`}>
+                        <span className={`w-2 h-2 rounded-full ${statusConfig.dot}`}></span>
+                        <StatusIcon size={14} />
+                        <span>{statusConfig.label}</span>
+                     </span>
+                     <div className={isRTL ? 'text-left' : 'text-right'}>
+                        <p className="text-[10px] font-black text-gray-400 uppercase tracking-widest">{t('targetEntityLabelText')}</p>
+                        <p className="text-sm font-bold text-gray-900 dark:text-white">{viewingLog.entity || 'System'}</p>
+                     </div>
                   </div>
                </div>
 
@@ -733,10 +1403,22 @@ export const Management = () => {
                      <p className="text-sm font-bold text-gray-900 dark:text-white">{viewingLog.username}</p>
                      <p className="text-xs text-gray-500 truncate">{viewingLog.userId}</p>
                   </div>
-                  <div className="bg-gray-50 dark:bg-slate-800/50 p-4 rounded-2xl border border-gray-100 dark:border-slate-700 space-y-1">
+                  <div className="bg-gray-50 dark:bg-slate-800/50 p-4 rounded-2xl border border-gray-100 dark:border-slate-700 space-y-1.5">
                      <p className="text-[10px] font-black text-gray-400 uppercase tracking-widest flex items-center gap-1.5"><Monitor size={12} /> {t('deviceNetworkLabelText')}</p>
-                     <p className="text-sm font-bold text-gray-900 dark:text-white">{viewingLog.ipAddress || 'Unknown IP'}</p>
-                     <p className="text-xs text-gray-500 truncate">{viewingLog.device || 'Unknown Device'}</p>
+                     <div className="flex items-center justify-between text-xs">
+                        <span className="text-gray-500 font-semibold">IP Address:</span>
+                        <span className="font-mono font-bold text-gray-900 dark:text-white">{viewingLog.ipAddress || '127.0.0.1'}</span>
+                     </div>
+                     <div className="flex items-center justify-between text-xs">
+                        <span className="text-gray-500 font-semibold">{t('deviceMacLabelText')}:</span>
+                        <span className="font-mono font-bold text-indigo-600 dark:text-indigo-400">
+                           {resolveDeviceMacForLog(viewingLog, undefined, currentUser?.id, currentUser?.username)}
+                        </span>
+                     </div>
+                     <div className="flex items-center justify-between text-xs">
+                        <span className="text-gray-500 font-semibold">Hardware:</span>
+                        <span className="text-gray-600 dark:text-gray-300 truncate max-w-[150px]">{viewingLog.device || 'Unknown Device'}</span>
+                     </div>
                   </div>
                </div>
 
@@ -745,11 +1427,22 @@ export const Management = () => {
                   <p className="text-sm font-medium text-indigo-900 dark:text-indigo-100 leading-relaxed">
                      {viewingLog.details}
                   </p>
-                  <div className="mt-4 pt-4 border-t border-indigo-200 dark:border-indigo-800/50">
+                  <div className="mt-4 pt-4 border-t border-indigo-200 dark:border-indigo-800/50 flex flex-wrap items-center justify-between gap-2">
                      <p className="text-xs font-mono text-indigo-600/70 dark:text-indigo-400/70 truncate flex items-center gap-2">
                         <Terminal size={12} /> {t('systemNodeLabelText', { node: viewingLog.affectedNode || t('systemRootNode') })}
                      </p>
-                     <p className="text-xs font-mono text-indigo-600/50 dark:text-indigo-400/50 truncate mt-1">{t('refIdLabelText', { id: viewingLog.id })}</p>
+                     <div className="flex items-center gap-2">
+                        <span className="text-xs font-mono text-indigo-600/50 dark:text-indigo-400/50 truncate">
+                           {t('refIdLabelText', { id: viewingLog.id })}
+                        </span>
+                        <button
+                           onClick={() => handleCopyId(viewingLog.id)}
+                           className="p-1 rounded hover:bg-indigo-100 dark:hover:bg-indigo-800/40 text-indigo-600 dark:text-indigo-400 transition-colors"
+                           title="Copy Ref ID"
+                        >
+                           {copiedId === viewingLog.id ? <Check size={12} className="text-emerald-500" /> : <CloneIcon size={12} />}
+                        </button>
+                     </div>
                   </div>
                </div>
 
@@ -757,7 +1450,8 @@ export const Management = () => {
                   <Button variant="secondary" onClick={() => setViewingLog(null)} className="rounded-xl px-10 h-12 text-[10px] font-black uppercase text-gray-500">{t('closeInspectionBtnLabel')}</Button>
                </div>
             </div>
-         )}
+            );
+         })()}
       </Modal>
 
       {/* ROLE EDITING MODAL */}

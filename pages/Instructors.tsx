@@ -45,7 +45,7 @@ import { jsPDF } from 'jspdf';
 import autoTable from 'jspdf-autotable';
 
 export const Instructors = () => {
-  const { instructors, addInstructor, updateInstructor, requestDeletion, faculties, t, theme } = useData();
+  const { instructors, addInstructor, updateInstructor, requestDeletion, faculties, logAction, t, theme } = useData();
   const isRTL = theme.language === 'ar';
 
   const [isModalOpen, setIsModalOpen] = useState(false);
@@ -166,8 +166,26 @@ export const Instructors = () => {
 
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
-    if (editingId) updateInstructor({ ...formData, id: editingId } as Instructor);
-    else addInstructor({ ...formData, id: crypto.randomUUID() } as Instructor);
+    if (editingId) {
+      const original = instructors.find(i => i.id === editingId);
+      const photoAdded = !original?.avatarUrl && !!formData.avatarUrl;
+      const photoReplaced = !!original?.avatarUrl && !!formData.avatarUrl && original.avatarUrl !== formData.avatarUrl;
+      const photoRemoved = !!original?.avatarUrl && !formData.avatarUrl;
+      updateInstructor({ ...formData, id: editingId } as Instructor);
+      if (photoAdded) {
+        logAction('UPDATE', 'Instructor Photo', `Uploaded photo for instructor: ${formData.firstName} ${formData.lastName}`, 'Faculty & Staff -> Media Upload');
+      } else if (photoReplaced) {
+        logAction('UPDATE', 'Instructor Photo', `Updated photo for instructor: ${formData.firstName} ${formData.lastName}`, 'Faculty & Staff -> Media Upload');
+      } else if (photoRemoved) {
+        logAction('DELETE', 'Instructor Photo', `Removed photo for instructor: ${formData.firstName} ${formData.lastName}`, 'Faculty & Staff -> Media Removal');
+      }
+    } else {
+      const newInst = { ...formData, id: crypto.randomUUID() } as Instructor;
+      addInstructor(newInst);
+      if (newInst.avatarUrl) {
+        logAction('CREATE', 'Instructor Photo', `Uploaded initial photo for new instructor: ${newInst.firstName} ${newInst.lastName}`, 'Faculty & Staff -> Media Upload');
+      }
+    }
     setIsModalOpen(false);
   };
 

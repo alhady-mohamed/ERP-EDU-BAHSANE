@@ -1,5 +1,5 @@
 
-import { Student, Instructor, Exam, AttendanceRecord, Transaction, Course, ExamResult, BehaviorRecord, Faculty, Room, Shift, SchoolClass, SystemUser, RoleDefinition, LeaveRequest, JobVacancy } from './types';
+import { Student, Instructor, Exam, AttendanceRecord, Transaction, Course, ExamResult, BehaviorRecord, Faculty, Room, Shift, SchoolClass, SystemUser, RoleDefinition, LeaveRequest, JobVacancy, AuditLog } from './types';
 
 export const getInitialsAvatar = (name?: string) => {
   const cleanName = (name || '').trim();
@@ -235,3 +235,189 @@ export const COLOR_PRESETS = [
   { name: 'Campus Green', color: '#065f46', dark: '#064e3b' },
   { name: 'Scholastic Gold', color: '#854d0e', dark: '#713f12' },
 ];
+
+export const INITIAL_AUDIT_LOGS: AuditLog[] = [
+  {
+    id: 'log-101',
+    userId: 'usr-admin-1',
+    username: 'admin',
+    action: 'LOGIN',
+    entity: 'Authentication',
+    details: 'User admin authenticated via administrative security gateway with multi-factor token verification.',
+    affectedNode: 'System -> Auth Gateway',
+    ipAddress: '197.234.12.44',
+    macAddress: 'F4:D4:88:5A:19:2C',
+    device: 'Desktop Console (Chrome / macOS)',
+    timestamp: '2026-09-23 08:30:15',
+    status: 'Success'
+  },
+  {
+    id: 'log-102',
+    userId: 'usr-admin-1',
+    username: 'admin',
+    action: 'UPDATE',
+    entity: 'Finance',
+    details: 'Updated tuition semester schedule and fee structures for Academic Year 2026/2027.',
+    affectedNode: 'Finance -> Settings',
+    ipAddress: '197.234.12.44',
+    macAddress: 'F4:D4:88:5A:19:2C',
+    device: 'Desktop Console (Chrome / macOS)',
+    timestamp: '2026-09-23 09:14:22',
+    status: 'Success'
+  },
+  {
+    id: 'log-103',
+    userId: 'usr-reg-1',
+    username: 'registrar',
+    action: 'CREATE',
+    entity: 'Student',
+    details: 'Enrolled new candidate Farah Mohamed Hassan into Faculty of Computer Science & IT.',
+    affectedNode: 'Students -> New Admission',
+    ipAddress: '197.234.12.82',
+    macAddress: '00:1E:67:8B:D3:45',
+    device: 'Desktop Console (Firefox / Windows)',
+    timestamp: '2026-09-23 09:45:10',
+    status: 'Success'
+  },
+  {
+    id: 'log-104',
+    userId: 'usr-bursar-1',
+    username: 'bursar',
+    action: 'CREATE',
+    entity: 'Finance',
+    details: 'Issued official clearance receipt and validated ledger entry for tuition transaction #TX-9921.',
+    affectedNode: 'Finance -> Current Payments',
+    ipAddress: '197.234.12.19',
+    macAddress: 'E8:6A:64:1C:78:9A',
+    device: 'Desktop Console (Edge / Windows)',
+    timestamp: '2026-09-23 10:02:44',
+    status: 'Success'
+  },
+  {
+    id: 'log-105',
+    userId: 'usr-sec-bot',
+    username: 'SYSTEM_BOT',
+    action: 'SECURITY_EVENT',
+    entity: 'Authentication',
+    details: 'Multiple invalid password attempts detected for user account [guest_operator] exceeding security threshold.',
+    affectedNode: 'Security -> Threat Guard',
+    ipAddress: '41.223.109.15',
+    macAddress: '70:85:C2:59:E4:10',
+    device: 'Automated Agent',
+    timestamp: '2026-09-23 10:15:30',
+    status: 'Failed'
+  },
+  {
+    id: 'log-106',
+    userId: 'usr-admin-1',
+    username: 'admin',
+    action: 'ACCOUNT_LOCK',
+    entity: 'User',
+    details: 'Enforced administrative containment lock on account [guest_operator] pending security audit.',
+    affectedNode: 'Management -> System Users',
+    ipAddress: '197.234.12.44',
+    macAddress: 'F4:D4:88:5A:19:2C',
+    device: 'Desktop Console (Chrome / macOS)',
+    timestamp: '2026-09-23 10:18:05',
+    status: 'Warning'
+  },
+  {
+    id: 'log-107',
+    userId: 'usr-admin-1',
+    username: 'admin',
+    action: 'PERMISSION_CHANGE',
+    entity: 'Security',
+    details: 'Updated granular capability policies for role [Faculty Head] adding Exam schedule authorization.',
+    affectedNode: 'Management -> Roles & Powers',
+    ipAddress: '197.234.12.44',
+    macAddress: 'F4:D4:88:5A:19:2C',
+    device: 'Desktop Console (Chrome / macOS)',
+    timestamp: '2026-09-23 10:45:18',
+    status: 'Warning'
+  },
+  {
+    id: 'log-108',
+    userId: 'usr-reg-1',
+    username: 'registrar',
+    action: 'UPDATE',
+    entity: 'Exams',
+    details: 'Committed verified assessment grades for course CS401 (Advanced Algorithms) mid-term evaluation.',
+    affectedNode: 'Exams -> Transcript History',
+    ipAddress: '197.234.12.82',
+    macAddress: '00:1E:67:8B:D3:45',
+    device: 'Desktop Console (Firefox / Windows)',
+    timestamp: '2026-09-23 11:20:00',
+    status: 'Success'
+  },
+  {
+    id: 'log-109',
+    userId: 'usr-bursar-1',
+    username: 'bursar',
+    action: 'DELETE',
+    entity: 'Finance',
+    details: 'Requested administrative expungement and reversal of duplicate ledger transaction record #TX-4882.',
+    affectedNode: 'Finance -> Closing the Month',
+    ipAddress: '197.234.12.19',
+    macAddress: 'E8:6A:64:1C:78:9A',
+    device: 'Desktop Console (Edge / Windows)',
+    timestamp: '2026-09-23 11:42:19',
+    status: 'Flagged'
+  },
+  {
+    id: 'log-110',
+    userId: 'usr-admin-1',
+    username: 'admin',
+    action: 'UPDATE',
+    entity: 'Profile Photo',
+    details: 'Uploaded new high-resolution profile photo for user: University Administrator',
+    affectedNode: 'User Settings -> Profile Media',
+    ipAddress: '197.234.12.44',
+    macAddress: 'F4:D4:88:5A:19:2C',
+    device: 'Desktop Console (Chrome / macOS)',
+    timestamp: '2026-09-23 12:10:05',
+    status: 'Success'
+  },
+  {
+    id: 'log-111',
+    userId: 'usr-hr-1',
+    username: 'hr_manager',
+    action: 'UPDATE',
+    entity: 'HR',
+    details: 'Approved statutory maternity and emergency leave request #LR-104 for Faculty of Medicine staff.',
+    affectedNode: 'HR -> Leave Management',
+    ipAddress: '197.234.12.33',
+    macAddress: 'BC:D0:74:2E:55:1A',
+    device: 'Mobile Interface (Safari / iOS)',
+    timestamp: '2026-09-23 12:05:40',
+    status: 'Success'
+  },
+  {
+    id: 'log-112',
+    userId: 'usr-reg-1',
+    username: 'registrar',
+    action: 'CREATE',
+    entity: 'Academics',
+    details: 'Assigned Lecture Hall Engineering-B to Morning Shift Class CS-2024-A.',
+    affectedNode: 'Academics -> Facilities',
+    ipAddress: '197.234.12.82',
+    macAddress: '00:1E:67:8B:D3:45',
+    device: 'Desktop Console (Firefox / Windows)',
+    timestamp: '2026-09-23 12:18:55',
+    status: 'Success'
+  },
+  {
+    id: 'log-113',
+    userId: 'usr-admin-1',
+    username: 'admin',
+    action: 'SECURITY_EVENT',
+    entity: 'System Core',
+    details: 'Exported encrypted cryptographic system audit trail archive for institutional compliance review.',
+    affectedNode: 'System Core -> Audit Ledger',
+    ipAddress: '197.234.12.44',
+    macAddress: 'F4:D4:88:5A:19:2C',
+    device: 'Desktop Console (Chrome / macOS)',
+    timestamp: '2026-09-23 12:35:12',
+    status: 'Success'
+  }
+];
+

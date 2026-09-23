@@ -25,7 +25,7 @@ export const HR = () => {
     addLeaveRequest, updateLeaveRequest, deleteLeaveRequest,
     addJobVacancy, updateJobVacancy, deleteJobVacancy,
     addTransaction, faculties, addInstructor, updateInstructor, transactions,
-    theme, t
+    logAction, theme, t
   } = useData();
 
   const isRTL = theme?.language === 'ar';
@@ -321,9 +321,24 @@ export const HR = () => {
   const handleAddStaffSubmit = (e: React.FormEvent) => {
     e.preventDefault();
     if (editingStaffId) {
+      const original = instructors.find(i => i.id === editingStaffId);
+      const photoAdded = !original?.avatarUrl && !!staffFormData.avatarUrl;
+      const photoReplaced = !!original?.avatarUrl && !!staffFormData.avatarUrl && original.avatarUrl !== staffFormData.avatarUrl;
+      const photoRemoved = !!original?.avatarUrl && !staffFormData.avatarUrl;
       updateInstructor({ ...staffFormData, id: editingStaffId } as Instructor);
+      if (photoAdded) {
+        logAction('UPDATE', 'Staff Photo', `Uploaded photo for employee dossier: ${staffFormData.firstName} ${staffFormData.lastName}`, 'HR -> Personnel Media');
+      } else if (photoReplaced) {
+        logAction('UPDATE', 'Staff Photo', `Updated photo for employee dossier: ${staffFormData.firstName} ${staffFormData.lastName}`, 'HR -> Personnel Media');
+      } else if (photoRemoved) {
+        logAction('DELETE', 'Staff Photo', `Removed photo for employee dossier: ${staffFormData.firstName} ${staffFormData.lastName}`, 'HR -> Personnel Media');
+      }
     } else {
-      addInstructor({ ...staffFormData, id: crypto.randomUUID() } as Instructor);
+      const newStaff = { ...staffFormData, id: crypto.randomUUID() } as Instructor;
+      addInstructor(newStaff);
+      if (newStaff.avatarUrl) {
+        logAction('CREATE', 'Staff Photo', `Uploaded initial photo for new employee: ${newStaff.firstName} ${newStaff.lastName}`, 'HR -> Personnel Media');
+      }
     }
     setIsStaffModalOpen(false);
     setEditingStaffId(null);

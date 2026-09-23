@@ -64,8 +64,10 @@ export interface AuditLog {
   details: string;
   affectedNode?: string; // e.g. "Finance -> Ledger"
   ipAddress?: string;
+  macAddress?: string;
   device?: string;
   timestamp: string;
+  status?: 'Success' | 'Failed' | 'Warning' | 'Flagged';
 }
 
 export interface SystemUser {

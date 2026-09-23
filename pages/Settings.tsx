@@ -9,7 +9,7 @@ export const Settings = () => {
     theme, setThemeMode, setPrimaryColor, setSystemLanguage, 
     userProfile, updateUserProfile, hasPower, 
     isLandingPageEnabled, setLandingPageEnabled, 
-    universityInfo, setUniversityInfo, t 
+    universityInfo, setUniversityInfo, logAction, t 
   } = useData();
 
   const isRTL = theme?.language === 'ar';
@@ -83,6 +83,7 @@ export const Settings = () => {
         setFormData(updated);
         // Save immediately to Firestore database and user state
         updateUserProfile(updated);
+        logAction('UPDATE', 'Profile Photo', `Uploaded new profile photo for user: ${formData.name}`, 'User Settings -> Profile Media');
         setIsPhotoSaving(false);
         setPhotoSavedToast(t('photoSavedSuccessMsg'));
         setTimeout(() => setPhotoSavedToast(null), 3500);
@@ -98,6 +99,7 @@ export const Settings = () => {
     const updated = { ...formData, avatarUrl: '' };
     setFormData(updated);
     updateUserProfile(updated);
+    logAction('DELETE', 'Profile Photo', `Removed profile photo for user: ${formData.name}`, 'User Settings -> Profile Media');
     setPhotoSavedToast(t('photoRemovedSuccessMsg'));
     setTimeout(() => setPhotoSavedToast(null), 3500);
   };
@@ -122,9 +124,16 @@ export const Settings = () => {
       const reader = new FileReader();
       reader.onloadend = () => {
         setInstData(prev => ({ ...prev, logoUrl: reader.result as string }));
+        logAction('UPDATE', 'Institution Logo', `Uploaded official university logo for ${instData?.name || 'Institution'}`, 'Settings -> Institutional Identity');
       };
       reader.readAsDataURL(file);
     }
+  };
+
+  const handleRemoveInstLogo = (e: React.MouseEvent) => {
+    e.preventDefault();
+    setInstData(prev => ({ ...prev, logoUrl: '' }));
+    logAction('DELETE', 'Institution Logo', `Removed official university logo for ${instData?.name || 'Institution'}`, 'Settings -> Institutional Identity');
   };
 
   const handleHeaderImageUpload = (e: React.ChangeEvent<HTMLInputElement>) => {
@@ -133,9 +142,16 @@ export const Settings = () => {
       const reader = new FileReader();
       reader.onloadend = () => {
         setInstData(prev => ({ ...prev, headerImageUrl: reader.result as string }));
+        logAction('UPDATE', 'Document Header Banner', 'Uploaded document header banner template', 'Settings -> Document Assets');
       };
       reader.readAsDataURL(file);
     }
+  };
+
+  const handleRemoveHeaderImage = (e: React.MouseEvent) => {
+    e.preventDefault();
+    setInstData(prev => ({ ...prev, headerImageUrl: '' }));
+    logAction('DELETE', 'Document Header Banner', 'Removed document header banner template', 'Settings -> Document Assets');
   };
 
   const handleFooterImageUpload = (e: React.ChangeEvent<HTMLInputElement>) => {
@@ -144,14 +160,22 @@ export const Settings = () => {
       const reader = new FileReader();
       reader.onloadend = () => {
         setInstData(prev => ({ ...prev, footerImageUrl: reader.result as string }));
+        logAction('UPDATE', 'Document Footer Banner', 'Uploaded document footer banner template', 'Settings -> Document Assets');
       };
       reader.readAsDataURL(file);
     }
   };
 
+  const handleRemoveFooterImage = (e: React.MouseEvent) => {
+    e.preventDefault();
+    setInstData(prev => ({ ...prev, footerImageUrl: '' }));
+    logAction('DELETE', 'Document Footer Banner', 'Removed document footer banner template', 'Settings -> Document Assets');
+  };
+
   const handleInstSubmit = (e: React.FormEvent) => {
     e.preventDefault();
     setUniversityInfo(instData);
+    logAction('UPDATE', 'Institution Identity', `Updated institutional records and identity configuration for ${instData?.name || 'Institution'}`, 'Settings -> Institutional Identity');
     setIsInstSaved(true);
     setTimeout(() => setIsInstSaved(false), 2000);
   };
@@ -608,6 +632,15 @@ export const Settings = () => {
             <div>
               <h4 className="text-sm font-black text-gray-900 dark:text-white uppercase tracking-tight">{t('institutionLogoHeader')}</h4>
               <p className="text-[10px] text-gray-500 font-bold mt-1 max-w-sm">{t('institutionLogoDesc')}</p>
+              {instData?.logoUrl && (
+                <button
+                  type="button"
+                  onClick={handleRemoveInstLogo}
+                  className="mt-2 text-rose-500 hover:text-rose-700 text-xs font-bold underline flex items-center gap-1 transition-colors"
+                >
+                  <Trash2 size={12} /> {t('removePhoto')}
+                </button>
+              )}
             </div>
           </div>
 
@@ -635,7 +668,18 @@ export const Settings = () => {
 
             <div className="md:col-span-2 grid grid-cols-1 md:grid-cols-2 gap-6 pt-4 border-t border-gray-100 dark:border-slate-700">
               <div className="space-y-4">
-                <label className="text-[10px] font-black text-gray-400 uppercase tracking-widest px-1">{t('docHeaderImageLabel')}</label>
+                <div className="flex items-center justify-between">
+                  <label className="text-[10px] font-black text-gray-400 uppercase tracking-widest px-1">{t('docHeaderImageLabel')}</label>
+                  {instData?.headerImageUrl && (
+                    <button
+                      type="button"
+                      onClick={handleRemoveHeaderImage}
+                      className="text-rose-500 hover:text-rose-700 text-[10px] font-bold underline flex items-center gap-1 transition-colors"
+                    >
+                      <Trash2 size={11} /> {t('removePhoto')}
+                    </button>
+                  )}
+                </div>
                 <div className="relative group cursor-pointer border-2 border-dashed border-gray-200 dark:border-slate-700 rounded-2xl h-32 flex items-center justify-center overflow-hidden bg-gray-50 dark:bg-slate-900 hover:bg-gray-100 dark:hover:bg-slate-800 transition-colors">
                   {instData?.headerImageUrl ? (
                     <img src={instData.headerImageUrl} alt="Header" className="w-full h-full object-contain p-2" />
@@ -654,7 +698,18 @@ export const Settings = () => {
               </div>
               
               <div className="space-y-4">
-                <label className="text-[10px] font-black text-gray-400 uppercase tracking-widest px-1">{t('docFooterImageLabel')}</label>
+                <div className="flex items-center justify-between">
+                  <label className="text-[10px] font-black text-gray-400 uppercase tracking-widest px-1">{t('docFooterImageLabel')}</label>
+                  {instData?.footerImageUrl && (
+                    <button
+                      type="button"
+                      onClick={handleRemoveFooterImage}
+                      className="text-rose-500 hover:text-rose-700 text-[10px] font-bold underline flex items-center gap-1 transition-colors"
+                    >
+                      <Trash2 size={11} /> {t('removePhoto')}
+                    </button>
+                  )}
+                </div>
                 <div className="relative group cursor-pointer border-2 border-dashed border-gray-200 dark:border-slate-700 rounded-2xl h-32 flex items-center justify-center overflow-hidden bg-gray-50 dark:bg-slate-900 hover:bg-gray-100 dark:hover:bg-slate-800 transition-colors">
                   {instData?.footerImageUrl ? (
                     <img src={instData.footerImageUrl} alt="Footer" className="w-full h-full object-contain p-2" />
