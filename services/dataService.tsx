@@ -985,6 +985,7 @@ const TRANSLATIONS = {
     themeModeLabel: 'Theme Mode',
     dayModeLabel: 'Day Mode',
     midnightModeLabel: 'Midnight',
+    systemModeLabel: 'System Auto',
     accentCalibrationLabel: 'Accent Calibration',
     customColorTooltip: 'Custom Color',
     activeAccentLabel: 'Active Accent:',
@@ -2018,6 +2019,7 @@ const TRANSLATIONS = {
     themeModeLabel: 'Nooca Muuqaalka',
     dayModeLabel: 'Habka Maalinta',
     midnightModeLabel: 'Habka Habeenka',
+    systemModeLabel: 'Nidaamka (Auto)',
     accentCalibrationLabel: 'Midabka Nidaamka',
     customColorTooltip: 'Midab Gaar ah',
     activeAccentLabel: 'Midabka Shaqeynaya:',
@@ -3050,6 +3052,7 @@ const TRANSLATIONS = {
     themeModeLabel: 'نمط العرض',
     dayModeLabel: 'الوضع النهاري',
     midnightModeLabel: 'الوضع الليلي',
+    systemModeLabel: 'تلقائي (حسب النظام)',
     accentCalibrationLabel: 'لون التمييز الأساسي',
     customColorTooltip: 'لون مخصص',
     activeAccentLabel: 'اللون النشط:',
@@ -3848,6 +3851,7 @@ const TRANSLATIONS = {
     themeModeLabel: 'የገጽታ ሁነታ',
     dayModeLabel: 'የቀን ሁነታ',
     midnightModeLabel: 'የሌሊት ሁነታ',
+    systemModeLabel: 'የስርዓት ሁነታ (Auto)',
     accentCalibrationLabel: 'ዋና የቀለም ምርጫ',
     customColorTooltip: 'ብጁ ቀለም',
     activeAccentLabel: 'ንቁ ቀለም:',
@@ -4248,7 +4252,7 @@ export const DataProvider: React.FC<{ children: ReactNode }> = ({ children }) =>
   const { data: jobVacancies, add: addjobVacanciesDb, update: updatejobVacanciesDb, remove: removejobVacanciesDb, setData: setJobVacancies } = useFirestoreSync<any>('jobVacancies', INITIAL_JOB_VACANCIES);
   const { data: deletionRequests, add: adddeletionRequestsDb, update: updatedeletionRequestsDb, remove: removedeletionRequestsDb, setData: setDeletionRequests } = useFirestoreSync<any>('deletionRequests', []);
 
-  const { data: theme, update: setTheme } = useFirestoreSingleton<AppTheme>('settings/theme', { mode: 'light', primaryColor: COLOR_PRESETS[0].color, language: 'en' });
+  const { data: theme, update: setTheme } = useFirestoreSingleton<AppTheme>('settings/theme', { mode: 'system', primaryColor: COLOR_PRESETS[0].color, language: 'en' });
   
   const [currentUser, setCurrentUser] = useState<SystemUser | null>(() => {
     const saved = localStorage.getItem('current_user');
@@ -4268,19 +4272,44 @@ export const DataProvider: React.FC<{ children: ReactNode }> = ({ children }) =>
     return localStorage.getItem('auth_session') === 'true';
   });
   
-  const { data: rawUserProfile, update: setUserProfile } = useFirestoreSingleton<UserProfile>('settings/userProfile', {
-    name: currentUser?.fullName || 'University User',
-    role: currentUser?.role || 'Guest',
-    email: currentUser?.email || '',
-    avatarUrl: (currentUser?.avatarUrl && !currentUser.avatarUrl.includes('picsum.photos')) ? currentUser.avatarUrl : ''
-  });
-
+  // User Profile is strictly scoped to the active session user (currentUser),
+  // NEVER shared globally across different users via Firestore singleton!
   const userProfile = useMemo<UserProfile>(() => {
+    if (!currentUser) {
+      return {
+        name: 'University Administrator',
+        role: 'Administrator',
+        email: 'admin@university.edu.so',
+        avatarUrl: ''
+      };
+    }
     return {
-      ...rawUserProfile,
-      avatarUrl: (rawUserProfile?.avatarUrl && !rawUserProfile.avatarUrl.includes('picsum.photos')) ? rawUserProfile.avatarUrl : ''
+      name: currentUser.fullName || currentUser.username,
+      role: currentUser.role || 'Guest',
+      email: currentUser.email || '',
+      avatarUrl: (currentUser.avatarUrl && !currentUser.avatarUrl.includes('picsum.photos')) ? currentUser.avatarUrl : ''
     };
-  }, [rawUserProfile]);
+  }, [currentUser]);
+
+  // Keep active session user in sync with updates to their personal record in Firestore systemUsers
+  useEffect(() => {
+    if (currentUser?.id && systemUsers.length > 0) {
+      const freshUser = systemUsers.find(u => u.id === currentUser.id);
+      if (freshUser) {
+        if (
+          freshUser.fullName !== currentUser.fullName ||
+          freshUser.email !== currentUser.email ||
+          freshUser.role !== currentUser.role ||
+          freshUser.avatarUrl !== currentUser.avatarUrl ||
+          freshUser.status !== currentUser.status ||
+          freshUser.assignedFacultyId !== currentUser.assignedFacultyId
+        ) {
+          setCurrentUser(freshUser);
+          localStorage.setItem('current_user', JSON.stringify(freshUser));
+        }
+      }
+    }
+  }, [systemUsers, currentUser?.id]);
 
   // Stable Device MAC and Client IP Address
   const deviceMac = useRef<string>(getDeviceMacAddress());
@@ -4326,25 +4355,42 @@ export const DataProvider: React.FC<{ children: ReactNode }> = ({ children }) =>
 
   useEffect(() => {
     const root = window.document.documentElement;
+    const mediaQuery = window.matchMedia('(prefers-color-scheme: dark)');
+    
     const applyTheme = () => {
-      if (theme.mode === 'dark') {
+      const mode = theme.mode || 'system';
+      const isSystemDark = mediaQuery.matches;
+      
+      if (mode === 'dark') {
         root.classList.add('dark');
-      } else if (theme.mode === 'light') {
+      } else if (mode === 'light') {
         root.classList.remove('dark');
       } else {
-        if (window.matchMedia('(prefers-color-scheme: dark)').matches) {
+        // 'system' mode: strictly matches system appearance
+        if (isSystemDark) {
           root.classList.add('dark');
         } else {
           root.classList.remove('dark');
         }
       }
     };
+    
     applyTheme();
     
-    // Add listener for system theme changes
-    const mediaQuery = window.matchMedia('(prefers-color-scheme: dark)');
-    const handleChange = () => { if (theme.mode === 'system') applyTheme(); };
-    mediaQuery.addEventListener('change', handleChange);
+    // Add real-time listener for system theme changes
+    const handleChange = () => { 
+      const mode = theme.mode || 'system';
+      if (mode === 'system') {
+        applyTheme(); 
+      }
+    };
+
+    try {
+      mediaQuery.addEventListener('change', handleChange);
+    } catch {
+      mediaQuery.addListener(handleChange);
+    }
+
     root.style.setProperty('--color-primary', theme.primaryColor);
     
     // Handle RTL for Arabic
@@ -4355,7 +4401,14 @@ export const DataProvider: React.FC<{ children: ReactNode }> = ({ children }) =>
       root.setAttribute('dir', 'ltr');
       root.classList.remove('font-arabic');
     }
-    return () => mediaQuery.removeEventListener('change', handleChange);
+
+    return () => {
+      try {
+        mediaQuery.removeEventListener('change', handleChange);
+      } catch {
+        mediaQuery.removeListener(handleChange);
+      }
+    };
   }, [theme]);
 
   // --- LOGGING MIDDLEWARE FUNCTION ---
@@ -4436,12 +4489,6 @@ export const DataProvider: React.FC<{ children: ReactNode }> = ({ children }) =>
         setCurrentUser(targetUser);
         localStorage.setItem('auth_session', 'true');
         localStorage.setItem('current_user', JSON.stringify(targetUser));
-        setUserProfile({
-          name: targetUser.fullName,
-          role: targetUser.role,
-          email: targetUser.email,
-          avatarUrl: (targetUser.avatarUrl && !targetUser.avatarUrl.includes('picsum.photos')) ? targetUser.avatarUrl : ''
-        });
         
         // Use timeout to ensure logAction sees updated state or pass params directly
         // We will call logAction explicitly here without relying on currentUser state being updated immediately in closure
@@ -4766,7 +4813,12 @@ export const DataProvider: React.FC<{ children: ReactNode }> = ({ children }) =>
   const updateJobVacancy = (jv: JobVacancy) => { updatejobVacanciesDb(jv); logAction('UPDATE', 'JobVacancy', `Updated: ${jv.title}`, 'HR -> Recruitment'); };
   const deleteJobVacancy = (id: string) => { removejobVacanciesDb(id); logAction('DELETE', 'JobVacancy', `Removed vacancy ${id}`, 'HR -> Recruitment'); };
 
-  const setThemeMode = (mode: 'light' | 'dark' | 'system') => setTheme({ mode });
+  const setThemeMode = (mode: 'light' | 'dark' | 'system') => {
+    try {
+      localStorage.setItem('theme_mode', mode);
+    } catch {}
+    setTheme({ mode });
+  };
   const setPrimaryColor = (color: string) => setTheme({ primaryColor: color });
   const setSystemLanguage = (lang: AppTheme['language']) => setTheme({ language: lang });
   const updateUserProfile = (profile: UserProfile) => {
@@ -4774,7 +4826,6 @@ export const DataProvider: React.FC<{ children: ReactNode }> = ({ children }) =>
       ...profile,
       avatarUrl: (profile.avatarUrl && !profile.avatarUrl.includes('picsum.photos')) ? profile.avatarUrl : ''
     };
-    setUserProfile(sanitizedProfile);
     if (currentUser) {
       const updatedUser: SystemUser = {
         ...currentUser,

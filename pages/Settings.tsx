@@ -1,7 +1,7 @@
 import React, { useState, useEffect } from 'react';
 import { useData } from '../services/dataService';
 import { COLOR_PRESETS, getInitialsAvatar } from '../constants';
-import { Moon, Sun, Check, Camera, User, Mail, Briefcase, Save, Lock, Image as ImageIcon, Globe, LifeBuoy, MessageCircle, FileText, HelpCircle, Settings as SettingsIcon, Upload, Trash2, Loader2 } from 'lucide-react';
+import { Moon, Sun, Monitor, Check, Camera, User, Mail, Briefcase, Save, Lock, Image as ImageIcon, Globe, LifeBuoy, MessageCircle, FileText, HelpCircle, Settings as SettingsIcon, Upload, Trash2, Loader2 } from 'lucide-react';
 import { Button } from '../components/ui';
 
 export const Settings = () => {
@@ -420,6 +420,17 @@ export const Settings = () => {
                >
                  <Moon size={32} />
                  <span className="text-[10px] font-black uppercase tracking-widest">{t('midnightModeLabel')}</span>
+               </button>
+               <button
+                 onClick={() => setThemeMode('system')}
+                 className={`flex-1 p-5 rounded-3xl border-2 flex flex-col items-center justify-center gap-3 transition-all ${
+                   theme.mode === 'system' 
+                     ? 'border-indigo-500 bg-indigo-50/50 dark:bg-indigo-900/20 text-indigo-600 dark:text-indigo-400 shadow-lg' 
+                     : 'border-gray-50 dark:border-slate-700 text-gray-400 bg-gray-50/50 dark:bg-slate-900/50'
+                 }`}
+               >
+                 <Monitor size={32} />
+                 <span className="text-[10px] font-black uppercase tracking-widest">{t('systemModeLabel')}</span>
                </button>
              </div>
            </div>

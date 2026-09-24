@@ -138,12 +138,17 @@ const LayoutContent = () => {
      if (isAuthenticated && currentView !== 'settings' && currentView !== 'notifications' && !canAccessPage(currentView)) {
          setCurrentView('dashboard');
      }
-  }, [isAuthenticated, currentView, userProfile.role, canAccessPage]);
+  }, [isAuthenticated, currentView, currentUser?.role, canAccessPage]);
 
   // Unauthenticated Routing Logic
   if (!isAuthenticated) {
     if (showPublicAcademics) {
-      return <PublicAcademics onBack={() => setShowPublicAcademics(false)} />;
+      return (
+        <PublicAcademics 
+          onBack={() => setShowPublicAcademics(false)} 
+          onLogin={() => { setShowPublicAcademics(false); setShowLogin(true); }} 
+        />
+      );
     }
     if (!isLandingPageEnabled || showLogin) {
       return <Login onBack={isLandingPageEnabled ? () => setShowLogin(false) : undefined} />;
@@ -159,7 +164,7 @@ const LayoutContent = () => {
                     <ShieldAlert size={64} />
                 </div>
                 <h3 className="text-2xl font-black text-gray-900 dark:text-white uppercase tracking-tight">{t('accessDenied')}</h3>
-                <p className="text-gray-500 max-w-md italic">Your institutional role <span className="font-black text-indigo-600">[{userProfile.role}]</span> does not have the required security clearing for this system sector.</p>
+                <p className="text-gray-500 max-w-md italic">Your institutional role <span className="font-black text-indigo-600">[{currentUser?.role || userProfile.role}]</span> does not have the required security clearing for this system sector.</p>
                 <Button onClick={() => {
                     setActiveTab('dashboard');
                     startTransition(() => {
