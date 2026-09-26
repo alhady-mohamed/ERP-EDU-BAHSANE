@@ -4,6 +4,9 @@
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <title>EduBahsane School Manager</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;500;600;700;800;900&family=Inter:wght@400;500;600;700;800;900&family=Noto+Sans+Arabic:wght@400;500;600;700;800&display=swap" rel="stylesheet">
     <script>
       (function() {
         try {
@@ -14,6 +17,13 @@
           } else {
             document.documentElement.classList.remove('dark');
           }
+          var lang = localStorage.getItem('app_language') || 'en';
+          if (lang === 'ar') {
+            document.documentElement.setAttribute('dir', 'rtl');
+            document.documentElement.classList.add('font-arabic');
+          }
+          var primary = localStorage.getItem('theme_primary_color') || '#1e40af';
+          document.documentElement.style.setProperty('--color-primary', primary);
         } catch (e) {}
       })();
     </script>
@@ -24,12 +34,24 @@
         theme: {
           extend: {
             colors: {
-              primary: 'var(--color-primary)',
-              'primary-dark': 'var(--color-primary-dark)',
+              primary: {
+                DEFAULT: 'var(--color-primary, #1e40af)',
+                hover: 'var(--color-primary-hover, #1e3a8a)',
+                dark: 'var(--color-primary-hover, #1e3a8a)',
+                light: 'var(--color-primary-50, rgba(30, 64, 175, 0.08))',
+                glow: 'var(--color-primary-glow, rgba(30, 64, 175, 0.35))',
+                50: 'var(--color-primary-50, rgba(30, 64, 175, 0.08))',
+                100: 'var(--color-primary-100, rgba(30, 64, 175, 0.15))',
+                500: 'var(--color-primary, #1e40af)',
+                600: 'var(--color-primary, #1e40af)',
+                700: 'var(--color-primary-hover, #1e3a8a)',
+              },
+              'primary-dark': 'var(--color-primary-dark, #1e3a8a)',
               secondary: '#64748b',
             },
             fontFamily: {
               sans: ['Inter', 'sans-serif'],
+              arabic: ['Cairo', 'Noto Sans Arabic', 'sans-serif'],
             }
           }
         }

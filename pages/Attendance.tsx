@@ -206,7 +206,7 @@ export const Attendance = () => {
     doc.rect(0, 0, 297, 40, 'F');
     doc.setTextColor(255, 255, 255);
     doc.setFontSize(22); doc.setFont("helvetica", "bold");
-    const instName = universityInfo?.name ? universityInfo.name.toUpperCase() : "INSTITUTIONAL";
+    const instName = (universityInfo?.name && universityInfo.name !== 'University Name') ? universityInfo.name.toUpperCase() : "EDUBAHSANE UNIVERSITY";
     doc.text(`${instName} - PRESENCE AUDIT`, 14, 20);
     doc.setFontSize(10); doc.setFont("helvetica", "normal");
     doc.text(`Official Audit Log | Target Date: ${selectedDate} | Count: ${filteredAttendance.length}`, 14, 30);

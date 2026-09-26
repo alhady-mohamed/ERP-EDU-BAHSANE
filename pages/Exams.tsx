@@ -371,7 +371,7 @@ export const Exams = () => {
         startY = 50;
       } catch (e) {
         doc.setFontSize(18);
-        doc.text(universityInfo?.name || 'University Name', 105, 20, { align: 'center' });
+        doc.text(universityInfo?.name && universityInfo.name !== 'University Name' ? universityInfo.name : 'EduBahsane', 105, 20, { align: 'center' });
         doc.setFontSize(10);
         doc.text(universityInfo?.headerText || '', 105, 27, { align: 'center' });
         doc.text(`Contact: ${universityInfo?.email} | ${universityInfo?.phone}`, 105, 33, { align: 'center' });
@@ -379,7 +379,7 @@ export const Exams = () => {
       }
     } else {
       doc.setFontSize(18);
-      doc.text(universityInfo?.name || 'University Name', 105, 20, { align: 'center' });
+      doc.text(universityInfo?.name && universityInfo.name !== 'University Name' ? universityInfo.name : 'EduBahsane', 105, 20, { align: 'center' });
       doc.setFontSize(10);
       doc.text(universityInfo?.headerText || '', 105, 27, { align: 'center' });
       doc.text(`Contact: ${universityInfo?.email} | ${universityInfo?.phone}`, 105, 33, { align: 'center' });

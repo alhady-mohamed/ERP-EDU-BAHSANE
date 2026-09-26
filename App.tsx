@@ -216,12 +216,12 @@ const LayoutContent = () => {
               {universityInfo?.logoUrl ? (
                 <img src={universityInfo.logoUrl} alt="Logo" className="w-full h-full object-cover" />
               ) : (
-                (universityInfo?.name || 'E').charAt(0).toUpperCase()
+                <GraduationCap size={26} className="text-white" />
               )}
             </div>
             <div className={`flex flex-col transition-opacity duration-200 ${isSidebarCollapsed && !isMobileMenuOpen ? 'opacity-0 w-0 hidden' : 'opacity-100'}`}>
-              <span className="text-lg font-black tracking-tighter text-gray-900 dark:text-white leading-none truncate max-w-[150px]" title={universityInfo?.name || 'EduBahsane'}>
-                {universityInfo?.name || 'EduBahsane'}
+              <span className="text-lg font-black tracking-tighter text-gray-900 dark:text-white leading-none truncate max-w-[150px]" title={(universityInfo?.name && universityInfo.name !== 'University Name') ? universityInfo.name : 'EduBahsane'}>
+                {(universityInfo?.name && universityInfo.name !== 'University Name') ? universityInfo.name : 'EduBahsane'}
               </span>
               <span className="text-[10px] font-black uppercase tracking-[0.2em] text-gray-400 mt-1.5 truncate max-w-[150px]" title={universityInfo?.email}>
                 {universityInfo?.email || t('enterprise')}

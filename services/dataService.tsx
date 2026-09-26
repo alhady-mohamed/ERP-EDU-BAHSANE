@@ -4252,7 +4252,9 @@ export const DataProvider: React.FC<{ children: ReactNode }> = ({ children }) =>
   const { data: jobVacancies, add: addjobVacanciesDb, update: updatejobVacanciesDb, remove: removejobVacanciesDb, setData: setJobVacancies } = useFirestoreSync<any>('jobVacancies', INITIAL_JOB_VACANCIES);
   const { data: deletionRequests, add: adddeletionRequestsDb, update: updatedeletionRequestsDb, remove: removedeletionRequestsDb, setData: setDeletionRequests } = useFirestoreSync<any>('deletionRequests', []);
 
-  const { data: theme, update: setTheme } = useFirestoreSingleton<AppTheme>('settings/theme', { mode: 'system', primaryColor: COLOR_PRESETS[0].color, language: 'en' });
+  const initialLanguage = (typeof window !== 'undefined' ? localStorage.getItem('app_language') as AppTheme['language'] : null) || 'en';
+  const initialPrimaryColor = (typeof window !== 'undefined' ? localStorage.getItem('theme_primary_color') : null) || COLOR_PRESETS[0].color;
+  const { data: theme, update: setTheme } = useFirestoreSingleton<AppTheme>('settings/theme', { mode: 'system', primaryColor: initialPrimaryColor, language: initialLanguage });
   
   const [currentUser, setCurrentUser] = useState<SystemUser | null>(() => {
     const saved = localStorage.getItem('current_user');
@@ -4391,7 +4393,35 @@ export const DataProvider: React.FC<{ children: ReactNode }> = ({ children }) =>
       mediaQuery.addListener(handleChange);
     }
 
-    root.style.setProperty('--color-primary', theme.primaryColor);
+    const primary = theme.primaryColor || '#1e40af';
+    try {
+      localStorage.setItem('theme_primary_color', primary);
+    } catch {}
+
+    // Calculate variations for dynamic styling
+    const cleanHex = primary.replace('#', '');
+    let r = 30, g = 64, b = 175;
+    if (cleanHex.length === 6) {
+      r = parseInt(cleanHex.substring(0, 2), 16);
+      g = parseInt(cleanHex.substring(2, 4), 16);
+      b = parseInt(cleanHex.substring(4, 6), 16);
+    } else if (cleanHex.length === 3) {
+      r = parseInt(cleanHex[0] + cleanHex[0], 16);
+      g = parseInt(cleanHex[1] + cleanHex[1], 16);
+      b = parseInt(cleanHex[2] + cleanHex[2], 16);
+    }
+    const darkR = Math.max(0, Math.floor(r * 0.8));
+    const darkG = Math.max(0, Math.floor(g * 0.8));
+    const darkB = Math.max(0, Math.floor(b * 0.8));
+    const darkHex = `#${darkR.toString(16).padStart(2, '0')}${darkG.toString(16).padStart(2, '0')}${darkB.toString(16).padStart(2, '0')}`;
+
+    root.style.setProperty('--color-primary', primary);
+    root.style.setProperty('--color-primary-rgb', `${r}, ${g}, ${b}`);
+    root.style.setProperty('--color-primary-hover', darkHex);
+    root.style.setProperty('--color-primary-dark', darkHex);
+    root.style.setProperty('--color-primary-glow', `rgba(${r}, ${g}, ${b}, 0.35)`);
+    root.style.setProperty('--color-primary-50', `rgba(${r}, ${g}, ${b}, 0.08)`);
+    root.style.setProperty('--color-primary-100', `rgba(${r}, ${g}, ${b}, 0.16)`);
     
     // Handle RTL for Arabic
     if (theme.language === 'ar') {
@@ -4819,8 +4849,18 @@ export const DataProvider: React.FC<{ children: ReactNode }> = ({ children }) =>
     } catch {}
     setTheme({ mode });
   };
-  const setPrimaryColor = (color: string) => setTheme({ primaryColor: color });
-  const setSystemLanguage = (lang: AppTheme['language']) => setTheme({ language: lang });
+  const setPrimaryColor = (color: string) => {
+    try {
+      localStorage.setItem('theme_primary_color', color);
+    } catch {}
+    setTheme({ primaryColor: color });
+  };
+  const setSystemLanguage = (lang: AppTheme['language']) => {
+    try {
+      localStorage.setItem('app_language', lang);
+    } catch {}
+    setTheme({ language: lang });
+  };
   const updateUserProfile = (profile: UserProfile) => {
     const sanitizedProfile = {
       ...profile,

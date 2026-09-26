@@ -1,7 +1,7 @@
 import React, { useState, useEffect } from 'react';
 import { useData } from '../services/dataService';
 import { COLOR_PRESETS, getInitialsAvatar } from '../constants';
-import { Moon, Sun, Monitor, Check, Camera, User, Mail, Briefcase, Save, Lock, Image as ImageIcon, Globe, LifeBuoy, MessageCircle, FileText, HelpCircle, Settings as SettingsIcon, Upload, Trash2, Loader2 } from 'lucide-react';
+import { Moon, Sun, Monitor, Check, Camera, User, Mail, Briefcase, Save, Lock, Image as ImageIcon, Globe, LifeBuoy, MessageCircle, FileText, HelpCircle, Settings as SettingsIcon, Upload, Trash2, Loader2, GraduationCap } from 'lucide-react';
 import { Button } from '../components/ui';
 
 export const Settings = () => {
@@ -123,7 +123,9 @@ export const Settings = () => {
     if (file) {
       const reader = new FileReader();
       reader.onloadend = () => {
-        setInstData(prev => ({ ...prev, logoUrl: reader.result as string }));
+        const updated = { ...instData, logoUrl: reader.result as string };
+        setInstData(updated);
+        setUniversityInfo(updated);
         logAction('UPDATE', 'Institution Logo', `Uploaded official university logo for ${instData?.name || 'Institution'}`, 'Settings -> Institutional Identity');
       };
       reader.readAsDataURL(file);
@@ -132,7 +134,10 @@ export const Settings = () => {
 
   const handleRemoveInstLogo = (e: React.MouseEvent) => {
     e.preventDefault();
-    setInstData(prev => ({ ...prev, logoUrl: '' }));
+    e.stopPropagation();
+    const updated = { ...instData, logoUrl: '' };
+    setInstData(updated);
+    setUniversityInfo(updated);
     logAction('DELETE', 'Institution Logo', `Removed official university logo for ${instData?.name || 'Institution'}`, 'Settings -> Institutional Identity');
   };
 
@@ -141,7 +146,9 @@ export const Settings = () => {
     if (file) {
       const reader = new FileReader();
       reader.onloadend = () => {
-        setInstData(prev => ({ ...prev, headerImageUrl: reader.result as string }));
+        const updated = { ...instData, headerImageUrl: reader.result as string };
+        setInstData(updated);
+        setUniversityInfo(updated);
         logAction('UPDATE', 'Document Header Banner', 'Uploaded document header banner template', 'Settings -> Document Assets');
       };
       reader.readAsDataURL(file);
@@ -150,7 +157,10 @@ export const Settings = () => {
 
   const handleRemoveHeaderImage = (e: React.MouseEvent) => {
     e.preventDefault();
-    setInstData(prev => ({ ...prev, headerImageUrl: '' }));
+    e.stopPropagation();
+    const updated = { ...instData, headerImageUrl: '' };
+    setInstData(updated);
+    setUniversityInfo(updated);
     logAction('DELETE', 'Document Header Banner', 'Removed document header banner template', 'Settings -> Document Assets');
   };
 
@@ -159,7 +169,9 @@ export const Settings = () => {
     if (file) {
       const reader = new FileReader();
       reader.onloadend = () => {
-        setInstData(prev => ({ ...prev, footerImageUrl: reader.result as string }));
+        const updated = { ...instData, footerImageUrl: reader.result as string };
+        setInstData(updated);
+        setUniversityInfo(updated);
         logAction('UPDATE', 'Document Footer Banner', 'Uploaded document footer banner template', 'Settings -> Document Assets');
       };
       reader.readAsDataURL(file);
@@ -168,7 +180,10 @@ export const Settings = () => {
 
   const handleRemoveFooterImage = (e: React.MouseEvent) => {
     e.preventDefault();
-    setInstData(prev => ({ ...prev, footerImageUrl: '' }));
+    e.stopPropagation();
+    const updated = { ...instData, footerImageUrl: '' };
+    setInstData(updated);
+    setUniversityInfo(updated);
     logAction('DELETE', 'Document Footer Banner', 'Removed document footer banner template', 'Settings -> Document Assets');
   };
 
@@ -627,11 +642,13 @@ export const Settings = () => {
         <form onSubmit={handleInstSubmit} className="space-y-8">
           <div className="flex flex-col sm:flex-row items-center gap-8 p-6 bg-slate-50 dark:bg-slate-900/50 rounded-3xl border border-dashed border-slate-200 dark:border-slate-700">
             <div className="relative group cursor-pointer">
-              <div className="w-28 h-28 rounded-3xl overflow-hidden border-4 border-white dark:border-slate-800 shadow-xl bg-gray-100 dark:bg-slate-800 flex items-center justify-center transition-transform group-hover:scale-105 duration-300">
+              <div className="w-28 h-28 rounded-3xl overflow-hidden border-4 border-white dark:border-slate-800 shadow-xl bg-gradient-to-br from-indigo-50 dark:from-slate-800 to-indigo-100 dark:to-slate-700 flex items-center justify-center transition-transform group-hover:scale-105 duration-300">
                 {instData?.logoUrl ? (
-                  <img src={instData.logoUrl} alt="Logo" className="w-full h-full object-contain" />
+                  <img src={instData.logoUrl} alt="Logo" className="w-full h-full object-contain bg-white dark:bg-slate-900" />
                 ) : (
-                  <ImageIcon size={32} className="text-gray-400" />
+                  <div className="w-16 h-16 rounded-2xl bg-indigo-600 flex items-center justify-center text-white shadow-md">
+                    <GraduationCap size={36} className="text-white" />
+                  </div>
                 )}
               </div>
               <label className="absolute inset-0 flex flex-col items-center justify-center bg-black/50 text-white opacity-0 group-hover:opacity-100 transition-opacity rounded-3xl cursor-pointer">
@@ -639,18 +656,36 @@ export const Settings = () => {
                 <span className="text-[9px] font-black uppercase tracking-widest">{t('updateLogoLabel')}</span>
                 <input type="file" accept="image/*" className="hidden" onChange={handleInstImageUpload} />
               </label>
+              {instData?.logoUrl && (
+                <button
+                  type="button"
+                  onClick={handleRemoveInstLogo}
+                  className="absolute -top-1.5 -right-1.5 z-20 p-1.5 bg-rose-600 hover:bg-rose-700 text-white rounded-full shadow-lg transition-transform hover:scale-110 active:scale-95"
+                  title="Tirtir Logada (Remove Logo)"
+                >
+                  <Trash2 size={13} />
+                </button>
+              )}
             </div>
             <div>
               <h4 className="text-sm font-black text-gray-900 dark:text-white uppercase tracking-tight">{t('institutionLogoHeader')}</h4>
               <p className="text-[10px] text-gray-500 font-bold mt-1 max-w-sm">{t('institutionLogoDesc')}</p>
               {instData?.logoUrl && (
-                <button
-                  type="button"
-                  onClick={handleRemoveInstLogo}
-                  className="mt-2 text-rose-500 hover:text-rose-700 text-xs font-bold underline flex items-center gap-1 transition-colors"
-                >
-                  <Trash2 size={12} /> {t('removePhoto')}
-                </button>
+                <div className="flex items-center gap-2 mt-2.5">
+                  <label className="inline-flex items-center gap-1.5 px-3 py-1.5 bg-gray-100 hover:bg-gray-200 dark:bg-slate-700 dark:hover:bg-slate-600 text-gray-700 dark:text-gray-200 rounded-xl text-xs font-bold transition-all cursor-pointer">
+                    <Upload size={13} />
+                    <span>Beddel (Change)</span>
+                    <input type="file" accept="image/*" className="hidden" onChange={handleInstImageUpload} />
+                  </label>
+                  <button
+                    type="button"
+                    onClick={handleRemoveInstLogo}
+                    className="inline-flex items-center gap-1.5 px-3 py-1.5 bg-rose-50 hover:bg-rose-100 text-rose-600 dark:bg-rose-950/40 dark:hover:bg-rose-900/50 dark:text-rose-400 rounded-xl text-xs font-bold transition-all border border-rose-200/60 dark:border-rose-800/40 shadow-xs"
+                  >
+                    <Trash2 size={13} />
+                    <span>Tirtir Logada (Remove)</span>
+                  </button>
+                </div>
               )}
             </div>
           </div>
@@ -685,23 +720,53 @@ export const Settings = () => {
                     <button
                       type="button"
                       onClick={handleRemoveHeaderImage}
-                      className="text-rose-500 hover:text-rose-700 text-[10px] font-bold underline flex items-center gap-1 transition-colors"
+                      className="inline-flex items-center gap-1 px-2.5 py-1 bg-rose-50 hover:bg-rose-100 text-rose-600 dark:bg-rose-950/50 dark:hover:bg-rose-900/60 dark:text-rose-400 rounded-lg text-xs font-bold transition-all border border-rose-200 dark:border-rose-800/50"
                     >
-                      <Trash2 size={11} /> {t('removePhoto')}
+                      <Trash2 size={12} /> <span>Tirtir (Remove)</span>
                     </button>
                   )}
                 </div>
-                <div className="relative group cursor-pointer border-2 border-dashed border-gray-200 dark:border-slate-700 rounded-2xl h-32 flex items-center justify-center overflow-hidden bg-gray-50 dark:bg-slate-900 hover:bg-gray-100 dark:hover:bg-slate-800 transition-colors">
+                <div className="relative group border-2 border-dashed border-gray-200 dark:border-slate-700 rounded-2xl h-36 flex items-center justify-center overflow-hidden bg-gray-50 dark:bg-slate-900 hover:bg-gray-100 dark:hover:bg-slate-800 transition-colors">
                   {instData?.headerImageUrl ? (
-                    <img src={instData.headerImageUrl} alt="Header" className="w-full h-full object-contain p-2" />
+                    <>
+                      <img src={instData.headerImageUrl} alt="Header" className="w-full h-full object-contain p-2" />
+                      <button
+                        type="button"
+                        onClick={handleRemoveHeaderImage}
+                        className="absolute top-2.5 right-2.5 z-20 inline-flex items-center gap-1.5 px-3 py-1.5 bg-rose-600 hover:bg-rose-700 text-white rounded-xl text-xs font-bold shadow-lg transition-transform hover:scale-105 active:scale-95 cursor-pointer"
+                        title="Tirtir Sawirka (Remove)"
+                      >
+                        <Trash2 size={13} />
+                        <span>Tirtir (Remove)</span>
+                      </button>
+                    </>
                   ) : (
-                    <div className="text-center">
-                      <ImageIcon size={24} className="mx-auto text-gray-400 mb-2" />
-                      <span className="text-[10px] font-black uppercase tracking-widest text-gray-500">{t('uploadHeaderPrompt')}</span>
-                    </div>
+                    <>
+                      <div className="text-center">
+                        <ImageIcon size={24} className="mx-auto text-gray-400 mb-2" />
+                        <span className="text-[10px] font-black uppercase tracking-widest text-gray-500">{t('uploadHeaderPrompt')}</span>
+                      </div>
+                      <input type="file" accept="image/*" className="absolute inset-0 opacity-0 cursor-pointer z-10" onChange={handleHeaderImageUpload} />
+                    </>
                   )}
-                  <input type="file" accept="image/*" className="absolute inset-0 opacity-0 cursor-pointer" onChange={handleHeaderImageUpload} />
                 </div>
+                {instData?.headerImageUrl && (
+                  <div className="flex items-center justify-between gap-2 pt-0.5">
+                    <label className="inline-flex items-center gap-1.5 px-3 py-1.5 bg-gray-100 hover:bg-gray-200 dark:bg-slate-700 dark:hover:bg-slate-600 text-gray-700 dark:text-gray-200 rounded-xl text-xs font-bold transition-all cursor-pointer">
+                      <Upload size={13} />
+                      <span>Beddel Sawirka (Change)</span>
+                      <input type="file" accept="image/*" className="hidden" onChange={handleHeaderImageUpload} />
+                    </label>
+                    <button
+                      type="button"
+                      onClick={handleRemoveHeaderImage}
+                      className="inline-flex items-center gap-1.5 px-3 py-1.5 bg-rose-50 hover:bg-rose-100 text-rose-600 dark:bg-rose-950/40 dark:hover:bg-rose-900/50 dark:text-rose-400 rounded-xl text-xs font-bold transition-all border border-rose-200/60 dark:border-rose-800/40"
+                    >
+                      <Trash2 size={13} />
+                      <span>Tirtir Sawirka (Remove)</span>
+                    </button>
+                  </div>
+                )}
                 <div className="space-y-2">
                   <label className="text-[10px] font-black text-gray-400 uppercase tracking-widest px-1">{t('headerTextFallbackLabel')}</label>
                   <input type="text" value={instData?.headerText || ''} onChange={e => setInstData({...instData, headerText: e.target.value})} className="w-full bg-gray-50 dark:bg-slate-900 border-none rounded-xl px-4 py-3 text-sm font-bold text-gray-900 dark:text-white focus:ring-2 focus:ring-indigo-500/20" placeholder={t('headerTextFallbackPlaceholder')} />
@@ -715,23 +780,53 @@ export const Settings = () => {
                     <button
                       type="button"
                       onClick={handleRemoveFooterImage}
-                      className="text-rose-500 hover:text-rose-700 text-[10px] font-bold underline flex items-center gap-1 transition-colors"
+                      className="inline-flex items-center gap-1 px-2.5 py-1 bg-rose-50 hover:bg-rose-100 text-rose-600 dark:bg-rose-950/50 dark:hover:bg-rose-900/60 dark:text-rose-400 rounded-lg text-xs font-bold transition-all border border-rose-200 dark:border-rose-800/50"
                     >
-                      <Trash2 size={11} /> {t('removePhoto')}
+                      <Trash2 size={12} /> <span>Tirtir (Remove)</span>
                     </button>
                   )}
                 </div>
-                <div className="relative group cursor-pointer border-2 border-dashed border-gray-200 dark:border-slate-700 rounded-2xl h-32 flex items-center justify-center overflow-hidden bg-gray-50 dark:bg-slate-900 hover:bg-gray-100 dark:hover:bg-slate-800 transition-colors">
+                <div className="relative group border-2 border-dashed border-gray-200 dark:border-slate-700 rounded-2xl h-36 flex items-center justify-center overflow-hidden bg-gray-50 dark:bg-slate-900 hover:bg-gray-100 dark:hover:bg-slate-800 transition-colors">
                   {instData?.footerImageUrl ? (
-                    <img src={instData.footerImageUrl} alt="Footer" className="w-full h-full object-contain p-2" />
+                    <>
+                      <img src={instData.footerImageUrl} alt="Footer" className="w-full h-full object-contain p-2" />
+                      <button
+                        type="button"
+                        onClick={handleRemoveFooterImage}
+                        className="absolute top-2.5 right-2.5 z-20 inline-flex items-center gap-1.5 px-3 py-1.5 bg-rose-600 hover:bg-rose-700 text-white rounded-xl text-xs font-bold shadow-lg transition-transform hover:scale-105 active:scale-95 cursor-pointer"
+                        title="Tirtir Sawirka (Remove)"
+                      >
+                        <Trash2 size={13} />
+                        <span>Tirtir (Remove)</span>
+                      </button>
+                    </>
                   ) : (
-                    <div className="text-center">
-                      <ImageIcon size={24} className="mx-auto text-gray-400 mb-2" />
-                      <span className="text-[10px] font-black uppercase tracking-widest text-gray-500">{t('uploadFooterPrompt')}</span>
-                    </div>
+                    <>
+                      <div className="text-center">
+                        <ImageIcon size={24} className="mx-auto text-gray-400 mb-2" />
+                        <span className="text-[10px] font-black uppercase tracking-widest text-gray-500">{t('uploadFooterPrompt')}</span>
+                      </div>
+                      <input type="file" accept="image/*" className="absolute inset-0 opacity-0 cursor-pointer z-10" onChange={handleFooterImageUpload} />
+                    </>
                   )}
-                  <input type="file" accept="image/*" className="absolute inset-0 opacity-0 cursor-pointer" onChange={handleFooterImageUpload} />
                 </div>
+                {instData?.footerImageUrl && (
+                  <div className="flex items-center justify-between gap-2 pt-0.5">
+                    <label className="inline-flex items-center gap-1.5 px-3 py-1.5 bg-gray-100 hover:bg-gray-200 dark:bg-slate-700 dark:hover:bg-slate-600 text-gray-700 dark:text-gray-200 rounded-xl text-xs font-bold transition-all cursor-pointer">
+                      <Upload size={13} />
+                      <span>Beddel Sawirka (Change)</span>
+                      <input type="file" accept="image/*" className="hidden" onChange={handleFooterImageUpload} />
+                    </label>
+                    <button
+                      type="button"
+                      onClick={handleRemoveFooterImage}
+                      className="inline-flex items-center gap-1.5 px-3 py-1.5 bg-rose-50 hover:bg-rose-100 text-rose-600 dark:bg-rose-950/40 dark:hover:bg-rose-900/50 dark:text-rose-400 rounded-xl text-xs font-bold transition-all border border-rose-200/60 dark:border-rose-800/40"
+                    >
+                      <Trash2 size={13} />
+                      <span>Tirtir Sawirka (Remove)</span>
+                    </button>
+                  </div>
+                )}
                 <div className="space-y-2">
                   <label className="text-[10px] font-black text-gray-400 uppercase tracking-widest px-1">{t('footerTextFallbackLabel')}</label>
                   <input type="text" value={instData?.footerText || ''} onChange={e => setInstData({...instData, footerText: e.target.value})} className="w-full bg-gray-50 dark:bg-slate-900 border-none rounded-xl px-4 py-3 text-sm font-bold text-gray-900 dark:text-white focus:ring-2 focus:ring-indigo-500/20" placeholder={t('footerTextFallbackPlaceholder')} />
