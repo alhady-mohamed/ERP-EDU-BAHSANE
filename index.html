@@ -24,6 +24,22 @@
           }
           var primary = localStorage.getItem('theme_primary_color') || '#1e40af';
           document.documentElement.style.setProperty('--color-primary', primary);
+          var cleanHex = primary.replace('#', '');
+          var r = 30, g = 64, b = 175;
+          if (cleanHex.length === 6) {
+            r = parseInt(cleanHex.substring(0, 2), 16);
+            g = parseInt(cleanHex.substring(2, 4), 16);
+            b = parseInt(cleanHex.substring(4, 6), 16);
+          }
+          var darkHex = '#' + Math.max(0, Math.floor(r * 0.8)).toString(16).padStart(2, '0') +
+                              Math.max(0, Math.floor(g * 0.8)).toString(16).padStart(2, '0') +
+                              Math.max(0, Math.floor(b * 0.8)).toString(16).padStart(2, '0');
+          document.documentElement.style.setProperty('--color-primary-rgb', r + ', ' + g + ', ' + b);
+          document.documentElement.style.setProperty('--color-primary-hover', darkHex);
+          document.documentElement.style.setProperty('--color-primary-dark', darkHex);
+          document.documentElement.style.setProperty('--color-primary-glow', 'rgba(' + r + ', ' + g + ', ' + b + ', 0.35)');
+          document.documentElement.style.setProperty('--color-primary-50', 'rgba(' + r + ', ' + g + ', ' + b + ', 0.08)');
+          document.documentElement.style.setProperty('--color-primary-100', 'rgba(' + r + ', ' + g + ', ' + b + ', 0.16)');
         } catch (e) {}
       })();
     </script>

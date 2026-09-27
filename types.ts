@@ -80,6 +80,11 @@ export interface SystemUser {
   status: 'Active' | 'Locked' | 'Disabled';
   avatarUrl?: string;
   assignedFacultyId?: string;
+  preferences?: {
+    mode?: 'light' | 'dark' | 'system';
+    primaryColor?: string;
+    language?: 'en' | 'so' | 'ar' | 'am';
+  };
 }
 
 export interface UserProfile {

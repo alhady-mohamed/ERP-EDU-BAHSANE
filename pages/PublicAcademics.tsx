@@ -231,12 +231,13 @@ export const PublicAcademics: React.FC<PublicAcademicsProps> = ({ onBack, onLogi
                         {/* Quick Action: Student ID Search */}
                         <div className="p-3 bg-slate-50 dark:bg-slate-800/60 rounded-xl border border-slate-200/60 dark:border-slate-700/60 flex items-center justify-between">
                             <div className="flex items-center gap-2.5 text-xs text-slate-600 dark:text-slate-300 font-medium">
-                                <GraduationCap size={16} className="text-indigo-600 dark:text-indigo-400" />
+                                <GraduationCap size={16} style={{ color: theme.primaryColor }} />
                                 <span>{pt.nav.studentRegistry}</span>
                             </div>
                             <button 
                                 onClick={() => { setIsMobileMenuOpen(false); setIsLookupModalOpen(true); }}
-                                className="px-3 py-1.5 bg-indigo-600 hover:bg-indigo-700 text-white rounded-lg text-xs font-semibold flex items-center gap-1 shadow-xs"
+                                className="px-3 py-1.5 text-white rounded-lg text-xs font-semibold flex items-center gap-1 shadow-xs cursor-pointer hover:opacity-95"
+                                style={{ backgroundColor: theme.primaryColor }}
                             >
                                 <Search size={12} />
                                 <span>{pt.nav.lookup}</span>
@@ -246,7 +247,7 @@ export const PublicAcademics: React.FC<PublicAcademicsProps> = ({ onBack, onLogi
                         {/* Mobile Language Picker */}
                         <div className="p-3 bg-slate-50 dark:bg-slate-800/60 rounded-xl border border-slate-200/60 dark:border-slate-700/60 space-y-2">
                             <div className="flex items-center gap-2 text-xs font-bold text-slate-500 dark:text-slate-400 uppercase tracking-wider">
-                                <Globe size={14} className="text-indigo-600 dark:text-indigo-400" />
+                                <Globe size={14} style={{ color: theme.primaryColor }} />
                                 <span>{pt.nav.language}</span>
                             </div>
                             <MobileLanguagePicker />
@@ -263,9 +264,10 @@ export const PublicAcademics: React.FC<PublicAcademicsProps> = ({ onBack, onLogi
                             </button>
                             <button 
                                 onClick={() => { setIsMobileMenuOpen(false); window.scrollTo({ top: 0, behavior: 'smooth' }); }} 
-                                className="flex items-center gap-3 py-2.5 px-3 rounded-xl bg-indigo-50 dark:bg-indigo-950/40 text-indigo-700 dark:text-indigo-300 font-semibold text-start w-full"
+                                className="flex items-center gap-3 py-2.5 px-3 rounded-xl font-semibold text-start w-full"
+                                style={{ backgroundColor: `${theme.primaryColor}18`, color: theme.primaryColor }}
                             >
-                                <BookOpen size={16} className="text-indigo-600 dark:text-indigo-400" />
+                                <BookOpen size={16} style={{ color: theme.primaryColor }} />
                                 <span>{pt.nav.academicCatalog}</span>
                             </button>
                             <button 
@@ -304,21 +306,24 @@ export const PublicAcademics: React.FC<PublicAcademicsProps> = ({ onBack, onLogi
                             <div className="flex items-center gap-1 bg-slate-100 dark:bg-slate-800 p-1 rounded-lg">
                                 <button 
                                     onClick={() => setThemeMode('light')} 
-                                    className={`p-1.5 rounded-md text-xs transition-colors ${theme.mode === 'light' ? 'bg-white text-indigo-600 shadow-xs' : 'text-slate-400'}`}
+                                    className={`p-1.5 rounded-md text-xs transition-colors ${theme.mode === 'light' ? 'bg-white shadow-xs font-bold' : 'text-slate-400'}`}
+                                    style={theme.mode === 'light' ? { color: theme.primaryColor } : {}}
                                     title="Light Mode"
                                 >
                                     <Sun size={13} />
                                 </button>
                                 <button 
                                     onClick={() => setThemeMode('dark')} 
-                                    className={`p-1.5 rounded-md text-xs transition-colors ${theme.mode === 'dark' ? 'bg-slate-700 text-indigo-400 shadow-xs' : 'text-slate-400'}`}
+                                    className={`p-1.5 rounded-md text-xs transition-colors ${theme.mode === 'dark' ? 'bg-slate-700 shadow-xs font-bold' : 'text-slate-400'}`}
+                                    style={theme.mode === 'dark' ? { color: theme.primaryColor } : {}}
                                     title="Dark Mode"
                                 >
                                     <Moon size={13} />
                                 </button>
                                 <button 
                                     onClick={() => setThemeMode('system')} 
-                                    className={`p-1.5 rounded-md text-xs transition-colors ${theme.mode === 'system' ? 'bg-white dark:bg-slate-700 text-indigo-600' : 'text-slate-400'}`}
+                                    className={`p-1.5 rounded-md text-xs transition-colors ${theme.mode === 'system' ? 'bg-white dark:bg-slate-700 shadow-xs font-bold' : 'text-slate-400'}`}
+                                    style={theme.mode === 'system' ? { color: theme.primaryColor } : {}}
                                     title="System Mode"
                                 >
                                     <Monitor size={13} />
@@ -445,7 +450,7 @@ export const PublicAcademics: React.FC<PublicAcademicsProps> = ({ onBack, onLogi
                         <div className="p-3">
                             <span className="text-[10px] font-bold uppercase tracking-wider text-slate-400">{pt.publicAcademics.totalFaculties}</span>
                             <p className="text-2xl font-black text-slate-900 dark:text-white font-mono mt-0.5">{faculties.length}</p>
-                            <span className="text-[11px] text-indigo-600 dark:text-indigo-400 font-medium">{pt.publicAcademics.autonomousBoards}</span>
+                            <span className="text-[11px] font-medium" style={{ color: theme.primaryColor }}>{pt.publicAcademics.autonomousBoards}</span>
                         </div>
                         <div className="p-3">
                             <span className="text-[10px] font-bold uppercase tracking-wider text-slate-400">{pt.publicAcademics.degreeProgramsCount}</span>
@@ -470,7 +475,7 @@ export const PublicAcademics: React.FC<PublicAcademicsProps> = ({ onBack, onLogi
             <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-16">
                 {filteredFaculties.length === 0 ? (
                     <div className="p-12 text-center bg-white dark:bg-slate-900 rounded-3xl border border-dashed border-slate-300 dark:border-slate-800 max-w-xl mx-auto">
-                        <div className="w-14 h-14 bg-indigo-50 dark:bg-indigo-950/50 rounded-2xl flex items-center justify-center text-indigo-600 dark:text-indigo-400 mx-auto mb-4">
+                        <div className="w-14 h-14 rounded-2xl flex items-center justify-center mx-auto mb-4 border" style={{ backgroundColor: `${theme.primaryColor}14`, color: theme.primaryColor, borderColor: `${theme.primaryColor}30` }}>
                             <HelpCircle size={26} />
                         </div>
                         <h3 className="text-lg font-bold text-slate-900 dark:text-white mb-2">{pt.publicAcademics.noMatchTitle}</h3>
@@ -479,7 +484,8 @@ export const PublicAcademics: React.FC<PublicAcademicsProps> = ({ onBack, onLogi
                         </p>
                         <button 
                             onClick={() => { setSearchQuery(''); setSelectedFacultyId('all'); }}
-                            className="px-5 py-2.5 rounded-xl bg-indigo-600 text-white font-bold text-xs hover:bg-indigo-700 transition-colors"
+                            className="px-5 py-2.5 rounded-xl text-white font-bold text-xs transition-colors cursor-pointer hover:opacity-95"
+                            style={{ backgroundColor: theme.primaryColor }}
                         >
                             {pt.publicAcademics.viewAllPrograms}
                         </button>
@@ -494,12 +500,12 @@ export const PublicAcademics: React.FC<PublicAcademicsProps> = ({ onBack, onLogi
                                     {/* Faculty Division Card Banner */}
                                     <div className="p-6 sm:p-8 rounded-3xl bg-white dark:bg-slate-900 border border-slate-200/80 dark:border-slate-800 shadow-xs mb-8 flex flex-col md:flex-row items-start md:items-center justify-between gap-6 text-start">
                                         <div className="flex items-center gap-4">
-                                            <div className="w-16 h-16 rounded-2xl bg-indigo-50 dark:bg-indigo-950/60 border border-indigo-100 dark:border-indigo-900/40 flex items-center justify-center text-indigo-600 dark:text-indigo-400 shrink-0">
+                                            <div className="w-16 h-16 rounded-2xl border flex items-center justify-center shrink-0" style={{ backgroundColor: `${theme.primaryColor}14`, color: theme.primaryColor, borderColor: `${theme.primaryColor}30` }}>
                                                 <Building2 size={30} />
                                             </div>
                                             <div>
                                                 <div className="flex items-center gap-2 mb-1">
-                                                    <span className="px-2.5 py-0.5 rounded-md bg-indigo-100 dark:bg-indigo-950/70 text-indigo-700 dark:text-indigo-300 text-[10px] font-mono font-bold tracking-wider uppercase">
+                                                    <span className="px-2.5 py-0.5 rounded-md text-[10px] font-mono font-bold tracking-wider uppercase border" style={{ backgroundColor: `${theme.primaryColor}14`, color: theme.primaryColor, borderColor: `${theme.primaryColor}30` }}>
                                                         {fac.code}
                                                     </span>
                                                     <span className="text-xs font-semibold text-emerald-600 dark:text-emerald-400 flex items-center gap-1">
@@ -520,7 +526,7 @@ export const PublicAcademics: React.FC<PublicAcademicsProps> = ({ onBack, onLogi
                                         <div className="flex items-center gap-3 self-stretch md:self-auto justify-between md:justify-end border-t md:border-t-0 border-slate-100 dark:border-slate-800 pt-4 md:pt-0">
                                             <div className="text-end">
                                                 <p className="text-xs font-bold text-slate-400 uppercase tracking-wider">{pt.publicAcademics.offeredPrograms}</p>
-                                                <p className="text-xl font-black text-indigo-600 dark:text-indigo-400 font-mono">
+                                                <p className="text-xl font-black font-mono" style={{ color: theme.primaryColor }}>
                                                     {fac.programs.length} {pt.publicAcademics.degreesBadge}
                                                 </p>
                                             </div>
@@ -535,11 +541,11 @@ export const PublicAcademics: React.FC<PublicAcademicsProps> = ({ onBack, onLogi
                                             return (
                                                 <div 
                                                     key={idx} 
-                                                    className="bg-white dark:bg-slate-900 p-6 rounded-3xl border border-slate-200/90 dark:border-slate-800 shadow-xs hover:shadow-xl hover:border-indigo-300 dark:hover:border-indigo-600 transition-all flex flex-col justify-between group text-start"
+                                                    className="bg-white dark:bg-slate-900 p-6 rounded-3xl border border-slate-200/90 dark:border-slate-800 shadow-xs hover:shadow-xl transition-all flex flex-col justify-between group text-start hover:border-primary"
                                                 >
                                                     <div>
                                                         <div className="flex justify-between items-start mb-4">
-                                                            <div className="w-10 h-10 rounded-xl bg-indigo-50 dark:bg-indigo-950/40 text-indigo-600 dark:text-indigo-400 flex items-center justify-center font-bold">
+                                                            <div className="w-10 h-10 rounded-xl flex items-center justify-center font-bold" style={{ backgroundColor: `${theme.primaryColor}14`, color: theme.primaryColor }}>
                                                                 <Layers size={18} />
                                                             </div>
                                                             <span className="px-3 py-1 bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300 rounded-full text-[10px] font-bold uppercase tracking-wider border border-slate-200/60 dark:border-slate-700/60">
@@ -547,7 +553,7 @@ export const PublicAcademics: React.FC<PublicAcademicsProps> = ({ onBack, onLogi
                                                             </span>
                                                         </div>
 
-                                                        <h3 className="text-lg font-black text-slate-900 dark:text-white mb-2 group-hover:text-indigo-600 dark:group-hover:text-indigo-400 transition-colors leading-snug">
+                                                        <h3 className="text-lg font-black text-slate-900 dark:text-white mb-2 transition-colors leading-snug group-hover:text-primary">
                                                             {prog.name}
                                                         </h3>
 
@@ -581,7 +587,8 @@ export const PublicAcademics: React.FC<PublicAcademicsProps> = ({ onBack, onLogi
                                                     <div className="pt-4 border-t border-slate-100 dark:border-slate-800/80 flex items-center justify-between">
                                                         <button 
                                                             onClick={() => setSelectedProgram({ ...prog, facultyName: fac.name, facultyCode: fac.code, dean: fac.dean })}
-                                                            className="text-xs font-bold text-indigo-600 dark:text-indigo-400 hover:text-indigo-700 flex items-center gap-1 group-hover:translate-x-0.5 rtl:group-hover:-translate-x-0.5 transition-transform"
+                                                            className="text-xs font-bold flex items-center gap-1 group-hover:translate-x-0.5 rtl:group-hover:-translate-x-0.5 transition-transform cursor-pointer"
+                                                            style={{ color: theme.primaryColor }}
                                                         >
                                                             <span>{pt.publicAcademics.curriculumMatrix}</span>
                                                             <ArrowRight size={13} className={isRTL ? 'rotate-180' : ''} />
@@ -590,7 +597,7 @@ export const PublicAcademics: React.FC<PublicAcademicsProps> = ({ onBack, onLogi
                                                         {onLogin && (
                                                             <button 
                                                                 onClick={onLogin}
-                                                                className="px-3 py-1.5 rounded-lg bg-slate-100 hover:bg-indigo-50 dark:bg-slate-800 dark:hover:bg-indigo-950/40 text-slate-700 dark:text-slate-300 hover:text-indigo-600 dark:hover:text-indigo-400 font-semibold text-[11px] transition-colors"
+                                                                className="px-3 py-1.5 rounded-lg bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300 font-semibold text-[11px] transition-colors hover:text-primary cursor-pointer"
                                                             >
                                                                 {pt.publicAcademics.portalApply}
                                                             </button>
@@ -626,7 +633,7 @@ export const PublicAcademics: React.FC<PublicAcademicsProps> = ({ onBack, onLogi
                         </button>
 
                         <div className="flex items-center gap-2 mb-3">
-                            <span className="px-2.5 py-0.5 rounded-md bg-indigo-100 dark:bg-indigo-950 text-indigo-700 dark:text-indigo-300 font-mono font-bold text-xs uppercase">
+                            <span className="px-2.5 py-0.5 rounded-md font-mono font-bold text-xs uppercase" style={{ backgroundColor: `${theme.primaryColor}18`, color: theme.primaryColor }}>
                                 {selectedProgram.facultyCode}
                             </span>
                             <span className="text-xs text-slate-500">{selectedProgram.facultyName}</span>
@@ -664,14 +671,15 @@ export const PublicAcademics: React.FC<PublicAcademicsProps> = ({ onBack, onLogi
                         <div className="pt-4 border-t border-slate-100 dark:border-slate-800 flex items-center justify-between">
                             <button 
                                 onClick={() => setSelectedProgram(null)}
-                                className="px-4 py-2 rounded-xl text-slate-500 hover:text-slate-700 dark:hover:text-white text-xs font-bold"
+                                className="px-4 py-2 rounded-xl text-slate-500 hover:text-slate-700 dark:hover:text-white text-xs font-bold cursor-pointer"
                             >
                                 {pt.publicAcademics.closeWindow}
                             </button>
                             {onLogin && (
                                 <button 
                                     onClick={() => { setSelectedProgram(null); onLogin(); }}
-                                    className="px-5 py-2.5 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white font-bold text-xs shadow-md transition-all flex items-center gap-1.5"
+                                    className="px-5 py-2.5 rounded-xl text-white font-bold text-xs shadow-md transition-all flex items-center gap-1.5 cursor-pointer hover:opacity-95"
+                                    style={{ backgroundColor: theme.primaryColor, boxShadow: `0 4px 14px -2px ${theme.primaryColor}55` }}
                                 >
                                     <ShieldCheck size={14} />
                                     <span>{pt.publicAcademics.accessAdmissions}</span>
@@ -684,9 +692,9 @@ export const PublicAcademics: React.FC<PublicAcademicsProps> = ({ onBack, onLogi
 
             {/* Admissions & Governance Fast-Track Banner */}
             <section className="py-20 bg-slate-900 border-t border-slate-800 relative overflow-hidden text-white">
-                <div className="absolute inset-0 bg-gradient-to-tr from-indigo-950 via-slate-900 to-slate-950" />
+                <div className="absolute inset-0 bg-gradient-to-tr from-slate-950 via-slate-900 to-slate-950" />
                 <div className="max-w-5xl mx-auto px-4 sm:px-6 relative z-10 text-center">
-                    <div className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-white/10 text-indigo-300 text-xs font-semibold mb-6 border border-white/10">
+                    <div className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full text-xs font-semibold mb-6 border" style={{ backgroundColor: `${theme.primaryColor}18`, color: theme.primaryColor, borderColor: `${theme.primaryColor}33` }}>
                         <Sparkles size={14} />
                         <span>{pt.publicAcademics.readyToBegin}</span>
                     </div>
@@ -703,7 +711,8 @@ export const PublicAcademics: React.FC<PublicAcademicsProps> = ({ onBack, onLogi
                         {onLogin && (
                             <button 
                                 onClick={onLogin} 
-                                className="h-12 px-7 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-white font-bold text-xs uppercase tracking-wider shadow-lg shadow-indigo-600/30 transition-all flex items-center gap-2 w-full sm:w-auto justify-center"
+                                className="h-12 px-7 rounded-xl text-white font-bold text-xs uppercase tracking-wider shadow-lg transition-all flex items-center gap-2 w-full sm:w-auto justify-center cursor-pointer hover:opacity-95"
+                                style={{ backgroundColor: theme.primaryColor, boxShadow: `0 8px 24px -4px ${theme.primaryColor}66` }}
                             >
                                 <ShieldCheck size={16} />
                                 <span>{pt.publicAcademics.signInStudent}</span>
@@ -711,10 +720,10 @@ export const PublicAcademics: React.FC<PublicAcademicsProps> = ({ onBack, onLogi
                             </button>
                         )}
                         <button 
-                            onClick={() => setIsLookupModalOpen(true)}
-                            className="h-12 px-6 rounded-xl bg-slate-800 hover:bg-slate-700 border border-slate-700 text-slate-200 font-bold text-xs uppercase tracking-wider transition-all flex items-center gap-2 w-full sm:w-auto justify-center"
+                            onClick={() => setIsLookupModalOpen(true)} 
+                            className="h-12 px-6 rounded-xl bg-slate-800 hover:bg-slate-700 border border-slate-700 text-slate-200 font-bold text-xs uppercase tracking-wider transition-all flex items-center gap-2 w-full sm:w-auto justify-center cursor-pointer"
                         >
-                            <Search size={14} className="text-indigo-400" />
+                            <Search size={14} style={{ color: theme.primaryColor }} />
                             <span>{pt.publicAcademics.verifyGraduate}</span>
                         </button>
                         <button 
@@ -733,7 +742,7 @@ export const PublicAcademics: React.FC<PublicAcademicsProps> = ({ onBack, onLogi
                 <div className="max-w-7xl mx-auto px-6 grid grid-cols-1 md:grid-cols-4 gap-12 text-start">
                     <div className="col-span-1 md:col-span-2">
                         <div className="flex items-center gap-3 mb-6">
-                            <div className="w-9 h-9 bg-indigo-600 rounded-xl flex items-center justify-center text-white shadow-sm overflow-hidden shrink-0">
+                            <div className="w-9 h-9 rounded-xl flex items-center justify-center text-white shadow-sm overflow-hidden shrink-0" style={{ backgroundColor: theme.primaryColor }}>
                                 {universityInfo?.logoUrl ? (
                                     <img src={universityInfo.logoUrl} alt="Logo" className="w-full h-full object-cover" />
                                 ) : (
@@ -783,7 +792,7 @@ export const PublicAcademics: React.FC<PublicAcademicsProps> = ({ onBack, onLogi
                                 <X size={20} />
                             </button>
                             <div className="flex justify-center mb-6">
-                                <div className="w-16 h-16 bg-indigo-50 dark:bg-indigo-900/30 rounded-2xl flex items-center justify-center text-indigo-600 dark:text-indigo-400">
+                                <div className="w-16 h-16 rounded-2xl flex items-center justify-center" style={{ backgroundColor: `${theme.primaryColor}18`, color: theme.primaryColor }}>
                                     <Search size={32} />
                                 </div>
                             </div>
@@ -797,7 +806,8 @@ export const PublicAcademics: React.FC<PublicAcademicsProps> = ({ onBack, onLogi
                                         placeholder={pt.lookupModal.placeholder}
                                         value={idSearchQuery}
                                         onChange={e => setIdSearchQuery(e.target.value)}
-                                        className="w-full px-5 py-4 rounded-xl bg-slate-50 dark:bg-slate-800 border-2 border-slate-200 dark:border-slate-700 text-slate-900 dark:text-white placeholder-slate-400 focus:outline-none focus:border-indigo-500 focus:ring-4 focus:ring-indigo-500/20 font-bold transition-all text-center uppercase"
+                                        className="w-full px-5 py-4 rounded-xl bg-slate-50 dark:bg-slate-800 border-2 border-slate-200 dark:border-slate-700 text-slate-900 dark:text-white placeholder-slate-400 focus:outline-none font-bold transition-all text-center uppercase"
+                                        style={{ borderColor: idSearchQuery ? theme.primaryColor : undefined }}
                                         autoFocus
                                     />
                                     {idSearchError && (
@@ -806,7 +816,11 @@ export const PublicAcademics: React.FC<PublicAcademicsProps> = ({ onBack, onLogi
                                         </p>
                                     )}
                                 </div>
-                                <button type="submit" className="w-full h-14 bg-indigo-600 text-white rounded-xl font-bold hover:bg-indigo-700 transition-colors shadow-lg shadow-indigo-600/20">
+                                <button 
+                                    type="submit" 
+                                    className="w-full h-14 text-white rounded-xl font-bold transition-all shadow-lg hover:opacity-95 cursor-pointer"
+                                    style={{ backgroundColor: theme.primaryColor, boxShadow: `0 10px 25px -5px ${theme.primaryColor}55` }}
+                                >
                                     {pt.lookupModal.retrieveBtn}
                                 </button>
                             </form>
@@ -814,16 +828,16 @@ export const PublicAcademics: React.FC<PublicAcademicsProps> = ({ onBack, onLogi
                     ) : (
                         <div className="relative bg-white dark:bg-slate-900 rounded-[2rem] shadow-2xl border border-slate-200 dark:border-slate-700 w-full max-w-4xl max-h-[90vh] flex flex-col overflow-hidden animate-in zoom-in-95 duration-200 z-10 text-start">
                             {/* Header Banner */}
-                            <div className="bg-indigo-600 text-white p-8 relative shrink-0">
+                            <div className="text-white p-8 relative shrink-0" style={{ backgroundColor: theme.primaryColor }}>
                                 <div className="absolute top-0 right-0 p-32 bg-white/10 rounded-full blur-[100px] pointer-events-none"></div>
                                 <div className="flex justify-between items-start relative z-10">
                                     <div className="flex gap-6 items-center">
-                                        <div className="w-20 h-20 bg-white text-indigo-600 rounded-2xl flex items-center justify-center text-3xl font-black shadow-xl">
+                                        <div className="w-20 h-20 bg-white rounded-2xl flex items-center justify-center text-3xl font-black shadow-xl" style={{ color: theme.primaryColor }}>
                                             {dossierStudent.firstName[0]}{dossierStudent.lastName[0]}
                                         </div>
                                         <div>
                                             <h2 className="text-3xl font-black">{dossierStudent.firstName} {dossierStudent.lastName}</h2>
-                                            <p className="text-indigo-100 font-medium mt-1 opacity-90">{dossierStudent.program} &bull; {dossierStudent.faculty}</p>
+                                            <p className="text-white/90 font-medium mt-1">{dossierStudent.program} &bull; {dossierStudent.faculty}</p>
                                             <div className="flex gap-3 mt-3">
                                                 <span className="px-3 py-1 bg-black/20 backdrop-blur-sm rounded-full text-xs font-bold uppercase tracking-wider">#{dossierStudent.studentId}</span>
                                                 <span className="px-3 py-1 bg-emerald-500/20 backdrop-blur-sm text-emerald-100 border border-emerald-500/30 rounded-full text-xs font-bold uppercase tracking-wider flex items-center gap-1">
@@ -848,7 +862,7 @@ export const PublicAcademics: React.FC<PublicAcademicsProps> = ({ onBack, onLogi
                                 <div className="grid grid-cols-2 md:grid-cols-4 gap-4 mb-8">
                                     <div className="bg-white dark:bg-slate-800 p-5 rounded-2xl border border-slate-200 dark:border-slate-700 shadow-sm">
                                         <p className="text-xs font-bold text-slate-500 uppercase tracking-widest mb-1">{pt.lookupModal.gpaIndex}</p>
-                                        <p className="text-3xl font-black text-indigo-600 dark:text-indigo-400 font-mono">{getStudentGPA(dossierStudent.id)}</p>
+                                        <p className="text-3xl font-black font-mono" style={{ color: theme.primaryColor }}>{getStudentGPA(dossierStudent.id)}</p>
                                     </div>
                                     <div className="bg-white dark:bg-slate-800 p-5 rounded-2xl border border-slate-200 dark:border-slate-700 shadow-sm">
                                         <p className="text-xs font-bold text-slate-500 uppercase tracking-widest mb-1">{pt.lookupModal.activeLevel}</p>
@@ -869,7 +883,10 @@ export const PublicAcademics: React.FC<PublicAcademicsProps> = ({ onBack, onLogi
                                 <div className="grid grid-cols-1 md:grid-cols-2 gap-8">
                                     {/* Exams Section */}
                                     <div className="space-y-4">
-                                        <h3 className="text-lg font-black flex items-center gap-2"><FileText size={18} className="text-indigo-500"/> {pt.lookupModal.assessmentHistory}</h3>
+                                        <h3 className="text-lg font-black flex items-center gap-2">
+                                            <FileText size={18} style={{ color: theme.primaryColor }} /> 
+                                            {pt.lookupModal.assessmentHistory}
+                                        </h3>
                                         <div className="bg-white dark:bg-slate-800 rounded-2xl border border-slate-200 dark:border-slate-700 overflow-hidden shadow-sm">
                                             {getStudentExams(dossierStudent.id).length > 0 ? (
                                                 <div className="divide-y divide-slate-100 dark:divide-slate-700/50">
@@ -880,7 +897,7 @@ export const PublicAcademics: React.FC<PublicAcademicsProps> = ({ onBack, onLogi
                                                                 <p className="text-xs text-slate-500">{res.date}</p>
                                                             </div>
                                                             <div className="text-end">
-                                                                <p className="font-black text-indigo-600 dark:text-indigo-400 font-mono">{res.score}/100</p>
+                                                                <p className="font-black font-mono" style={{ color: theme.primaryColor }}>{res.score}/100</p>
                                                                 <p className="text-[10px] font-bold text-slate-400 uppercase tracking-wider">GP: {(res.score/20).toFixed(1)}</p>
                                                             </div>
                                                         </div>
@@ -896,7 +913,10 @@ export const PublicAcademics: React.FC<PublicAcademicsProps> = ({ onBack, onLogi
                                     
                                     {/* Behavior Section */}
                                     <div className="space-y-4">
-                                        <h3 className="text-lg font-black flex items-center gap-2"><ShieldCheck size={18} className="text-indigo-500"/> {pt.lookupModal.conductLedger}</h3>
+                                        <h3 className="text-lg font-black flex items-center gap-2">
+                                            <ShieldCheck size={18} style={{ color: theme.primaryColor }} /> 
+                                            {pt.lookupModal.conductLedger}
+                                        </h3>
                                         <div className="bg-white dark:bg-slate-800 rounded-2xl border border-slate-200 dark:border-slate-700 overflow-hidden shadow-sm">
                                             {getStudentBehavior(dossierStudent.id).length > 0 ? (
                                                 <div className="divide-y divide-slate-100 dark:divide-slate-700/50">

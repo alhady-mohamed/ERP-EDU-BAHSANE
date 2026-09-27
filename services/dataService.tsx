@@ -4252,12 +4252,10 @@ export const DataProvider: React.FC<{ children: ReactNode }> = ({ children }) =>
   const { data: jobVacancies, add: addjobVacanciesDb, update: updatejobVacanciesDb, remove: removejobVacanciesDb, setData: setJobVacancies } = useFirestoreSync<any>('jobVacancies', INITIAL_JOB_VACANCIES);
   const { data: deletionRequests, add: adddeletionRequestsDb, update: updatedeletionRequestsDb, remove: removedeletionRequestsDb, setData: setDeletionRequests } = useFirestoreSync<any>('deletionRequests', []);
 
-  const initialLanguage = (typeof window !== 'undefined' ? localStorage.getItem('app_language') as AppTheme['language'] : null) || 'en';
-  const initialPrimaryColor = (typeof window !== 'undefined' ? localStorage.getItem('theme_primary_color') : null) || COLOR_PRESETS[0].color;
-  const { data: theme, update: setTheme } = useFirestoreSingleton<AppTheme>('settings/theme', { mode: 'system', primaryColor: initialPrimaryColor, language: initialLanguage });
-  
+  // User Profile is strictly scoped to the active session user (currentUser),
+  // NEVER shared globally across different users via Firestore singleton!
   const [currentUser, setCurrentUser] = useState<SystemUser | null>(() => {
-    const saved = localStorage.getItem('current_user');
+    const saved = typeof window !== 'undefined' ? localStorage.getItem('current_user') : null;
     if (!saved) return null;
     try {
       const parsed = JSON.parse(saved);
@@ -4269,13 +4267,58 @@ export const DataProvider: React.FC<{ children: ReactNode }> = ({ children }) =>
       return null;
     }
   });
-  
+
   const [isAuthenticated, setIsAuthenticated] = useState<boolean>(() => {
-    return localStorage.getItem('auth_session') === 'true';
+    return typeof window !== 'undefined' && localStorage.getItem('auth_session') === 'true';
   });
-  
-  // User Profile is strictly scoped to the active session user (currentUser),
-  // NEVER shared globally across different users via Firestore singleton!
+
+  // User-scoped Theme & Preferences helper (Individual user preferences, NOT global singleton)
+  const getUserThemePreferences = useCallback((user: SystemUser | null): AppTheme => {
+    const userId = user?.id || user?.username;
+    if (userId) {
+      const userPref = user?.preferences;
+      let localUserPref: Partial<AppTheme> = {};
+      try {
+        const raw = typeof window !== 'undefined' ? localStorage.getItem(`user_pref_${userId}`) : null;
+        if (raw) localUserPref = JSON.parse(raw);
+      } catch {}
+
+      return {
+        mode: userPref?.mode || localUserPref.mode || (typeof window !== 'undefined' ? (localStorage.getItem(`theme_mode_${userId}`) as any) : null) || 'system',
+        primaryColor: userPref?.primaryColor || localUserPref.primaryColor || (typeof window !== 'undefined' ? localStorage.getItem(`theme_color_${userId}`) : null) || COLOR_PRESETS[0].color,
+        language: userPref?.language || localUserPref.language || (typeof window !== 'undefined' ? (localStorage.getItem(`theme_lang_${userId}`) as any) : null) || 'en',
+      };
+    }
+
+    // Guest / Pre-login / Device fallback
+    const guestMode = typeof window !== 'undefined' ? ((localStorage.getItem('guest_theme_mode') || localStorage.getItem('theme_mode')) as any) : null;
+    const guestColor = typeof window !== 'undefined' ? (localStorage.getItem('guest_theme_primary_color') || localStorage.getItem('theme_primary_color')) : null;
+    const guestLang = typeof window !== 'undefined' ? ((localStorage.getItem('guest_app_language') || localStorage.getItem('app_language')) as any) : null;
+
+    return {
+      mode: guestMode || 'system',
+      primaryColor: guestColor || COLOR_PRESETS[0].color,
+      language: guestLang || 'en',
+    };
+  }, []);
+
+  // Theme state is strictly personal to the active user (or local guest device)
+  const [theme, setTheme] = useState<AppTheme>(() => {
+    try {
+      const savedUserRaw = typeof window !== 'undefined' ? localStorage.getItem('current_user') : null;
+      const initialUser = savedUserRaw ? JSON.parse(savedUserRaw) : null;
+      return getUserThemePreferences(initialUser);
+    } catch {
+      return { mode: 'system', primaryColor: COLOR_PRESETS[0].color, language: 'en' };
+    }
+  });
+
+  // Synchronize theme when currentUser changes or logs in/out
+  useEffect(() => {
+    const freshPrefs = getUserThemePreferences(currentUser);
+    setTheme(freshPrefs);
+  }, [currentUser?.id, currentUser?.preferences?.mode, currentUser?.preferences?.primaryColor, currentUser?.preferences?.language, getUserThemePreferences]);
+
   const userProfile = useMemo<UserProfile>(() => {
     if (!currentUser) {
       return {
@@ -4304,7 +4347,8 @@ export const DataProvider: React.FC<{ children: ReactNode }> = ({ children }) =>
           freshUser.role !== currentUser.role ||
           freshUser.avatarUrl !== currentUser.avatarUrl ||
           freshUser.status !== currentUser.status ||
-          freshUser.assignedFacultyId !== currentUser.assignedFacultyId
+          freshUser.assignedFacultyId !== currentUser.assignedFacultyId ||
+          JSON.stringify(freshUser.preferences) !== JSON.stringify(currentUser.preferences)
         ) {
           setCurrentUser(freshUser);
           localStorage.setItem('current_user', JSON.stringify(freshUser));
@@ -4520,6 +4564,10 @@ export const DataProvider: React.FC<{ children: ReactNode }> = ({ children }) =>
         localStorage.setItem('auth_session', 'true');
         localStorage.setItem('current_user', JSON.stringify(targetUser));
         
+        // Immediately load and apply this user's personal theme preferences
+        const userPrefs = getUserThemePreferences(targetUser);
+        setTheme(userPrefs);
+        
         // Use timeout to ensure logAction sees updated state or pass params directly
         // We will call logAction explicitly here without relying on currentUser state being updated immediately in closure
         const successLog: AuditLog = {
@@ -4608,6 +4656,10 @@ export const DataProvider: React.FC<{ children: ReactNode }> = ({ children }) =>
     setCurrentUser(null);
     localStorage.removeItem('auth_session');
     localStorage.removeItem('current_user');
+
+    // Immediately restore guest / device theme preferences
+    const guestPrefs = getUserThemePreferences(null);
+    setTheme(guestPrefs);
   };
 
   const canAccessTab = (pageId: string, tabId: string) => {
@@ -4844,22 +4896,115 @@ export const DataProvider: React.FC<{ children: ReactNode }> = ({ children }) =>
   const deleteJobVacancy = (id: string) => { removejobVacanciesDb(id); logAction('DELETE', 'JobVacancy', `Removed vacancy ${id}`, 'HR -> Recruitment'); };
 
   const setThemeMode = (mode: 'light' | 'dark' | 'system') => {
+    const userId = currentUser?.id || currentUser?.username;
     try {
-      localStorage.setItem('theme_mode', mode);
+      if (userId) {
+        localStorage.setItem(`theme_mode_${userId}`, mode);
+        const cur = JSON.parse(localStorage.getItem(`user_pref_${userId}`) || '{}');
+        localStorage.setItem(`user_pref_${userId}`, JSON.stringify({ ...cur, mode }));
+      } else {
+        localStorage.setItem('guest_theme_mode', mode);
+        localStorage.setItem('theme_mode', mode);
+      }
     } catch {}
-    setTheme({ mode });
+
+    setTheme(prev => ({ ...prev, mode }));
+
+    if (currentUser) {
+      const updatedUser: SystemUser = {
+        ...currentUser,
+        preferences: {
+          ...(currentUser.preferences || {}),
+          mode,
+        }
+      };
+      setCurrentUser(updatedUser);
+      try {
+        localStorage.setItem('current_user', JSON.stringify(updatedUser));
+      } catch {}
+      updatesystemUsersDb(updatedUser);
+    }
   };
+
   const setPrimaryColor = (color: string) => {
+    const userId = currentUser?.id || currentUser?.username;
     try {
-      localStorage.setItem('theme_primary_color', color);
+      if (userId) {
+        localStorage.setItem(`theme_color_${userId}`, color);
+        const cur = JSON.parse(localStorage.getItem(`user_pref_${userId}`) || '{}');
+        localStorage.setItem(`user_pref_${userId}`, JSON.stringify({ ...cur, primaryColor: color }));
+      } else {
+        localStorage.setItem('guest_theme_primary_color', color);
+        localStorage.setItem('theme_primary_color', color);
+      }
+      const root = document.documentElement;
+      root.style.setProperty('--color-primary', color);
+      const cleanHex = color.replace('#', '');
+      let r = 30, g = 64, b = 175;
+      if (cleanHex.length === 6) {
+        r = parseInt(cleanHex.substring(0, 2), 16);
+        g = parseInt(cleanHex.substring(2, 4), 16);
+        b = parseInt(cleanHex.substring(4, 6), 16);
+      }
+      const darkR = Math.max(0, Math.floor(r * 0.8));
+      const darkG = Math.max(0, Math.floor(g * 0.8));
+      const darkB = Math.max(0, Math.floor(b * 0.8));
+      const darkHex = `#${darkR.toString(16).padStart(2, '0')}${darkG.toString(16).padStart(2, '0')}${darkB.toString(16).padStart(2, '0')}`;
+      root.style.setProperty('--color-primary-rgb', `${r}, ${g}, ${b}`);
+      root.style.setProperty('--color-primary-hover', darkHex);
+      root.style.setProperty('--color-primary-dark', darkHex);
+      root.style.setProperty('--color-primary-glow', `rgba(${r}, ${g}, ${b}, 0.35)`);
+      root.style.setProperty('--color-primary-50', `rgba(${r}, ${g}, ${b}, 0.08)`);
+      root.style.setProperty('--color-primary-100', `rgba(${r}, ${g}, ${b}, 0.16)`);
     } catch {}
-    setTheme({ primaryColor: color });
+
+    setTheme(prev => ({ ...prev, primaryColor: color }));
+
+    if (currentUser) {
+      const updatedUser: SystemUser = {
+        ...currentUser,
+        preferences: {
+          ...(currentUser.preferences || {}),
+          primaryColor: color,
+        }
+      };
+      setCurrentUser(updatedUser);
+      try {
+        localStorage.setItem('current_user', JSON.stringify(updatedUser));
+      } catch {}
+      updatesystemUsersDb(updatedUser);
+    }
   };
+
   const setSystemLanguage = (lang: AppTheme['language']) => {
+    const userId = currentUser?.id || currentUser?.username;
     try {
-      localStorage.setItem('app_language', lang);
+      if (userId) {
+        localStorage.setItem(`theme_lang_${userId}`, lang);
+        const cur = JSON.parse(localStorage.getItem(`user_pref_${userId}`) || '{}');
+        localStorage.setItem(`user_pref_${userId}`, JSON.stringify({ ...cur, language: lang }));
+      } else {
+        localStorage.setItem('guest_app_language', lang);
+        localStorage.setItem('app_language', lang);
+      }
     } catch {}
-    setTheme({ language: lang });
+
+    setTheme(prev => ({ ...prev, language: lang }));
+
+    if (currentUser) {
+      const updatedUser: SystemUser = {
+        ...currentUser,
+        preferences: {
+          ...(currentUser.preferences || {}),
+          language: lang,
+        }
+      };
+      setCurrentUser(updatedUser);
+      try {
+        localStorage.setItem('current_user', JSON.stringify(updatedUser));
+      } catch {}
+      updatesystemUsersDb(updatedUser);
+    }
   };
   const updateUserProfile = (profile: UserProfile) => {
     const sanitizedProfile = {

@@ -1,7 +1,7 @@
 import React, { useState, useEffect } from 'react';
 import { useData } from '../services/dataService';
 import { COLOR_PRESETS, getInitialsAvatar } from '../constants';
-import { Moon, Sun, Monitor, Check, Camera, User, Mail, Briefcase, Save, Lock, Image as ImageIcon, Globe, LifeBuoy, MessageCircle, FileText, HelpCircle, Settings as SettingsIcon, Upload, Trash2, Loader2, GraduationCap } from 'lucide-react';
+import { Moon, Sun, Monitor, Check, Camera, User, Mail, Briefcase, Save, Lock, Image as ImageIcon, Globe, LifeBuoy, MessageCircle, FileText, HelpCircle, Settings as SettingsIcon, Upload, Trash2, Loader2, GraduationCap, X, Database, Bell } from 'lucide-react';
 import { Button } from '../components/ui';
 
 export const Settings = () => {
@@ -407,70 +407,77 @@ export const Settings = () => {
       {/* APPEARANCE TAB */}
       {activeTab === 'appearance' && (
       <>
-      <div className="bg-white dark:bg-slate-800 p-8 rounded-[2rem] shadow-sm border border-gray-100 dark:border-slate-700 animate-in fade-in slide-in-from-bottom-4 duration-300">
-        <h3 className="text-xl font-black text-gray-900 dark:text-white uppercase tracking-tight mb-8">{t('systemAestheticsTitle')}</h3>
+      <div className="bg-white dark:bg-slate-800 p-5 sm:p-8 rounded-2xl sm:rounded-[2rem] shadow-sm border border-gray-100 dark:border-slate-700 animate-in fade-in slide-in-from-bottom-4 duration-300">
+        <h3 className="text-xl font-black text-gray-900 dark:text-white uppercase tracking-tight mb-6 sm:mb-8">{t('systemAestheticsTitle')}</h3>
         
-        <div className="grid grid-cols-1 md:grid-cols-2 gap-12">
-           <div className="space-y-4">
+        <div className="grid grid-cols-1 md:grid-cols-2 gap-6 sm:gap-8 lg:gap-12">
+           <div className="space-y-3 sm:space-y-4">
              <label className="text-[10px] font-black text-gray-400 uppercase tracking-widest px-1">{t('themeModeLabel')}</label>
-             <div className="flex gap-4">
+             <div className="grid grid-cols-3 gap-2 sm:gap-3.5">
                <button
+                 type="button"
                  onClick={() => setThemeMode('light')}
-                 className={`flex-1 p-5 rounded-3xl border-2 flex flex-col items-center justify-center gap-3 transition-all ${
+                 className={`p-3 sm:p-5 rounded-2xl sm:rounded-3xl border-2 flex flex-col items-center justify-center gap-2 sm:gap-3 transition-all cursor-pointer min-w-0 ${
                    theme.mode === 'light' 
-                     ? 'border-indigo-500 bg-indigo-50/50 text-indigo-600 shadow-lg' 
-                     : 'border-gray-50 dark:border-slate-700 text-gray-400 bg-gray-50/50 dark:bg-slate-900/50'
+                     ? 'shadow-md font-bold' 
+                     : 'border-gray-100 dark:border-slate-700 text-gray-400 bg-gray-50/50 dark:bg-slate-900/50 hover:bg-gray-100 dark:hover:bg-slate-800'
                  }`}
+                 style={theme.mode === 'light' ? { borderColor: theme.primaryColor, color: theme.primaryColor, backgroundColor: `${theme.primaryColor}14` } : {}}
                >
-                 <Sun size={32} />
-                 <span className="text-[10px] font-black uppercase tracking-widest">{t('dayModeLabel')}</span>
+                 <Sun className="w-6 h-6 sm:w-8 sm:h-8 shrink-0 transition-transform group-hover:scale-110" />
+                 <span className="text-[9px] sm:text-[10px] font-black uppercase tracking-wider sm:tracking-widest text-center truncate max-w-full">{t('dayModeLabel')}</span>
                </button>
                <button
+                 type="button"
                  onClick={() => setThemeMode('dark')}
-                 className={`flex-1 p-5 rounded-3xl border-2 flex flex-col items-center justify-center gap-3 transition-all ${
+                 className={`p-3 sm:p-5 rounded-2xl sm:rounded-3xl border-2 flex flex-col items-center justify-center gap-2 sm:gap-3 transition-all cursor-pointer min-w-0 ${
                    theme.mode === 'dark' 
-                     ? 'border-indigo-500 bg-indigo-900/20 text-indigo-400 shadow-lg' 
-                     : 'border-gray-50 dark:border-slate-700 text-gray-400 bg-gray-50/50 dark:bg-slate-900/50'
+                     ? 'shadow-md font-bold' 
+                     : 'border-gray-100 dark:border-slate-700 text-gray-400 bg-gray-50/50 dark:bg-slate-900/50 hover:bg-gray-100 dark:hover:bg-slate-800'
                  }`}
+                 style={theme.mode === 'dark' ? { borderColor: theme.primaryColor, color: theme.primaryColor, backgroundColor: `${theme.primaryColor}14` } : {}}
                >
-                 <Moon size={32} />
-                 <span className="text-[10px] font-black uppercase tracking-widest">{t('midnightModeLabel')}</span>
+                 <Moon className="w-6 h-6 sm:w-8 sm:h-8 shrink-0 transition-transform group-hover:scale-110" />
+                 <span className="text-[9px] sm:text-[10px] font-black uppercase tracking-wider sm:tracking-widest text-center truncate max-w-full">{t('midnightModeLabel')}</span>
                </button>
                <button
+                 type="button"
                  onClick={() => setThemeMode('system')}
-                 className={`flex-1 p-5 rounded-3xl border-2 flex flex-col items-center justify-center gap-3 transition-all ${
+                 className={`p-3 sm:p-5 rounded-2xl sm:rounded-3xl border-2 flex flex-col items-center justify-center gap-2 sm:gap-3 transition-all cursor-pointer min-w-0 ${
                    theme.mode === 'system' 
-                     ? 'border-indigo-500 bg-indigo-50/50 dark:bg-indigo-900/20 text-indigo-600 dark:text-indigo-400 shadow-lg' 
-                     : 'border-gray-50 dark:border-slate-700 text-gray-400 bg-gray-50/50 dark:bg-slate-900/50'
+                     ? 'shadow-md font-bold' 
+                     : 'border-gray-100 dark:border-slate-700 text-gray-400 bg-gray-50/50 dark:bg-slate-900/50 hover:bg-gray-100 dark:hover:bg-slate-800'
                  }`}
+                 style={theme.mode === 'system' ? { borderColor: theme.primaryColor, color: theme.primaryColor, backgroundColor: `${theme.primaryColor}14` } : {}}
                >
-                 <Monitor size={32} />
-                 <span className="text-[10px] font-black uppercase tracking-widest">{t('systemModeLabel')}</span>
+                 <Monitor className="w-6 h-6 sm:w-8 sm:h-8 shrink-0 transition-transform group-hover:scale-110" />
+                 <span className="text-[9px] sm:text-[10px] font-black uppercase tracking-wider sm:tracking-widest text-center truncate max-w-full">{t('systemModeLabel')}</span>
                </button>
              </div>
            </div>
 
-           <div className="space-y-4">
+           <div className="space-y-3 sm:space-y-4">
               <label className="text-[10px] font-black text-gray-400 uppercase tracking-widest px-1">{t('accentCalibrationLabel')}</label>
-              <div className="grid grid-cols-5 gap-3">
+              <div className="grid grid-cols-5 gap-2 sm:gap-3">
                  {COLOR_PRESETS.map((preset) => (
                    <button
                      key={preset.name}
+                     type="button"
                      onClick={() => setPrimaryColor(preset.color)}
-                     className="group relative h-12 rounded-2xl transition-all hover:scale-110 focus:outline-none shadow-sm active:scale-95"
+                     className="group relative h-10 sm:h-12 rounded-xl sm:rounded-2xl transition-all hover:scale-105 active:scale-95 focus:outline-none shadow-xs sm:shadow-sm cursor-pointer flex items-center justify-center"
                      style={{ backgroundColor: preset.color }}
                      title={preset.name}
                    >
                      {theme.primaryColor === preset.color && (
                        <span className="absolute inset-0 flex items-center justify-center text-white">
-                         <Check size={20} strokeWidth={4} />
+                         <Check className="w-4 h-4 sm:w-5 sm:h-5" strokeWidth={3.5} />
                        </span>
                      )}
                    </button>
                  ))}
                  
                  {/* Custom Color Picker */}
-                 <div className="relative group h-12 rounded-2xl overflow-hidden shadow-sm hover:scale-110 transition-all border border-gray-200 dark:border-slate-700" title={t('customColorTooltip')}>
+                 <div className="relative group h-10 sm:h-12 rounded-xl sm:rounded-2xl overflow-hidden shadow-xs sm:shadow-sm hover:scale-105 active:scale-95 transition-all border border-gray-200 dark:border-slate-700 cursor-pointer" title={t('customColorTooltip')}>
                     <input
                       type="color"
                       value={theme.primaryColor}
@@ -483,19 +490,25 @@ export const Settings = () => {
                     >
                        {!COLOR_PRESETS.find(p => p.color === theme.primaryColor) && (
                          <span className="text-white drop-shadow-md">
-                           <Check size={20} strokeWidth={4} />
+                           <Check className="w-4 h-4 sm:w-5 sm:h-5" strokeWidth={3.5} />
                          </span>
                        )}
                        {COLOR_PRESETS.find(p => p.color === theme.primaryColor) && (
                          <span className="text-white drop-shadow-md">
-                           <SettingsIcon size={18} strokeWidth={3} />
+                           <SettingsIcon className="w-4 h-4 sm:w-5 sm:h-5" strokeWidth={2.5} />
                          </span>
                        )}
                     </div>
                  </div>
               </div>
-              <p className="text-[9px] font-black uppercase tracking-widest text-gray-400 mt-2">
-                {t('activeAccentLabel')} <span className="text-indigo-600 dark:text-indigo-400 font-bold px-2 py-1 bg-indigo-50 dark:bg-indigo-900/30 rounded-lg">{COLOR_PRESETS.find(p => p.color === theme.primaryColor)?.name || theme.primaryColor.toUpperCase()}</span>
+              <p className="text-[9px] font-black uppercase tracking-wider sm:tracking-widest text-gray-400 mt-2 flex flex-wrap items-center gap-1.5">
+                <span>{t('activeAccentLabel')}</span>
+                <span 
+                  className="font-bold px-2 py-0.5 sm:py-1 rounded-lg text-white text-[9px] sm:text-[10px] shadow-2xs"
+                  style={{ backgroundColor: theme.primaryColor }}
+                >
+                  {COLOR_PRESETS.find(p => p.color === theme.primaryColor)?.name || theme.primaryColor.toUpperCase()}
+                </span>
               </p>
            </div>
         </div>
@@ -579,7 +592,7 @@ export const Settings = () => {
 
       {/* SYSTEM TAB */}
       {activeTab === 'system' && (
-      <div className={`bg-white dark:bg-slate-800 p-8 rounded-[2rem] shadow-sm border border-gray-100 dark:border-slate-700 transition-opacity animate-in fade-in slide-in-from-bottom-4 duration-300 ${!hasPower('MANAGEMENT') ? 'opacity-40' : ''}`}>
+      <div className={`bg-white dark:bg-slate-800 p-5 sm:p-8 rounded-2xl sm:rounded-[2rem] shadow-sm border border-gray-100 dark:border-slate-700 transition-opacity animate-in fade-in slide-in-from-bottom-4 duration-300 ${!hasPower('MANAGEMENT') ? 'opacity-40' : ''}`}>
         {/* Advanced System Prefs (Read Only for non-mgmt) */}
         <div className="flex justify-between items-center mb-6">
            <div>
@@ -589,38 +602,117 @@ export const Settings = () => {
            {!hasPower('MANAGEMENT') && <Lock size={16} className="text-gray-400" />}
         </div>
         
-        <div className="space-y-4">
+        <div className="space-y-3 sm:space-y-4">
             {/* Real Interactive Toggle */}
-            <div className="flex items-center justify-between p-4 bg-gray-50 dark:bg-slate-900/50 rounded-2xl cursor-pointer" onClick={handleToggleLanding}>
-                <div className="flex flex-col">
-                   <span className="text-sm font-bold text-gray-800 dark:text-gray-200 flex items-center gap-2">
-                       {t('enableLandingPageLabel')}
-                       {showToggleToast && <span className="text-[9px] font-black uppercase text-emerald-500 bg-emerald-100 dark:bg-emerald-900/30 px-2 py-0.5 rounded-full animate-in fade-in duration-300">{t('updatedToast')}</span>}
-                   </span>
-                   <span className="text-[9px] font-black uppercase text-gray-400 mt-1">{t('landingPageToggleDesc')}</span>
+            <div 
+              className={`p-3.5 sm:p-5 rounded-2xl border-2 transition-all cursor-pointer select-none group flex items-center justify-between gap-3 sm:gap-4 ${
+                isLandingPageEnabled 
+                  ? 'bg-emerald-50/40 dark:bg-emerald-950/20 border-emerald-500/40 hover:border-emerald-500/70 shadow-xs' 
+                  : 'bg-gray-50 dark:bg-slate-900/50 border-gray-200/80 dark:border-slate-700/80 hover:border-gray-300 dark:hover:border-slate-600'
+              }`}
+              onClick={handleToggleLanding}
+            >
+                <div className="flex items-center gap-3 sm:gap-3.5 min-w-0">
+                   <div 
+                     className={`w-9 h-9 sm:w-11 sm:h-11 rounded-xl sm:rounded-2xl flex items-center justify-center shrink-0 transition-all ${
+                       isLandingPageEnabled 
+                         ? 'bg-emerald-500 text-white shadow-md shadow-emerald-500/25 scale-105' 
+                         : 'bg-gray-200 dark:bg-slate-800 text-gray-400 dark:text-slate-500'
+                     }`}
+                   >
+                     <Globe className="w-5 h-5 sm:w-6 sm:h-6 shrink-0" />
+                   </div>
+                   <div className="flex flex-col min-w-0">
+                      <div className="flex flex-wrap items-center gap-1.5 sm:gap-2">
+                         <span className="text-xs sm:text-sm font-black text-gray-900 dark:text-white tracking-tight truncate">
+                            {t('enableLandingPageLabel')}
+                         </span>
+                         {showToggleToast && (
+                           <span className="text-[9px] font-black uppercase text-emerald-700 dark:text-emerald-300 bg-emerald-100 dark:bg-emerald-900/50 px-1.5 sm:px-2 py-0.5 rounded-full animate-in fade-in duration-300 flex items-center gap-1 shrink-0">
+                             <Check size={9} strokeWidth={3} /> {t('updatedToast')}
+                           </span>
+                         )}
+                      </div>
+                      <span className="text-[10px] sm:text-xs text-gray-500 dark:text-gray-400 font-medium leading-relaxed mt-0.5 line-clamp-1 sm:line-clamp-none">
+                         {t('landingPageToggleDesc')}
+                      </span>
+                   </div>
                 </div>
-                <div className={`w-11 h-6 rounded-full relative transition-colors ${isLandingPageEnabled ? 'bg-emerald-500' : 'bg-gray-200 dark:bg-slate-700'}`}>
-                    <div className={`absolute top-1 w-4 h-4 bg-white rounded-full shadow transition-all ${isLandingPageEnabled ? (isRTL ? 'left-1' : 'right-1') : (isRTL ? 'right-1' : 'left-1')}`}></div>
+
+                <div className="flex items-center gap-2 sm:gap-3 shrink-0">
+                   <span 
+                     className={`text-[9px] sm:text-[10px] font-black uppercase tracking-wider px-2 sm:px-2.5 py-0.5 sm:py-1 rounded-full border transition-all ${
+                       isLandingPageEnabled
+                         ? 'bg-emerald-500/15 text-emerald-700 dark:text-emerald-400 border-emerald-500/30 font-bold'
+                         : 'bg-gray-200/60 dark:bg-slate-800 text-gray-500 dark:text-slate-400 border-gray-300/60 dark:border-slate-700'
+                     }`}
+                   >
+                     {isLandingPageEnabled ? 'ON' : 'OFF'}
+                     <span className="hidden sm:inline"> {isLandingPageEnabled ? '/ Shaqaynaya' : '/ Damsan'}</span>
+                   </span>
+
+                   {/* Modern Tactile Switch Pill */}
+                   <div 
+                     className={`w-12 h-7 sm:w-14 sm:h-8 rounded-full p-1 transition-all duration-300 flex items-center shadow-inner relative ${
+                       isLandingPageEnabled 
+                         ? 'bg-emerald-500 shadow-emerald-500/30' 
+                         : 'bg-gray-300 dark:bg-slate-700'
+                     }`}
+                   >
+                     <div 
+                       className={`w-5 h-5 sm:w-6 sm:h-6 rounded-full bg-white shadow-md transform transition-all duration-300 ease-out flex items-center justify-center ${
+                         isLandingPageEnabled 
+                           ? (isRTL ? '-translate-x-5 sm:-translate-x-6' : 'translate-x-5 sm:translate-x-6') 
+                           : 'translate-x-0'
+                       }`}
+                     >
+                       {isLandingPageEnabled ? (
+                         <Check className="w-3 h-3 sm:w-3.5 sm:h-3.5 text-emerald-600" strokeWidth={3.5} />
+                       ) : (
+                         <X className="w-3 h-3 sm:w-3.5 sm:h-3.5 text-gray-400" strokeWidth={3} />
+                       )}
+                     </div>
+                   </div>
                 </div>
             </div>
 
-            <div className="space-y-4 pointer-events-none opacity-60">
-              <div className="flex items-center justify-between p-4 bg-gray-50 dark:bg-slate-900/50 rounded-2xl">
-                  <div className="flex flex-col">
-                     <span className="text-sm font-bold text-gray-800 dark:text-gray-200">{t('continuousBackupsLabel')}</span>
-                     <span className="text-[9px] font-black uppercase text-gray-400">{t('continuousBackupsDesc')}</span>
+            <div className="space-y-3 pointer-events-none opacity-60">
+              <div className="flex items-center justify-between p-3.5 sm:p-4 bg-gray-50 dark:bg-slate-900/50 rounded-2xl border border-gray-200/60 dark:border-slate-800/80 gap-3">
+                  <div className="flex items-center gap-3 sm:gap-3.5 min-w-0">
+                     <div className="w-9 h-9 sm:w-10 sm:h-10 rounded-xl bg-emerald-500/15 text-emerald-600 dark:text-emerald-400 flex items-center justify-center shrink-0">
+                       <Database className="w-4 h-4 sm:w-[18px] sm:h-[18px]" />
+                     </div>
+                     <div className="flex flex-col min-w-0">
+                        <span className="text-xs sm:text-sm font-bold text-gray-800 dark:text-gray-200 truncate">{t('continuousBackupsLabel')}</span>
+                        <span className="text-[9px] sm:text-[10px] font-semibold text-gray-400 line-clamp-1 sm:line-clamp-none">{t('continuousBackupsDesc')}</span>
+                     </div>
                   </div>
-                  <div className="w-11 h-6 bg-emerald-500 rounded-full relative">
-                    <div className={`absolute ${isRTL ? 'left-1' : 'right-1'} top-1 w-4 h-4 bg-white rounded-full shadow`}></div>
+                  <div className="flex items-center gap-2 sm:gap-2.5 shrink-0">
+                     <span className="text-[9px] sm:text-[10px] font-black uppercase tracking-wider text-emerald-600 bg-emerald-50 dark:bg-emerald-950/30 px-2 py-0.5 rounded-full border border-emerald-500/20">Auto</span>
+                     <div className="w-10 h-6 sm:w-12 sm:h-7 bg-emerald-500 rounded-full p-1 flex items-center">
+                       <div className={`w-4 h-4 sm:w-5 sm:h-5 bg-white rounded-full shadow ${isRTL ? '-translate-x-4 sm:-translate-x-5' : 'translate-x-4 sm:translate-x-5'} flex items-center justify-center`}>
+                         <Check size={10} strokeWidth={3} className="text-emerald-600" />
+                       </div>
+                     </div>
                   </div>
               </div>
-              <div className="flex items-center justify-between p-4 bg-gray-50 dark:bg-slate-900/50 rounded-2xl">
-                  <div className="flex flex-col">
-                     <span className="text-sm font-bold text-gray-800 dark:text-gray-200">{t('pushAlertsLabel')}</span>
-                     <span className="text-[9px] font-black uppercase text-gray-400">{t('pushAlertsDesc')}</span>
+              <div className="flex items-center justify-between p-3.5 sm:p-4 bg-gray-50 dark:bg-slate-900/50 rounded-2xl border border-gray-200/60 dark:border-slate-800/80 gap-3">
+                  <div className="flex items-center gap-3 sm:gap-3.5 min-w-0">
+                     <div className="w-9 h-9 sm:w-10 sm:h-10 rounded-xl bg-gray-200 dark:bg-slate-800 text-gray-400 flex items-center justify-center shrink-0">
+                       <Bell className="w-4 h-4 sm:w-[18px] sm:h-[18px]" />
+                     </div>
+                     <div className="flex flex-col min-w-0">
+                        <span className="text-xs sm:text-sm font-bold text-gray-800 dark:text-gray-200 truncate">{t('pushAlertsLabel')}</span>
+                        <span className="text-[9px] sm:text-[10px] font-semibold text-gray-400 line-clamp-1 sm:line-clamp-none">{t('pushAlertsDesc')}</span>
+                     </div>
                   </div>
-                  <div className="w-11 h-6 bg-gray-200 dark:bg-slate-700 rounded-full relative">
-                    <div className={`absolute ${isRTL ? 'right-1' : 'left-1'} top-1 w-4 h-4 bg-white rounded-full shadow`}></div>
+                  <div className="flex items-center gap-2 sm:gap-2.5 shrink-0">
+                     <span className="text-[9px] sm:text-[10px] font-black uppercase tracking-wider text-gray-400 bg-gray-100 dark:bg-slate-800 px-2 py-0.5 rounded-full border border-gray-200 dark:border-slate-700">Muted</span>
+                     <div className="w-10 h-6 sm:w-12 sm:h-7 bg-gray-300 dark:bg-slate-700 rounded-full p-1 flex items-center">
+                       <div className="w-4 h-4 sm:w-5 sm:h-5 bg-white rounded-full shadow translate-x-0 flex items-center justify-center">
+                         <X size={10} strokeWidth={3} className="text-gray-400" />
+                       </div>
+                     </div>
                   </div>
               </div>
             </div>
