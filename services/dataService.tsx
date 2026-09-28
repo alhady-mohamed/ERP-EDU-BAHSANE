@@ -4027,14 +4027,6 @@ interface DataContextType {
   logout: () => void;
   canAccessTab: (pageId: string, tabId: string) => boolean;
   canAccessPage: (pageId: string) => boolean;
-  canPerformAction: (pageId: string, tabId: string, action: 'read' | 'write' | 'update' | 'import' | 'export') => boolean;
-  getTabPermissions: (pageId: string, tabId: string) => {
-    read: boolean;
-    write: boolean;
-    update: boolean;
-    import: boolean;
-    export: boolean;
-  };
   hasPower: (power: string) => boolean;
   logAction: (action: AuditLog['action'], entity: string, details: string, affectedNode?: string) => void;
   t: (key: string, params?: Record<string, string | number>) => string; // Translation function
@@ -4670,132 +4662,21 @@ export const DataProvider: React.FC<{ children: ReactNode }> = ({ children }) =>
     setTheme(guestPrefs);
   };
 
-  const canAccessTab = useCallback((pageId: string, tabId: string): boolean => {
+  const canAccessTab = (pageId: string, tabId: string) => {
     if (!currentUser) return false;
     const role = roleDefinitions.find(r => r.name === currentUser.role);
     if (!role) return false;
+    if (role.name === 'Admin' || role.name === 'System Administrator') return true;
+    return role.capabilities[pageId]?.includes(tabId) || false;
+  };
 
-    const cleanPage = (pageId || '').toLowerCase().trim();
-    const cleanTab = (tabId || '').toLowerCase().trim();
-
-    // Critical system safeguard: System Administrators can always access Management -> Roles & Powers to prevent lockouts
-    if ((role.name === 'Admin' || role.name === 'System Administrator') && cleanPage === 'management' && (cleanTab === 'roles & powers' || cleanTab === 'roles' || cleanTab === 'system users' || cleanTab === 'users')) {
-      return true;
-    }
-
-    const matchingPageKey = Object.keys(role.capabilities || {}).find(k => k.toLowerCase().trim() === cleanPage);
-    if (!matchingPageKey) {
-      // If role is Admin and capabilities not set or empty, allow all by default
-      if ((role.name === 'Admin' || role.name === 'System Administrator') && (!role.capabilities || Object.keys(role.capabilities).length === 0)) {
-        return true;
-      }
-      return false;
-    }
-
-    const pageTabs = role.capabilities[matchingPageKey] || [];
-    const matchingTab = pageTabs.find(t => t.toLowerCase().trim() === cleanTab);
-    if (!matchingTab) return false;
-
-    // Check if granular read permission is explicitly set to false
-    const permKey1 = `${matchingPageKey}:${matchingTab}`;
-    const permKey2 = `${cleanPage}:${cleanTab}`;
-    const permKey3 = `${matchingPageKey}:${tabId}`;
-    const permKey4 = `${cleanPage}:${tabId}`;
-    const permObj = role.permissions?.[permKey1] || role.permissions?.[permKey2] || role.permissions?.[permKey3] || role.permissions?.[permKey4];
-
-    if (permObj && permObj.read === false) {
-      return false;
-    }
-
-    return true;
-  }, [currentUser, roleDefinitions]);
-
-  const canPerformAction = useCallback((
-    pageId: string, 
-    tabId: string, 
-    action: 'read' | 'write' | 'update' | 'import' | 'export'
-  ): boolean => {
+  const canAccessPage = (pageId: string) => {
     if (!currentUser) return false;
     const role = roleDefinitions.find(r => r.name === currentUser.role);
     if (!role) return false;
-
-    const cleanPage = (pageId || '').toLowerCase().trim();
-    const cleanTab = (tabId || '').toLowerCase().trim();
-
-    // If tab cannot even be read/accessed, no actions are permitted
-    if (!canAccessTab(pageId, tabId)) return false;
-
-    // Safeguard for Admin managing roles & users in management
-    if ((role.name === 'Admin' || role.name === 'System Administrator') && cleanPage === 'management' && (cleanTab === 'roles & powers' || cleanTab === 'roles' || cleanTab === 'system users' || cleanTab === 'users')) {
-      return true;
-    }
-
-    const matchingPageKey = Object.keys(role.capabilities || {}).find(k => k.toLowerCase().trim() === cleanPage);
-    if (!matchingPageKey) {
-      if ((role.name === 'Admin' || role.name === 'System Administrator') && (!role.capabilities || Object.keys(role.capabilities).length === 0)) {
-        return true;
-      }
-      return false;
-    }
-
-    const pageTabs = role.capabilities[matchingPageKey] || [];
-    const matchingTab = pageTabs.find(t => t.toLowerCase().trim() === cleanTab);
-    if (!matchingTab) return false;
-
-    const permKey1 = `${matchingPageKey}:${matchingTab}`;
-    const permKey2 = `${cleanPage}:${cleanTab}`;
-    const permKey3 = `${matchingPageKey}:${tabId}`;
-    const permKey4 = `${cleanPage}:${tabId}`;
-    const permObj = role.permissions?.[permKey1] || role.permissions?.[permKey2] || role.permissions?.[permKey3] || role.permissions?.[permKey4];
-
-    // Default to true if no explicit action restriction is specified
-    if (!permObj) return true;
-
-    // If read is disabled, no other action can be performed
-    if (action !== 'read' && permObj.read === false) return false;
-
-    if (action in permObj && permObj[action] !== undefined) {
-      return Boolean(permObj[action]);
-    }
-
-    return true;
-  }, [currentUser, roleDefinitions, canAccessTab]);
-
-  const getTabPermissions = useCallback((pageId: string, tabId: string) => {
-    return {
-      read: canPerformAction(pageId, tabId, 'read'),
-      write: canPerformAction(pageId, tabId, 'write'),
-      update: canPerformAction(pageId, tabId, 'update'),
-      import: canPerformAction(pageId, tabId, 'import'),
-      export: canPerformAction(pageId, tabId, 'export'),
-    };
-  }, [canPerformAction]);
-
-  const canAccessPage = useCallback((pageId: string): boolean => {
-    if (!currentUser) return false;
-    const role = roleDefinitions.find(r => r.name === currentUser.role);
-    if (!role) return false;
-
-    const cleanPage = (pageId || '').toLowerCase().trim();
-
-    // Critical system safeguard: Admin can always access management so they never get locked out
-    if ((role.name === 'Admin' || role.name === 'System Administrator') && cleanPage === 'management') {
-      return true;
-    }
-
-    const matchingPageKey = Object.keys(role.capabilities || {}).find(k => k.toLowerCase().trim() === cleanPage);
-    if (!matchingPageKey) {
-      if ((role.name === 'Admin' || role.name === 'System Administrator') && (!role.capabilities || Object.keys(role.capabilities).length === 0)) {
-        return true;
-      }
-      return false;
-    }
-
-    const pageTabs = role.capabilities[matchingPageKey] || [];
-    if (pageTabs.length === 0) return false;
-
-    return pageTabs.some(tab => canAccessTab(matchingPageKey, tab));
-  }, [currentUser, roleDefinitions, canAccessTab]);
+    if (role.name === 'Admin' || role.name === 'System Administrator') return true;
+    return (role.capabilities[pageId]?.length || 0) > 0;
+  };
 
   const hasPower = useCallback((power: string) => {
     return canAccessPage(power.toLowerCase());
@@ -5150,7 +5031,7 @@ export const DataProvider: React.FC<{ children: ReactNode }> = ({ children }) =>
       leaveRequests, jobVacancies, financeSettings, isLandingPageEnabled, setLandingPageEnabled: setIsLandingPageEnabled,
       universityInfo, setUniversityInfo,
       theme, userProfile, currentUser, isAuthenticated,
-      login, logout, canAccessTab, canAccessPage, canPerformAction, getTabPermissions, hasPower, logAction, t,
+      login, logout, canAccessTab, canAccessPage, hasPower, logAction, t,
       addStudent, updateStudent, deleteStudent, calculateStudentLevel,
       addInstructor, updateInstructor, deleteInstructor,
       addCourse, updateCourse, deleteCourse,

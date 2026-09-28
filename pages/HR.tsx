@@ -21,7 +21,7 @@ const PIE_COLORS = ['#6366f1', '#10b981', '#f59e0b', '#ef4444', '#8b5cf6'];
 
 export const HR = () => {
   const { 
-    instructors, leaveRequests, jobVacancies, canAccessTab, canPerformAction,
+    instructors, leaveRequests, jobVacancies, canAccessTab, 
     addLeaveRequest, updateLeaveRequest, deleteLeaveRequest,
     addJobVacancy, updateJobVacancy, deleteJobVacancy,
     addTransaction, faculties, addInstructor, updateInstructor, transactions,
@@ -31,21 +31,7 @@ export const HR = () => {
   const isRTL = theme?.language === 'ar';
   const currentLang = theme?.language || 'en';
 
-  const allHRTabs = useMemo<HRTab[]>(() => ['Dashboard', 'Employees', 'Leave Management', 'Recruitment', 'Payroll'], []);
-  const allowedHRTabs = useMemo(() => allHRTabs.filter(tab => canAccessTab('hr', tab)), [allHRTabs, canAccessTab]);
-  const [activeTab, setActiveTab] = useState<HRTab>(() => allowedHRTabs[0] || 'Dashboard');
-
-  useEffect(() => {
-    if (allowedHRTabs.length > 0 && !allowedHRTabs.includes(activeTab)) {
-      setActiveTab(allowedHRTabs[0]);
-    }
-  }, [allowedHRTabs, activeTab]);
-
-  const canWriteCurrent = canPerformAction('hr', activeTab, 'write');
-  const canUpdateCurrent = canPerformAction('hr', activeTab, 'update');
-  const canExportCurrent = canPerformAction('hr', activeTab, 'export');
-  const canImportCurrent = canPerformAction('hr', activeTab, 'import');
-
+  const [activeTab, setActiveTab] = useState<HRTab>('Dashboard');
   const [searchTerm, setSearchTerm] = useState('');
   
   // Registered Employee Selector Dropdown State
@@ -526,7 +512,7 @@ export const HR = () => {
     setIsExportMenuOpen(false);
   };
 
-  if (allowedHRTabs.length === 0) return <div className="p-10 text-center text-gray-400 font-bold">{isRTL ? 'غير مصرح بالدخول' : 'Access Restricted'}</div>;
+  if (!canAccessTab('hr', 'Dashboard')) return <div className="p-10 text-center text-gray-400">{isRTL ? 'غير مصرح بالدخول' : 'Access Restricted'}</div>;
 
   return (
     <div dir={isRTL ? 'rtl' : 'ltr'} className={`space-y-8 pb-20 animate-in fade-in duration-500 ${isRTL ? 'text-right' : 'text-left'}`}>
@@ -544,14 +530,16 @@ export const HR = () => {
         </div>
         
         <div className="flex flex-wrap gap-2 bg-gray-50 dark:bg-slate-900/50 p-1.5 rounded-2xl border border-gray-100 dark:border-slate-800 w-full md:w-auto justify-start md:justify-end">
-           {allowedHRTabs.map((tab) => (
-             <button 
-               key={tab} 
-               onClick={() => { setActiveTab(tab); setSearchTerm(''); }}
-               className={`px-5 py-3 rounded-xl text-[10px] font-black uppercase tracking-wider transition-all ${activeTab === tab ? 'bg-white dark:bg-slate-800 text-indigo-600 shadow-md' : 'text-gray-500 hover:text-gray-700 dark:hover:text-gray-300'}`}
-             >
-                {getTabLabel(tab)}
-             </button>
+           {(['Dashboard', 'Employees', 'Leave Management', 'Recruitment', 'Payroll'] as HRTab[]).map((tab) => (
+              canAccessTab('hr', tab) && (
+                <button 
+                  key={tab} 
+                  onClick={() => { setActiveTab(tab); setSearchTerm(''); }}
+                  className={`px-5 py-3 rounded-xl text-[10px] font-black uppercase tracking-wider transition-all ${activeTab === tab ? 'bg-white dark:bg-slate-800 text-indigo-600 shadow-md' : 'text-gray-500 hover:text-gray-700 dark:hover:text-gray-300'}`}
+                >
+                   {getTabLabel(tab)}
+                </button>
+              )
            ))}
         </div>
       </div>
@@ -650,29 +638,23 @@ export const HR = () => {
       {activeTab === 'Employees' && (
          <div className="space-y-6 animate-in slide-in-from-right-4">
             <div className="bg-gray-50 dark:bg-slate-900/50 p-4 rounded-[2rem] flex flex-wrap justify-between items-center gap-4 border border-gray-100 dark:border-slate-800 shadow-inner">
-               {(canImportCurrent || canExportCurrent) && (
-                  <div className="flex bg-white dark:bg-slate-800 p-1 rounded-xl border border-gray-200 dark:border-slate-700 shadow-sm">
-                     {canImportCurrent && (
-                        <button onClick={() => { setImportStep('input'); setIsImportModalOpen(true); }} className="px-4 py-2 rounded-lg text-[10px] font-black uppercase tracking-wider text-indigo-600 hover:bg-indigo-50 dark:hover:bg-slate-700 transition-all flex items-center gap-2 group">
-                           <TableProperties size={14} className="group-hover:rotate-12 transition-transform"/> {t('bulkImport')}
-                        </button>
-                     )}
-                     {canImportCurrent && canExportCurrent && <div className="w-px bg-gray-200 dark:border-slate-700 mx-1"></div>}
-                     {canExportCurrent && (
-                        <div className="relative">
-                           <button onClick={() => setIsExportMenuOpen(!isExportMenuOpen)} className="px-4 py-2 rounded-lg text-[10px] font-black uppercase tracking-wider text-gray-600 dark:text-gray-400 hover:bg-gray-50 dark:hover:bg-slate-700 transition-all flex items-center gap-2">
-                              <Download size={14} /> {t('exportLabel')} <ChevronDown size={12} className={`transition-transform ${isExportMenuOpen ? 'rotate-180' : ''}`} />
-                           </button>
-                           {isExportMenuOpen && (
-                              <div className={`absolute top-full ${isRTL ? 'right-0' : 'left-0'} mt-2 w-48 bg-white dark:bg-slate-800 rounded-xl shadow-xl z-20 border border-gray-100 dark:border-slate-700 p-1`}>
-                                 <button onClick={handleExportCSV} className={`w-full ${isRTL ? 'text-right' : 'text-left'} px-4 py-2 text-xs hover:bg-gray-50 dark:hover:bg-slate-700 rounded-lg flex items-center gap-2`}><FileText size={14}/> {t('exportCsv')}</button>
-                                 <button onClick={handleExportPDF} className={`w-full ${isRTL ? 'text-right' : 'text-left'} px-4 py-2 text-xs hover:bg-gray-50 dark:hover:bg-slate-700 rounded-lg flex items-center gap-2`}><FileBadge size={14}/> {t('exportPdf')}</button>
-                              </div>
-                           )}
+               <div className="flex bg-white dark:bg-slate-800 p-1 rounded-xl border border-gray-200 dark:border-slate-700 shadow-sm">
+                  <button onClick={() => { setImportStep('input'); setIsImportModalOpen(true); }} className="px-4 py-2 rounded-lg text-[10px] font-black uppercase tracking-wider text-indigo-600 hover:bg-indigo-50 dark:hover:bg-slate-700 transition-all flex items-center gap-2 group">
+                     <TableProperties size={14} className="group-hover:rotate-12 transition-transform"/> {t('bulkImport')}
+                  </button>
+                  <div className="w-px bg-gray-200 dark:border-slate-700 mx-1"></div>
+                  <div className="relative">
+                     <button onClick={() => setIsExportMenuOpen(!isExportMenuOpen)} className="px-4 py-2 rounded-lg text-[10px] font-black uppercase tracking-wider text-gray-600 dark:text-gray-400 hover:bg-gray-50 dark:hover:bg-slate-700 transition-all flex items-center gap-2">
+                        <Download size={14} /> {t('exportLabel')} <ChevronDown size={12} className={`transition-transform ${isExportMenuOpen ? 'rotate-180' : ''}`} />
+                     </button>
+                     {isExportMenuOpen && (
+                        <div className={`absolute top-full ${isRTL ? 'right-0' : 'left-0'} mt-2 w-48 bg-white dark:bg-slate-800 rounded-xl shadow-xl z-20 border border-gray-100 dark:border-slate-700 p-1`}>
+                           <button onClick={handleExportCSV} className={`w-full ${isRTL ? 'text-right' : 'text-left'} px-4 py-2 text-xs hover:bg-gray-50 dark:hover:bg-slate-700 rounded-lg flex items-center gap-2`}><FileText size={14}/> {t('exportCsv')}</button>
+                           <button onClick={handleExportPDF} className={`w-full ${isRTL ? 'text-right' : 'text-left'} px-4 py-2 text-xs hover:bg-gray-50 dark:hover:bg-slate-700 rounded-lg flex items-center gap-2`}><FileBadge size={14}/> {t('exportPdf')}</button>
                         </div>
                      )}
                   </div>
-               )}
+               </div>
 
                <div className="relative flex-1 min-w-[280px] flex flex-col sm:flex-row items-stretch sm:items-center gap-2">
                   {/* Employees Dropdown Selector */}
@@ -1018,33 +1000,25 @@ export const HR = () => {
             <div className="flex justify-between items-center bg-gray-50 dark:bg-slate-900/50 p-4 rounded-[2rem] border border-gray-100 dark:border-slate-800 shadow-inner">
                <div className="flex items-center gap-4">
                   <h3 className="text-lg font-black text-gray-900 dark:text-white mx-2">{t('leaveRequestsHeader')}</h3>
-                  {(canImportCurrent || canExportCurrent) && (
-                     <div className="flex bg-white dark:bg-slate-800 p-1 rounded-xl border border-gray-200 dark:border-slate-700 shadow-sm">
-                        {canImportCurrent && (
-                           <button onClick={() => { setImportStep('input'); setIsImportModalOpen(true); }} className="px-4 py-2 rounded-lg text-[10px] font-black uppercase tracking-wider text-indigo-600 hover:bg-indigo-50 dark:hover:bg-slate-700 transition-all flex items-center gap-2 group">
-                              <TableProperties size={14} className="group-hover:rotate-12 transition-transform"/> {t('bulkImport')}
-                           </button>
-                        )}
-                        {canImportCurrent && canExportCurrent && <div className="w-px bg-gray-200 dark:border-slate-700 mx-1"></div>}
-                        {canExportCurrent && (
-                           <div className="relative">
-                              <button onClick={() => setIsExportMenuOpen(!isExportMenuOpen)} className="px-4 py-2 rounded-lg text-[10px] font-black uppercase tracking-wider text-gray-600 dark:text-gray-400 hover:bg-gray-50 dark:hover:bg-slate-700 transition-all flex items-center gap-2">
-                                 <Download size={14} /> {t('exportLabel')} <ChevronDown size={12} className={`transition-transform ${isExportMenuOpen ? 'rotate-180' : ''}`} />
-                              </button>
-                              {isExportMenuOpen && (
-                                 <div className={`absolute top-full ${isRTL ? 'right-0' : 'left-0'} mt-2 w-40 bg-white dark:bg-slate-800 rounded-xl shadow-xl z-20 border border-gray-100 dark:border-slate-700 p-1`}>
-                                    <button onClick={handleExportCSV} className={`w-full ${isRTL ? 'text-right' : 'text-left'} px-3 py-2 text-xs hover:bg-gray-50 dark:hover:bg-slate-700 rounded-lg`}>{t('exportCsv')}</button>
-                                    <button onClick={handleExportPDF} className={`w-full ${isRTL ? 'text-right' : 'text-left'} px-3 py-2 text-xs hover:bg-gray-50 dark:hover:bg-slate-700 rounded-lg`}>{t('exportPdf')}</button>
-                                 </div>
-                              )}
+                  <div className="flex bg-white dark:bg-slate-800 p-1 rounded-xl border border-gray-200 dark:border-slate-700 shadow-sm">
+                     <button onClick={() => { setImportStep('input'); setIsImportModalOpen(true); }} className="px-4 py-2 rounded-lg text-[10px] font-black uppercase tracking-wider text-indigo-600 hover:bg-indigo-50 dark:hover:bg-slate-700 transition-all flex items-center gap-2 group">
+                        <TableProperties size={14} className="group-hover:rotate-12 transition-transform"/> {t('bulkImport')}
+                     </button>
+                     <div className="w-px bg-gray-200 dark:border-slate-700 mx-1"></div>
+                     <div className="relative">
+                        <button onClick={() => setIsExportMenuOpen(!isExportMenuOpen)} className="px-4 py-2 rounded-lg text-[10px] font-black uppercase tracking-wider text-gray-600 dark:text-gray-400 hover:bg-gray-50 dark:hover:bg-slate-700 transition-all flex items-center gap-2">
+                           <Download size={14} /> {t('exportLabel')} <ChevronDown size={12} className={`transition-transform ${isExportMenuOpen ? 'rotate-180' : ''}`} />
+                        </button>
+                        {isExportMenuOpen && (
+                           <div className={`absolute top-full ${isRTL ? 'right-0' : 'left-0'} mt-2 w-40 bg-white dark:bg-slate-800 rounded-xl shadow-xl z-20 border border-gray-100 dark:border-slate-700 p-1`}>
+                              <button onClick={handleExportCSV} className={`w-full ${isRTL ? 'text-right' : 'text-left'} px-3 py-2 text-xs hover:bg-gray-50 dark:hover:bg-slate-700 rounded-lg`}>{t('exportCsv')}</button>
+                              <button onClick={handleExportPDF} className={`w-full ${isRTL ? 'text-right' : 'text-left'} px-3 py-2 text-xs hover:bg-gray-50 dark:hover:bg-slate-700 rounded-lg`}>{t('exportPdf')}</button>
                            </div>
                         )}
                      </div>
-                  )}
+                  </div>
                </div>
-               {canWriteCurrent && (
-                  <Button onClick={() => { setEditingLeaveId(null); setLeaveFormData({employeeId: '', type: 'Annual', startDate: '', endDate: '', reason: '', status: 'Pending'}); setIsLeaveModalOpen(true); }} className="rounded-xl h-12 px-6 bg-indigo-600 text-white font-black uppercase text-[10px] tracking-wider shadow-lg shadow-indigo-600/20 flex items-center gap-2"><Plus size={16}/> {t('newRequestBtn')}</Button>
-               )}
+               <Button onClick={() => { setEditingLeaveId(null); setLeaveFormData({employeeId: '', type: 'Annual', startDate: '', endDate: '', reason: '', status: 'Pending'}); setIsLeaveModalOpen(true); }} className="rounded-xl h-12 px-6 bg-indigo-600 text-white font-black uppercase text-[10px] tracking-wider shadow-lg shadow-indigo-600/20 flex items-center gap-2"><Plus size={16}/> {t('newRequestBtn')}</Button>
             </div>
 
             <div className="bg-white dark:bg-slate-800 rounded-[2.5rem] border border-gray-100 dark:border-slate-700 shadow-sm overflow-hidden">
@@ -1115,33 +1089,25 @@ export const HR = () => {
             <div className="flex justify-between items-center bg-gray-50 dark:bg-slate-900/50 p-4 rounded-[2rem] border border-gray-100 dark:border-slate-800 shadow-inner">
                <div className="flex items-center gap-4">
                   <h3 className="text-xl font-black text-gray-900 dark:text-white mx-2">{t('activeVacanciesHeader')}</h3>
-                  {(canImportCurrent || canExportCurrent) && (
-                     <div className="flex bg-white dark:bg-slate-800 p-1 rounded-xl border border-gray-200 dark:border-slate-700 shadow-sm">
-                        {canImportCurrent && (
-                           <button onClick={() => { setImportStep('input'); setIsImportModalOpen(true); }} className="px-4 py-2 rounded-lg text-[10px] font-black uppercase tracking-wider text-indigo-600 hover:bg-indigo-50 dark:hover:bg-slate-700 transition-all flex items-center gap-2 group">
-                              <TableProperties size={14} className="group-hover:rotate-12 transition-transform"/> {t('bulkImport')}
-                           </button>
-                        )}
-                        {canImportCurrent && canExportCurrent && <div className="w-px bg-gray-200 dark:border-slate-700 mx-1"></div>}
-                        {canExportCurrent && (
-                           <div className="relative">
-                              <button onClick={() => setIsExportMenuOpen(!isExportMenuOpen)} className="px-4 py-2 rounded-lg text-[10px] font-black uppercase tracking-wider text-gray-600 dark:text-gray-400 hover:bg-gray-50 dark:hover:bg-slate-700 transition-all flex items-center gap-2">
-                                 <Download size={14} /> {t('exportLabel')} <ChevronDown size={12} className={`transition-transform ${isExportMenuOpen ? 'rotate-180' : ''}`} />
-                              </button>
-                              {isExportMenuOpen && (
-                                 <div className={`absolute top-full ${isRTL ? 'right-0' : 'left-0'} mt-2 w-40 bg-white dark:bg-slate-800 rounded-xl shadow-xl z-20 border border-gray-100 dark:border-slate-700 p-1`}>
-                                    <button onClick={handleExportCSV} className={`w-full ${isRTL ? 'text-right' : 'text-left'} px-3 py-2 text-xs hover:bg-gray-50 dark:hover:bg-slate-700 rounded-lg`}>{t('exportCsv')}</button>
-                                    <button onClick={handleExportPDF} className={`w-full ${isRTL ? 'text-right' : 'text-left'} px-3 py-2 text-xs hover:bg-gray-50 dark:hover:bg-slate-700 rounded-lg`}>{t('exportPdf')}</button>
-                                 </div>
-                              )}
+                  <div className="flex bg-white dark:bg-slate-800 p-1 rounded-xl border border-gray-200 dark:border-slate-700 shadow-sm">
+                     <button onClick={() => { setImportStep('input'); setIsImportModalOpen(true); }} className="px-4 py-2 rounded-lg text-[10px] font-black uppercase tracking-wider text-indigo-600 hover:bg-indigo-50 dark:hover:bg-slate-700 transition-all flex items-center gap-2 group">
+                        <TableProperties size={14} className="group-hover:rotate-12 transition-transform"/> {t('bulkImport')}
+                     </button>
+                     <div className="w-px bg-gray-200 dark:border-slate-700 mx-1"></div>
+                     <div className="relative">
+                        <button onClick={() => setIsExportMenuOpen(!isExportMenuOpen)} className="px-4 py-2 rounded-lg text-[10px] font-black uppercase tracking-wider text-gray-600 dark:text-gray-400 hover:bg-gray-50 dark:hover:bg-slate-700 transition-all flex items-center gap-2">
+                           <Download size={14} /> {t('exportLabel')} <ChevronDown size={12} className={`transition-transform ${isExportMenuOpen ? 'rotate-180' : ''}`} />
+                        </button>
+                        {isExportMenuOpen && (
+                           <div className={`absolute top-full ${isRTL ? 'right-0' : 'left-0'} mt-2 w-40 bg-white dark:bg-slate-800 rounded-xl shadow-xl z-20 border border-gray-100 dark:border-slate-700 p-1`}>
+                              <button onClick={handleExportCSV} className={`w-full ${isRTL ? 'text-right' : 'text-left'} px-3 py-2 text-xs hover:bg-gray-50 dark:hover:bg-slate-700 rounded-lg`}>{t('exportCsv')}</button>
+                              <button onClick={handleExportPDF} className={`w-full ${isRTL ? 'text-right' : 'text-left'} px-3 py-2 text-xs hover:bg-gray-50 dark:hover:bg-slate-700 rounded-lg`}>{t('exportPdf')}</button>
                            </div>
                         )}
                      </div>
-                  )}
+                  </div>
                </div>
-               {canWriteCurrent && (
-                  <Button onClick={() => { setEditingVacancyId(null); setVacancyFormData({title: '', department: faculties[0]?.name || '', type: 'Full-time', location: 'Main Campus', status: 'Open', postedDate: new Date().toISOString().split('T')[0], closingDate: '', description: ''}); setIsVacancyModalOpen(true); }} className="rounded-xl h-12 px-6 bg-indigo-600 text-white font-black uppercase text-[10px] tracking-wider shadow-lg shadow-indigo-600/20 flex items-center gap-2"><Plus size={16}/> {t('postVacancyBtn')}</Button>
-               )}
+               <Button onClick={() => { setEditingVacancyId(null); setVacancyFormData({title: '', department: faculties[0]?.name || '', type: 'Full-time', location: 'Main Campus', status: 'Open', postedDate: new Date().toISOString().split('T')[0], closingDate: '', description: ''}); setIsVacancyModalOpen(true); }} className="rounded-xl h-12 px-6 bg-indigo-600 text-white font-black uppercase text-[10px] tracking-wider shadow-lg shadow-indigo-600/20 flex items-center gap-2"><Plus size={16}/> {t('postVacancyBtn')}</Button>
             </div>
             <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
                {jobVacancies.map(job => (
@@ -1182,11 +1148,9 @@ export const HR = () => {
                         <p className="text-4xl font-black">{isRTL ? '28 من الشهر' : '28th'}</p>
                      </div>
                   </div>
-                  {canWriteCurrent && (
-                     <Button onClick={() => setIsPayrollModalOpen(true)} className="mt-8 bg-white text-indigo-600 h-14 px-10 rounded-2xl font-black uppercase text-xs tracking-wider hover:bg-gray-50 shadow-lg border-none">
-                        {t('initiatePayrollRun')}
-                     </Button>
-                  )}
+                  <Button onClick={() => setIsPayrollModalOpen(true)} className="mt-8 bg-white text-indigo-600 h-14 px-10 rounded-2xl font-black uppercase text-xs tracking-wider hover:bg-gray-50 shadow-lg border-none">
+                     {t('initiatePayrollRun')}
+                  </Button>
                </div>
                <div className={`absolute top-0 ${isRTL ? 'left-0' : 'right-0'} p-8 opacity-10 pointer-events-none`}><Wallet size={300} /></div>
             </div>

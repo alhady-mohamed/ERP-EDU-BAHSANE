@@ -1,6 +1,6 @@
 import React, { useState, useMemo } from 'react';
 import { useData, resolveDeviceMacForLog } from '../services/dataService';
-import { SystemUser, AuditLog, RoleDefinition, TabAction } from '../types';
+import { SystemUser, AuditLog, RoleDefinition } from '../types';
 import { Button, Input, Modal, Select } from '../components/ui';
 import { SYSTEM_PAGES } from '../constants';
 import { 
@@ -13,7 +13,7 @@ import {
   Mail, User as UserIcon, Building2,
   CheckCircle2, XCircle, AlertTriangle, Download, Filter,
   RotateCcw, Calendar, Laptop, Smartphone, Clock, FileDown, PlusCircle,
-  ArrowUpDown, ExternalLink, UploadCloud
+  ArrowUpDown, ExternalLink
 } from 'lucide-react';
 
 export const Management = () => {
@@ -21,38 +21,12 @@ export const Management = () => {
     systemUsers, auditLogs, roleDefinitions, faculties,
     addSystemUser, updateSystemUser, deleteSystemUser, 
     addRoleDefinition, updateRoleDefinition, deleteRoleDefinition, cloneRoleDefinition,
-    currentUser, logAction, t, theme, canAccessTab, canPerformAction
+    currentUser, logAction, t, theme
   } = useData();
 
   const isRTL = theme?.language === 'ar';
   
-  const allMgmtTabs = useMemo(() => [
-    { id: 'users' as const, label: t('systemUsersTab'), icon: Users, perm: 'System Users' },
-    { id: 'roles' as const, label: t('powersRolesTab'), icon: Shield, perm: 'Roles & Powers' },
-    { id: 'history' as const, label: t('historyActionsTab'), icon: History, perm: 'History Actions' },
-    { id: 'audit' as const, label: t('securityAuditTab'), icon: ShieldAlert, perm: 'Security Audit' }
-  ], [t]);
-
-  const accessibleMgmtTabs = useMemo(() => {
-    return allMgmtTabs.filter(tab => canAccessTab('management', tab.perm));
-  }, [allMgmtTabs, canAccessTab]);
-
-  const [activeTab, setActiveTab] = useState<'users' | 'roles' | 'history' | 'audit'>(() => {
-    const allowed = allMgmtTabs.filter(tab => canAccessTab('management', tab.perm));
-    return allowed[0]?.id || 'users';
-  });
-
-  useEffect(() => {
-    if (accessibleMgmtTabs.length > 0 && !accessibleMgmtTabs.some(t => t.id === activeTab)) {
-      setActiveTab(accessibleMgmtTabs[0].id);
-    }
-  }, [accessibleMgmtTabs, activeTab]);
-
-  const canWriteUsers = canPerformAction('management', 'System Users', 'write');
-  const canUpdateUsers = canPerformAction('management', 'System Users', 'update');
-  const canWriteRoles = canPerformAction('management', 'Roles & Powers', 'write');
-  const canUpdateRoles = canPerformAction('management', 'Roles & Powers', 'update');
-
+  const [activeTab, setActiveTab] = useState<'users' | 'roles' | 'history' | 'audit'>('users');
   const [searchTerm, setSearchTerm] = useState('');
   const [historySearchTerm, setHistorySearchTerm] = useState('');
   const [actionFilter, setActionFilter] = useState('All');
@@ -341,13 +315,13 @@ export const Management = () => {
 
   const handleOpenAddRole = () => {
     setEditingRole(null);
-    setRoleFormData({ name: '', capabilities: {}, permissions: {} });
+    setRoleFormData({ name: '', capabilities: {} });
     setIsRoleModalOpen(true);
   };
 
   const handleOpenEditRole = (role: RoleDefinition) => {
     setEditingRole(role);
-    setRoleFormData(JSON.parse(JSON.stringify(role)));
+    setRoleFormData(role);
     setIsRoleModalOpen(true);
   };
 
@@ -367,68 +341,26 @@ export const Management = () => {
 
   const toggleModuleAccess = (pageId: string, allTabs: string[]) => {
     const current = { ...(roleFormData.capabilities || {}) };
-    const currentPerms = { ...(roleFormData.permissions || {}) };
     const hasAccess = (current[pageId]?.length || 0) > 0;
     
     if (hasAccess) {
       current[pageId] = [];
     } else {
       current[pageId] = [...allTabs];
-      allTabs.forEach(tabId => {
-        const permKey = `${pageId}:${tabId}`;
-        if (!currentPerms[permKey]) {
-          currentPerms[permKey] = { read: true, write: true, update: true, import: true, export: true };
-        }
-      });
     }
-    setRoleFormData({ ...roleFormData, capabilities: current, permissions: currentPerms });
+    setRoleFormData({ ...roleFormData, capabilities: current });
   };
 
   const toggleTabCapability = (pageId: string, tabId: string) => {
     const current = { ...(roleFormData.capabilities || {}) };
     const pageTabs = (current[pageId] as string[]) || [];
-    const currentPerms = { ...(roleFormData.permissions || {}) };
     
     if (pageTabs.includes(tabId)) {
       current[pageId] = pageTabs.filter(t => t !== tabId);
     } else {
       current[pageId] = [...pageTabs, tabId];
-      // When newly enabling a tab, ensure default full permissions exist
-      const permKey = `${pageId}:${tabId}`;
-      if (!currentPerms[permKey]) {
-        currentPerms[permKey] = { read: true, write: true, update: true, import: true, export: true };
-      }
     }
-    setRoleFormData({ ...roleFormData, capabilities: current, permissions: currentPerms });
-  };
-
-  const toggleTabActionPermission = (pageId: string, tabId: string, action: TabAction) => {
-    const permKey = `${pageId}:${tabId}`;
-    const currentPerms = { ...(roleFormData.permissions || {}) };
-    const tabPerm = { ...(currentPerms[permKey] || { read: true, write: true, update: true, import: true, export: true }) };
-    tabPerm[action] = !tabPerm[action];
-    currentPerms[permKey] = tabPerm;
-    setRoleFormData({ ...roleFormData, permissions: currentPerms });
-  };
-
-  const setAllTabActions = (pageId: string, tabId: string, state: boolean) => {
-    const permKey = `${pageId}:${tabId}`;
-    const currentPerms = { ...(roleFormData.permissions || {}) };
-    currentPerms[permKey] = {
-      read: state,
-      write: state,
-      update: state,
-      import: state,
-      export: state,
-    };
-    setRoleFormData({ ...roleFormData, permissions: currentPerms });
-  };
-
-  const getTabPermState = (pageId: string, tabId: string, action: TabAction): boolean => {
-    const permKey = `${pageId}:${tabId}`;
-    const perm = roleFormData.permissions?.[permKey];
-    if (!perm || perm[action] === undefined) return true;
-    return Boolean(perm[action]);
+    setRoleFormData({ ...roleFormData, capabilities: current });
   };
 
   const getActionStyle = (action: AuditLog['action']) => {
@@ -529,16 +461,12 @@ export const Management = () => {
            </div>
         </div>
         <div className="flex flex-wrap gap-3 relative z-10">
-           {canWriteRoles && (
-              <Button variant="secondary" onClick={handleOpenAddRole} className="h-14 px-8 rounded-2xl text-indigo-600 font-black uppercase text-[10px] tracking-widest border-indigo-100 hover:bg-indigo-50 transition-all flex items-center gap-2">
-                 <ListPlus size={18} /> {t('defineRolePreset')}
-              </Button>
-           )}
-           {canWriteUsers && (
-              <Button onClick={handleOpenAdd} className="h-14 px-10 rounded-2xl shadow-2xl shadow-indigo-600/20 bg-indigo-600 hover:bg-indigo-700 text-white font-black uppercase text-xs tracking-[0.2em] transition-all active:scale-95 group flex items-center gap-3">
-                 <UserPlus size={20} className="group-hover:scale-110 transition-transform" /> {t('registerPersonnel')}
-              </Button>
-           )}
+           <Button variant="secondary" onClick={handleOpenAddRole} className="h-14 px-8 rounded-2xl text-indigo-600 font-black uppercase text-[10px] tracking-widest border-indigo-100 hover:bg-indigo-50 transition-all flex items-center gap-2">
+              <ListPlus size={18} /> {t('defineRolePreset')}
+           </Button>
+           <Button onClick={handleOpenAdd} className="h-14 px-10 rounded-2xl shadow-2xl shadow-indigo-600/20 bg-indigo-600 hover:bg-indigo-700 text-white font-black uppercase text-xs tracking-[0.2em] transition-all active:scale-95 group flex items-center gap-3">
+              <UserPlus size={20} className="group-hover:scale-110 transition-transform" /> {t('registerPersonnel')}
+           </Button>
         </div>
         <div className={`absolute top-0 ${isRTL ? 'left-0' : 'right-0'} p-8 opacity-5 pointer-events-none transition-transform group-hover:scale-110`}>
           <Shield size={200} />
@@ -547,7 +475,12 @@ export const Management = () => {
 
       {/* Tabs Navigation */}
       <div className="flex flex-wrap gap-2 p-1.5 bg-gray-100 dark:bg-slate-900/50 rounded-[1.5rem] w-fit border border-gray-200 dark:border-slate-800">
-          {accessibleMgmtTabs.map(tab => (
+          {[
+            { id: 'users', label: t('systemUsersTab'), icon: Users },
+            { id: 'roles', label: t('powersRolesTab'), icon: Shield },
+            { id: 'history', label: t('historyActionsTab'), icon: History },
+            { id: 'audit', label: t('securityAuditTab'), icon: ShieldAlert }
+          ].map(tab => (
             <button 
                 key={tab.id}
                 onClick={() => { setActiveTab(tab.id as any); setSearchTerm(''); setHistorySearchTerm(''); }} 
@@ -634,15 +567,11 @@ export const Management = () => {
                                    <button onClick={() => setViewingUser(user)} className="p-2.5 text-gray-400 hover:text-indigo-600 hover:bg-indigo-50 dark:hover:bg-slate-700 rounded-xl transition-all" title={t('viewProfileTooltip')}>
                                       <Eye size={18}/>
                                    </button>
-                                   {canUpdateUsers && (
-                                      <>
-                                         <button onClick={(e) => toggleUserLock(e, user)} className={`p-2.5 rounded-xl transition-all ${user.status === 'Locked' ? 'text-emerald-600 bg-emerald-50 hover:bg-emerald-100' : 'text-amber-600 bg-amber-50 hover:bg-amber-100'}`} title={user.status === 'Locked' ? t('unlockAccountTooltip') : t('lockAccountTooltip')}>
-                                            {user.status === 'Locked' ? <Unlock size={18}/> : <Lock size={18}/>}
-                                         </button>
-                                         <button onClick={(e) => handleOpenEdit(e, user)} className="p-2.5 text-gray-400 hover:text-indigo-600 hover:bg-indigo-50 dark:hover:bg-slate-700 rounded-xl transition-all" title={t('editUserTooltip')}><Pencil size={18}/></button>
-                                         <button onClick={(e) => handleDeleteUser(e, user.id)} className="p-2.5 text-gray-400 hover:text-rose-600 hover:bg-rose-50 dark:hover:bg-slate-700 rounded-xl transition-all" disabled={user.id === currentUser?.id} title={t('deleteUserTooltip')}><Trash2 size={18}/></button>
-                                      </>
-                                   )}
+                                   <button onClick={(e) => toggleUserLock(e, user)} className={`p-2.5 rounded-xl transition-all ${user.status === 'Locked' ? 'text-emerald-600 bg-emerald-50 hover:bg-emerald-100' : 'text-amber-600 bg-amber-50 hover:bg-amber-100'}`} title={user.status === 'Locked' ? t('unlockAccountTooltip') : t('lockAccountTooltip')}>
+                                      {user.status === 'Locked' ? <Unlock size={18}/> : <Lock size={18}/>}
+                                   </button>
+                                   <button onClick={(e) => handleOpenEdit(e, user)} className="p-2.5 text-gray-400 hover:text-indigo-600 hover:bg-indigo-50 dark:hover:bg-slate-700 rounded-xl transition-all" title={t('editUserTooltip')}><Pencil size={18}/></button>
+                                   <button onClick={(e) => handleDeleteUser(e, user.id)} className="p-2.5 text-gray-400 hover:text-rose-600 hover:bg-rose-50 dark:hover:bg-slate-700 rounded-xl transition-all" disabled={user.id === currentUser?.id} title={t('deleteUserTooltip')}><Trash2 size={18}/></button>
                                 </div>
                              </td>
                           </tr>
@@ -685,20 +614,16 @@ export const Management = () => {
                              <span>{t('configurePowersBtn')}</span> 
                              <ChevronRight size={14} className={isRTL ? 'rotate-180' : ''}/>
                           </Button>
-                          {(canWriteRoles || canUpdateRoles) && (
-                             <div className="flex gap-2">
-                                {canWriteRoles && (
-                                   <Button onClick={() => cloneRoleDefinition(role.id)} className="flex-1 h-12 rounded-xl bg-indigo-50 dark:bg-indigo-900/20 text-indigo-600 hover:bg-indigo-100 border-none flex items-center justify-center" title={t('cloneRoleTooltip')}>
-                                      <CloneIcon size={16}/>
-                                   </Button>
-                                )}
-                                {!role.isLocked && canUpdateRoles && (
-                                   <Button onClick={() => deleteRoleDefinition(role.id)} className="flex-1 h-12 rounded-xl bg-rose-50 dark:bg-rose-900/20 text-rose-600 hover:bg-rose-100 border-none flex items-center justify-center" title={t('deleteRoleTooltip')}>
-                                      <Trash2 size={16}/>
-                                   </Button>
-                                )}
-                             </div>
-                          )}
+                          <div className="flex gap-2">
+                             <Button onClick={() => cloneRoleDefinition(role.id)} className="flex-1 h-12 rounded-xl bg-indigo-50 dark:bg-indigo-900/20 text-indigo-600 hover:bg-indigo-100 border-none flex items-center justify-center" title={t('cloneRoleTooltip')}>
+                                <CloneIcon size={16}/>
+                             </Button>
+                             {!role.isLocked && (
+                                <Button onClick={() => deleteRoleDefinition(role.id)} className="flex-1 h-12 rounded-xl bg-rose-50 dark:bg-rose-900/20 text-rose-600 hover:bg-rose-100 border-none flex items-center justify-center" title={t('deleteRoleTooltip')}>
+                                   <Trash2 size={16}/>
+                                </Button>
+                             )}
+                          </div>
                        </div>
                     </div>
                  );
@@ -1554,14 +1479,8 @@ export const Management = () => {
                         type="button" 
                         onClick={() => {
                            const allCaps: Record<string, string[]> = {};
-                           const allPerms: Record<string, TabActionPermissions> = {};
-                           SYSTEM_PAGES.forEach(p => {
-                              allCaps[p.id] = [...p.tabs];
-                              p.tabs.forEach(t => {
-                                 allPerms[`${p.id}:${t}`] = { read: true, write: true, update: true, import: true, export: true };
-                              });
-                           });
-                           setRoleFormData({...roleFormData, capabilities: allCaps, permissions: allPerms});
+                           SYSTEM_PAGES.forEach(p => allCaps[p.id] = [...p.tabs]);
+                           setRoleFormData({...roleFormData, capabilities: allCaps});
                         }}
                         className="text-[9px] font-black uppercase tracking-widest text-indigo-600 hover:text-indigo-700 bg-indigo-50 hover:bg-indigo-100 px-2 py-1 rounded transition-colors"
                      >
@@ -1569,7 +1488,7 @@ export const Management = () => {
                      </button>
                      <button 
                         type="button" 
-                        onClick={() => setRoleFormData({...roleFormData, capabilities: {}, permissions: {}})}
+                        onClick={() => setRoleFormData({...roleFormData, capabilities: {}})}
                         className="text-[9px] font-black uppercase tracking-widest text-rose-600 hover:text-rose-700 bg-rose-50 hover:bg-rose-100 px-2 py-1 rounded transition-colors"
                      >
                         {t('revokeAllBtnLabel')}
@@ -1593,15 +1512,8 @@ export const Management = () => {
                                           type="button" 
                                           onClick={() => {
                                              const newCaps = { ...roleFormData.capabilities };
-                                             const newPerms = { ...(roleFormData.permissions || {}) };
                                              newCaps[page.id] = [...page.tabs];
-                                             page.tabs.forEach(tab => {
-                                                const permKey = `${page.id}:${tab}`;
-                                                if (!newPerms[permKey]) {
-                                                   newPerms[permKey] = { read: true, write: true, update: true, import: true, export: true };
-                                                }
-                                             });
-                                             setRoleFormData({ ...roleFormData, capabilities: newCaps, permissions: newPerms });
+                                             setRoleFormData({ ...roleFormData, capabilities: newCaps });
                                           }}
                                           className="text-[8px] font-black uppercase tracking-widest text-indigo-600 hover:text-indigo-700 bg-indigo-50 hover:bg-indigo-100 px-1.5 py-0.5 rounded transition-colors"
                                        >
@@ -1611,7 +1523,7 @@ export const Management = () => {
                                           type="button" 
                                           onClick={() => {
                                              const newCaps = { ...roleFormData.capabilities };
-                                             newCaps[page.id] = [];
+                                             delete newCaps[page.id];
                                              setRoleFormData({ ...roleFormData, capabilities: newCaps });
                                           }}
                                           className="text-[8px] font-black uppercase tracking-widest text-rose-600 hover:text-rose-700 bg-rose-50 hover:bg-rose-100 px-1.5 py-0.5 rounded transition-colors"
@@ -1631,140 +1543,24 @@ export const Management = () => {
                            </div>
                            
                            {isPageEnabled && (
-                              <div className={`${isRTL ? 'pr-4 sm:pr-6 border-r-2' : 'pl-4 sm:pl-6 border-l-2'} space-y-3 border-indigo-100 dark:border-indigo-800/50 mt-4`}>
+                              <div className={`${isRTL ? 'pr-6 border-r-2' : 'pl-6 border-l-2'} space-y-2 border-indigo-100 dark:border-indigo-800/50 mt-4`}>
                                  {page.tabs.map(tab => {
                                     const isTabEnabled = roleFormData.capabilities?.[page.id]?.includes(tab);
-                                    const readEnabled = getTabPermState(page.id, tab, 'read');
-                                    const writeEnabled = getTabPermState(page.id, tab, 'write');
-                                    const updateEnabled = getTabPermState(page.id, tab, 'update');
-                                    const importEnabled = getTabPermState(page.id, tab, 'import');
-                                    const exportEnabled = getTabPermState(page.id, tab, 'export');
-
                                     return (
-                                       <div key={tab} className="p-3 bg-white dark:bg-slate-900 rounded-2xl border border-gray-200/80 dark:border-slate-700/80 shadow-2xs space-y-2.5 transition-all">
-                                          <div className="flex items-center justify-between">
-                                             <label className="flex items-center gap-3 cursor-pointer group/tab select-none">
-                                                <div className={`w-5 h-5 rounded-lg border flex items-center justify-center transition-colors ${isTabEnabled ? 'bg-indigo-600 border-indigo-600 text-white shadow-xs' : 'border-gray-300 dark:border-slate-600 bg-white dark:bg-slate-800 text-transparent group-hover/tab:border-indigo-400'}`}>
-                                                   <Check size={12} strokeWidth={3} />
-                                                </div>
-                                                <span className={`text-xs font-black tracking-tight ${isTabEnabled ? 'text-gray-900 dark:text-white' : 'text-gray-400 dark:text-gray-500'}`}>
-                                                  {getLocalizedTabLabel(page.id, tab)}
-                                                </span>
-                                                <input 
-                                                   type="checkbox" 
-                                                   className="hidden"
-                                                   checked={isTabEnabled || false}
-                                                   onChange={() => toggleTabCapability(page.id, tab)}
-                                                />
-                                             </label>
-
-                                             {isTabEnabled && (
-                                                <div className="flex items-center gap-1.5 text-[9px] font-black uppercase tracking-wider text-gray-400">
-                                                   <button
-                                                      type="button"
-                                                      onClick={() => setAllTabActions(page.id, tab, true)}
-                                                      className="text-indigo-600 hover:text-indigo-700 dark:text-indigo-400 hover:underline px-1 py-0.5"
-                                                   >
-                                                      {t('grantAllBtnLabel') || 'All'}
-                                                   </button>
-                                                   <span>•</span>
-                                                   <button
-                                                      type="button"
-                                                      onClick={() => setAllTabActions(page.id, tab, false)}
-                                                      className="text-rose-500 hover:text-rose-600 hover:underline px-1 py-0.5"
-                                                    >
-                                                      {t('noneBtnLabel') || 'None'}
-                                                   </button>
-                                                </div>
-                                             )}
+                                       <label key={tab} className="flex items-center gap-3 cursor-pointer group/tab">
+                                          <div className={`w-5 h-5 rounded border flex items-center justify-center transition-colors ${isTabEnabled ? 'bg-indigo-500 border-indigo-500 text-white' : 'border-gray-300 dark:border-slate-600 bg-white dark:bg-slate-800 text-transparent group-hover/tab:border-indigo-400'}`}>
+                                             <Check size={12} strokeWidth={3} />
                                           </div>
-
-                                          {/* Granular Action Controls: Read, Write, Update, Import, Export */}
-                                          {isTabEnabled && (
-                                             <div className="pt-2 border-t border-gray-100 dark:border-slate-800/80">
-                                                <p className="text-[9px] font-black uppercase tracking-widest text-gray-400 mb-1.5 flex items-center justify-between">
-                                                   <span>{isRTL ? 'الصلاحيات والعمليات' : 'Tab Operations & Powers:'}</span>
-                                                   <span className="text-[8px] font-normal lowercase text-gray-400">({[readEnabled && 'read', writeEnabled && 'write', updateEnabled && 'update', importEnabled && 'import', exportEnabled && 'export'].filter(Boolean).length}/5 active)</span>
-                                                </p>
-                                                <div className="grid grid-cols-2 sm:grid-cols-5 gap-1.5">
-                                                   {/* Read */}
-                                                   <button
-                                                      type="button"
-                                                      onClick={() => toggleTabActionPermission(page.id, tab, 'read')}
-                                                      className={`flex items-center justify-center gap-1.5 px-2 py-1.5 rounded-xl text-[10px] font-bold border transition-all cursor-pointer ${
-                                                         readEnabled
-                                                           ? 'bg-indigo-50 dark:bg-indigo-950/40 border-indigo-300 dark:border-indigo-700 text-indigo-700 dark:text-indigo-300 shadow-2xs'
-                                                           : 'bg-gray-50 dark:bg-slate-800/50 border-gray-200 dark:border-slate-700 text-gray-400 opacity-60'
-                                                      }`}
-                                                      title="Read / View permission"
-                                                   >
-                                                      <Eye size={12} />
-                                                      <span>{isRTL ? 'قراءة' : 'Read'}</span>
-                                                   </button>
-
-                                                   {/* Write (Create) */}
-                                                   <button
-                                                      type="button"
-                                                      onClick={() => toggleTabActionPermission(page.id, tab, 'write')}
-                                                      className={`flex items-center justify-center gap-1.5 px-2 py-1.5 rounded-xl text-[10px] font-bold border transition-all cursor-pointer ${
-                                                         writeEnabled
-                                                           ? 'bg-emerald-50 dark:bg-emerald-950/40 border-emerald-300 dark:border-emerald-700 text-emerald-700 dark:text-emerald-300 shadow-2xs'
-                                                           : 'bg-gray-50 dark:bg-slate-800/50 border-gray-200 dark:border-slate-700 text-gray-400 opacity-60'
-                                                      }`}
-                                                      title="Write / Create new records"
-                                                   >
-                                                      <PlusCircle size={12} />
-                                                      <span>{isRTL ? 'إضافة' : 'Write'}</span>
-                                                   </button>
-
-                                                   {/* Update (Edit & Delete) */}
-                                                   <button
-                                                      type="button"
-                                                      onClick={() => toggleTabActionPermission(page.id, tab, 'update')}
-                                                      className={`flex items-center justify-center gap-1.5 px-2 py-1.5 rounded-xl text-[10px] font-bold border transition-all cursor-pointer ${
-                                                         updateEnabled
-                                                           ? 'bg-amber-50 dark:bg-amber-950/40 border-amber-300 dark:border-amber-700 text-amber-700 dark:text-amber-300 shadow-2xs'
-                                                           : 'bg-gray-50 dark:bg-slate-800/50 border-gray-200 dark:border-slate-700 text-gray-400 opacity-60'
-                                                      }`}
-                                                      title="Update / Edit & Delete records"
-                                                   >
-                                                      <Pencil size={12} />
-                                                      <span>{isRTL ? 'تعديل/حذف' : 'Update'}</span>
-                                                   </button>
-
-                                                   {/* Bulk Import */}
-                                                   <button
-                                                      type="button"
-                                                      onClick={() => toggleTabActionPermission(page.id, tab, 'import')}
-                                                      className={`flex items-center justify-center gap-1.5 px-2 py-1.5 rounded-xl text-[10px] font-bold border transition-all cursor-pointer ${
-                                                         importEnabled
-                                                           ? 'bg-purple-50 dark:bg-purple-950/40 border-purple-300 dark:border-purple-700 text-purple-700 dark:text-purple-300 shadow-2xs'
-                                                           : 'bg-gray-50 dark:bg-slate-800/50 border-gray-200 dark:border-slate-700 text-gray-400 opacity-60'
-                                                      }`}
-                                                      title="Bulk Import / Data Synchronization"
-                                                   >
-                                                      <UploadCloud size={12} />
-                                                      <span>{isRTL ? 'استيراد' : 'Import'}</span>
-                                                   </button>
-
-                                                   {/* Export */}
-                                                   <button
-                                                      type="button"
-                                                      onClick={() => toggleTabActionPermission(page.id, tab, 'export')}
-                                                      className={`flex items-center justify-center gap-1.5 px-2 py-1.5 rounded-xl text-[10px] font-bold border transition-all cursor-pointer ${
-                                                         exportEnabled
-                                                           ? 'bg-blue-50 dark:bg-blue-950/40 border-blue-300 dark:border-blue-700 text-blue-700 dark:text-blue-300 shadow-2xs'
-                                                           : 'bg-gray-50 dark:bg-slate-800/50 border-gray-200 dark:border-slate-700 text-gray-400 opacity-60'
-                                                      }`}
-                                                      title="Export records to CSV/PDF"
-                                                   >
-                                                      <Download size={12} />
-                                                      <span>{isRTL ? 'تصدير' : 'Export'}</span>
-                                                   </button>
-                                                </div>
-                                             </div>
-                                          )}
-                                       </div>
+                                          <span className="text-xs font-bold text-gray-600 dark:text-gray-300 group-hover/tab:text-gray-900 dark:group-hover/tab:text-white transition-colors">
+                                            {getLocalizedTabLabel(page.id, tab)}
+                                          </span>
+                                          <input 
+                                             type="checkbox" 
+                                             className="hidden"
+                                             checked={isTabEnabled || false}
+                                             onChange={() => toggleTabCapability(page.id, tab)}
+                                          />
+                                       </label>
                                     );
                                  })}
                               </div>

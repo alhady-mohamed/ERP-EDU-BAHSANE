@@ -45,14 +45,8 @@ import { jsPDF } from 'jspdf';
 import autoTable from 'jspdf-autotable';
 
 export const Instructors = () => {
-  const { instructors, addInstructor, updateInstructor, requestDeletion, faculties, logAction, t, theme, canAccessTab, canPerformAction } = useData();
+  const { instructors, addInstructor, updateInstructor, requestDeletion, faculties, logAction, t, theme } = useData();
   const isRTL = theme.language === 'ar';
-
-  const canViewRegistry = canAccessTab('instructors', 'Registry');
-  const canWriteInstructor = canPerformAction('instructors', 'New Instructor', 'write') || canPerformAction('instructors', 'Registry', 'write');
-  const canUpdateInstructor = canPerformAction('instructors', 'Registry', 'update');
-  const canImportInstructors = canPerformAction('instructors', 'Workload', 'import') || canPerformAction('instructors', 'Registry', 'import');
-  const canExportInstructors = canPerformAction('instructors', 'Registry', 'export');
 
   const [isModalOpen, setIsModalOpen] = useState(false);
   const [editingId, setEditingId] = useState<string | null>(null);
@@ -361,16 +355,6 @@ export const Instructors = () => {
     setIsAllExportOpen(false);
   };
 
-  if (!canViewRegistry) {
-    return (
-      <div className="p-12 text-center bg-white dark:bg-slate-800 rounded-3xl border border-gray-100 dark:border-slate-700 shadow-sm animate-in fade-in duration-300">
-        <ShieldAlert className="w-12 h-12 text-rose-500 mx-auto mb-3" />
-        <h3 className="text-base font-black text-gray-900 dark:text-white uppercase tracking-tight">{t('accessDenied')}</h3>
-        <p className="text-xs text-gray-500 font-medium mt-1">{t('noPermissionMessage') || 'You do not have permission to view instructor records.'}</p>
-      </div>
-    );
-  }
-
   return (
     <div className={`space-y-6 pb-20 ${isRTL ? 'rtl' : 'ltr'}`} dir={isRTL ? 'rtl' : 'ltr'}>
       {/* Institutional Master Header */}
@@ -387,65 +371,57 @@ export const Instructors = () => {
         
         <div className="flex flex-col sm:flex-row items-stretch sm:items-center justify-end gap-3 sm:gap-4 w-full xl:w-auto">
           {/* Action Toolbar Group */}
-          {(canImportInstructors || canExportInstructors) && (
-            <div className="flex flex-col sm:flex-row items-stretch sm:items-center bg-gray-50 dark:bg-slate-900/50 p-1.5 rounded-2xl border border-gray-100 dark:border-slate-800 shadow-inner w-full sm:w-auto gap-1 sm:gap-0">
-               {canImportInstructors && (
-                 <button 
-                    onClick={() => setIsImportModalOpen(true)}
-                    className="flex items-center justify-center sm:justify-start gap-2 px-5 py-2.5 rounded-xl text-[10px] font-black uppercase tracking-widest text-indigo-600 hover:bg-white dark:hover:bg-slate-800 hover:shadow-sm transition-all group"
-                 >
-                    <TableProperties size={16} className="group-hover:rotate-12 transition-transform" /> 
-                    <span>{t('bulkSync')}</span>
-                 </button>
-               )}
-               {canImportInstructors && canExportInstructors && (
-                 <div className="hidden sm:block w-px h-8 bg-gray-200 dark:bg-slate-700 mx-1"></div>
-               )}
-               {canExportInstructors && (
-                 <div className="relative">
-                    <button 
-                       onClick={() => setIsAllExportOpen(!isAllExportOpen)}
-                       className="w-full sm:w-auto flex items-center justify-center sm:justify-start gap-2 px-5 py-2.5 rounded-xl text-[10px] font-black uppercase tracking-widest text-gray-600 dark:text-gray-400 hover:bg-white dark:hover:bg-slate-800 transition-all"
-                    >
-                       <Download size={16} /> 
-                       <span>{t('registryExport')}</span> 
-                       <ChevronDown size={14} className={`transition-transform ${isAllExportOpen ? 'rotate-180' : ''}`} />
-                    </button>
-                    {isAllExportOpen && (
-                      <>
-                        <div className="fixed inset-0 z-10" onClick={() => setIsAllExportOpen(false)}></div>
-                        <div className={`absolute ${isRTL ? 'left-0' : 'right-0'} mt-3 w-64 bg-white dark:bg-slate-800 rounded-2xl shadow-2xl z-20 border border-gray-100 dark:border-slate-700 p-2 overflow-hidden animate-in fade-in zoom-in-95 duration-200`}>
-                           <div className="px-4 py-3 text-[9px] font-black text-gray-400 uppercase tracking-widest border-b dark:border-slate-700 mb-1">{t('institutionalAuditFormats')}</div>
-                           <button onClick={exportAllPDF} className="w-full text-left rtl:text-right px-4 py-3 text-sm flex items-center gap-3 hover:bg-rose-50 dark:hover:bg-rose-900/20 rounded-xl transition-colors group">
-                              <div className="p-2 bg-rose-100 dark:bg-rose-900/30 text-rose-600 rounded-lg group-hover:scale-110 transition-transform"><FileBadge size={18}/></div>
-                              <div className="flex flex-col">
-                                <span className="font-black text-xs">{t('registryPdf')}</span>
-                                <span className="text-[9px] text-gray-400 uppercase font-bold tracking-tight">{t('officialAuditLog')}</span>
-                              </div>
-                           </button>
-                           <button onClick={() => {
-                              const csv = "data:text/csv;charset=utf-8,Name,Email,Faculty,Program,Subject,Salary,Status\n" + filteredList.map(i => `"${i.firstName} ${i.lastName}","${i.email}","${i.faculty}","${i.program}","${i.subject}",${i.salary || 0},"${i.status}"`).join("\n");
-                              const link = document.createElement("a");
-                              link.setAttribute("href", encodeURI(csv));
-                              link.setAttribute("download", `Instructors_Registry_${new Date().toISOString().split('T')[0]}.csv`);
-                              document.body.appendChild(link);
-                              link.click();
-                              document.body.removeChild(link);
-                              setIsAllExportOpen(false);
-                           }} className="w-full text-left rtl:text-right px-4 py-3 text-sm flex items-center gap-3 hover:bg-emerald-50 dark:hover:bg-emerald-900/20 rounded-xl transition-colors group">
-                              <div className="p-2 bg-emerald-100 dark:bg-emerald-900/30 text-emerald-600 rounded-lg group-hover:scale-110 transition-transform"><FileText size={18}/></div>
-                              <div className="flex flex-col">
-                                <span className="font-black text-xs">{t('registryCsv')}</span>
-                                <span className="text-[9px] text-gray-400 uppercase font-bold tracking-tight">{t('excelCompatible')}</span>
-                              </div>
-                           </button>
-                        </div>
-                      </>
-                    )}
-                 </div>
-               )}
-            </div>
-          )}
+          <div className="flex flex-col sm:flex-row items-stretch sm:items-center bg-gray-50 dark:bg-slate-900/50 p-1.5 rounded-2xl border border-gray-100 dark:border-slate-800 shadow-inner w-full sm:w-auto gap-1 sm:gap-0">
+             <button 
+                onClick={() => setIsImportModalOpen(true)}
+                className="flex items-center justify-center sm:justify-start gap-2 px-5 py-2.5 rounded-xl text-[10px] font-black uppercase tracking-widest text-indigo-600 hover:bg-white dark:hover:bg-slate-800 hover:shadow-sm transition-all group"
+             >
+                <TableProperties size={16} className="group-hover:rotate-12 transition-transform" /> 
+                <span>{t('bulkSync')}</span>
+             </button>
+             <div className="hidden sm:block w-px h-8 bg-gray-200 dark:bg-slate-700 mx-1"></div>
+             <div className="relative">
+                <button 
+                   onClick={() => setIsAllExportOpen(!isAllExportOpen)}
+                   className="w-full sm:w-auto flex items-center justify-center sm:justify-start gap-2 px-5 py-2.5 rounded-xl text-[10px] font-black uppercase tracking-widest text-gray-600 dark:text-gray-400 hover:bg-white dark:hover:bg-slate-800 transition-all"
+                >
+                   <Download size={16} /> 
+                   <span>{t('registryExport')}</span> 
+                   <ChevronDown size={14} className={`transition-transform ${isAllExportOpen ? 'rotate-180' : ''}`} />
+                </button>
+                {isAllExportOpen && (
+                  <>
+                    <div className="fixed inset-0 z-10" onClick={() => setIsAllExportOpen(false)}></div>
+                    <div className={`absolute ${isRTL ? 'left-0' : 'right-0'} mt-3 w-64 bg-white dark:bg-slate-800 rounded-2xl shadow-2xl z-20 border border-gray-100 dark:border-slate-700 p-2 overflow-hidden animate-in fade-in zoom-in-95 duration-200`}>
+                       <div className="px-4 py-3 text-[9px] font-black text-gray-400 uppercase tracking-widest border-b dark:border-slate-700 mb-1">{t('institutionalAuditFormats')}</div>
+                       <button onClick={exportAllPDF} className="w-full text-left rtl:text-right px-4 py-3 text-sm flex items-center gap-3 hover:bg-rose-50 dark:hover:bg-rose-900/20 rounded-xl transition-colors group">
+                          <div className="p-2 bg-rose-100 dark:bg-rose-900/30 text-rose-600 rounded-lg group-hover:scale-110 transition-transform"><FileBadge size={18}/></div>
+                          <div className="flex flex-col">
+                            <span className="font-black text-xs">{t('registryPdf')}</span>
+                            <span className="text-[9px] text-gray-400 uppercase font-bold tracking-tight">{t('officialAuditLog')}</span>
+                          </div>
+                       </button>
+                       <button onClick={() => {
+                          const csv = "data:text/csv;charset=utf-8,Name,Email,Faculty,Program,Subject,Salary,Status\n" + filteredList.map(i => `"${i.firstName} ${i.lastName}","${i.email}","${i.faculty}","${i.program}","${i.subject}",${i.salary || 0},"${i.status}"`).join("\n");
+                          const link = document.createElement("a");
+                          link.setAttribute("href", encodeURI(csv));
+                          link.setAttribute("download", `Instructors_Registry_${new Date().toISOString().split('T')[0]}.csv`);
+                          document.body.appendChild(link);
+                          link.click();
+                          document.body.removeChild(link);
+                          setIsAllExportOpen(false);
+                       }} className="w-full text-left rtl:text-right px-4 py-3 text-sm flex items-center gap-3 hover:bg-emerald-50 dark:hover:bg-emerald-900/20 rounded-xl transition-colors group">
+                          <div className="p-2 bg-emerald-100 dark:bg-emerald-900/30 text-emerald-600 rounded-lg group-hover:scale-110 transition-transform"><FileText size={18}/></div>
+                          <div className="flex flex-col">
+                            <span className="font-black text-xs">{t('registryCsv')}</span>
+                            <span className="text-[9px] text-gray-400 uppercase font-bold tracking-tight">{t('excelCompatible')}</span>
+                          </div>
+                       </button>
+                    </div>
+                  </>
+                )}
+             </div>
+          </div>
 
           <div className="relative group w-full sm:w-64 transition-all duration-300">
              <Search className={`absolute ${isRTL ? 'right-4' : 'left-4'} top-1/2 -translate-y-1/2 text-gray-400 group-focus-within:text-indigo-500 transition-colors`} size={18} />
@@ -459,12 +435,10 @@ export const Instructors = () => {
              />
           </div>
 
-          {canWriteInstructor && (
-            <Button onClick={handleOpenAdd} className="h-12 px-6 sm:px-8 rounded-2xl shadow-xl shadow-indigo-500/20 font-black uppercase text-[10px] tracking-widest bg-indigo-600 hover:bg-indigo-700 text-white transition-all active:scale-95 shrink-0 flex items-center justify-center gap-2">
-              <Plus size={20} />
-              <span>{t('addStaffMember')}</span>
-            </Button>
-          )}
+          <Button onClick={handleOpenAdd} className="h-12 px-6 sm:px-8 rounded-2xl shadow-xl shadow-indigo-500/20 font-black uppercase text-[10px] tracking-widest bg-indigo-600 hover:bg-indigo-700 text-white transition-all active:scale-95 shrink-0 flex items-center justify-center gap-2">
+            <Plus size={20} />
+            <span>{t('addStaffMember')}</span>
+          </Button>
         </div>
       </div>
 

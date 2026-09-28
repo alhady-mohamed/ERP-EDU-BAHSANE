@@ -3,21 +3,10 @@ export type Role = 'student' | 'instructor' | 'admin';
 
 export type SystemRole = string;
 
-export type TabAction = 'read' | 'write' | 'update' | 'import' | 'export';
-
-export interface TabActionPermissions {
-  read?: boolean;
-  write?: boolean;
-  update?: boolean;
-  import?: boolean;
-  export?: boolean;
-}
-
 export interface RoleDefinition {
   id: string;
   name: string;
   capabilities: Record<string, string[]>; // pageId -> [enabledTabIds]
-  permissions?: Record<string, TabActionPermissions>; // key: `${pageId}:${tabId}` -> granular action flags
   isLocked?: boolean;
 }
 

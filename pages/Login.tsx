@@ -495,6 +495,39 @@ export const Login: React.FC<LoginProps> = ({ onBack }) => {
                   </label>
                 </div>
 
+                {/* Quick Demo Credentials */}
+                <div className="pt-2 pb-0.5">
+                  <div className="flex items-center justify-between text-[11px] text-slate-400 dark:text-slate-500 mb-1.5 font-semibold">
+                    <span>{curr.quickDemo}</span>
+                  </div>
+                  <div className="grid grid-cols-2 gap-2">
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setUsername('admin');
+                        setPassword('admin');
+                        setError('');
+                      }}
+                      className="px-2.5 py-1.5 rounded-xl bg-slate-100/90 hover:bg-slate-200/90 dark:bg-slate-800/80 dark:hover:bg-slate-700/80 text-slate-700 dark:text-slate-200 text-xs font-semibold border border-slate-200/80 dark:border-slate-700/80 transition-all text-center cursor-pointer flex items-center justify-center gap-1.5"
+                    >
+                      <span className="w-1.5 h-1.5 rounded-full" style={{ backgroundColor: theme.primaryColor }} />
+                      <span>{curr.adminRole}</span>
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setUsername('registrar');
+                        setPassword('password');
+                        setError('');
+                      }}
+                      className="px-2.5 py-1.5 rounded-xl bg-slate-100/90 hover:bg-slate-200/90 dark:bg-slate-800/80 dark:hover:bg-slate-700/80 text-slate-700 dark:text-slate-200 text-xs font-semibold border border-slate-200/80 dark:border-slate-700/80 transition-all text-center cursor-pointer flex items-center justify-center gap-1.5"
+                    >
+                      <span className="w-1.5 h-1.5 rounded-full bg-sky-500" />
+                      <span>{curr.registrarRole}</span>
+                    </button>
+                  </div>
+                </div>
+
                 {/* Submit CTA Button */}
                 <button
                   type="submit"
