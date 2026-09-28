@@ -113,7 +113,7 @@ export const PublicAcademics: React.FC<PublicAcademicsProps> = ({ onBack, onLogi
                     {/* Zone 1: Academic Institution Wordmark */}
                     <div 
                         onClick={onBack}
-                        className="flex items-center gap-2.5 sm:gap-3 min-w-0 cursor-pointer group"
+                        className="flex items-center gap-2.5 sm:gap-3 min-w-0 shrink-0 cursor-pointer group"
                         title={pt.nav.backToOverview}
                         role="button"
                         tabIndex={0}
@@ -129,11 +129,11 @@ export const PublicAcademics: React.FC<PublicAcademicsProps> = ({ onBack, onLogi
                             )}
                         </div>
                         <div className="flex flex-col min-w-0">
-                            <span className="font-black text-sm sm:text-base md:text-lg tracking-tight text-slate-900 dark:text-white leading-tight truncate max-w-[130px] xs:max-w-[170px] sm:max-w-[260px]">
+                            <span className="font-black text-sm sm:text-base md:text-lg tracking-tight text-slate-900 dark:text-white leading-tight truncate max-w-[130px] xs:max-w-[170px] sm:max-w-[260px] md:max-w-[320px] lg:max-w-[360px]">
                                 {(universityInfo?.name && universityInfo.name !== 'University Name') ? universityInfo.name : 'EduBahsane'}
                             </span>
                             <span 
-                                className="text-[9px] sm:text-[10.5px] font-bold tracking-wider uppercase truncate"
+                                className="text-[9px] sm:text-[10.5px] font-bold tracking-wider uppercase truncate max-w-[130px] xs:max-w-[170px] sm:max-w-[260px] md:max-w-[320px] lg:max-w-[360px]"
                                 style={{ color: theme.primaryColor }}
                             >
                                 {pt.nav.centerOfExcellence}
@@ -142,13 +142,13 @@ export const PublicAcademics: React.FC<PublicAcademicsProps> = ({ onBack, onLogi
                     </div>
 
                     {/* Zone 2: Primary Navigation Links (Desktop) */}
-                    <div className="hidden lg:flex items-center gap-8 text-sm font-medium text-slate-600 dark:text-slate-300">
-                        <button onClick={onBack} className="hover:text-primary transition-colors">
+                    <div className="hidden lg:flex items-center gap-6 xl:gap-8 text-sm font-medium text-slate-600 dark:text-slate-300 whitespace-nowrap">
+                        <button onClick={onBack} className="hover:text-primary transition-colors whitespace-nowrap shrink-0 cursor-pointer">
                             {pt.nav.features}
                         </button>
                         <button 
                             onClick={() => window.scrollTo({ top: 0, behavior: 'smooth' })} 
-                            className="font-semibold transition-colors"
+                            className="font-semibold transition-colors whitespace-nowrap shrink-0 cursor-pointer"
                             style={{ color: theme.primaryColor }}
                         >
                             {pt.nav.academics}
@@ -161,7 +161,7 @@ export const PublicAcademics: React.FC<PublicAcademicsProps> = ({ onBack, onLogi
                                     if (el) el.scrollIntoView({ behavior: 'smooth' });
                                 }, 50);
                             }} 
-                            className="hover:text-primary transition-colors"
+                            className="hover:text-primary transition-colors whitespace-nowrap shrink-0 cursor-pointer"
                         >
                             {pt.nav.governance}
                         </button>
@@ -173,14 +173,14 @@ export const PublicAcademics: React.FC<PublicAcademicsProps> = ({ onBack, onLogi
                                     if (el) el.scrollIntoView({ behavior: 'smooth' });
                                 }, 50);
                             }} 
-                            className="hover:text-primary transition-colors"
+                            className="hover:text-primary transition-colors whitespace-nowrap shrink-0 cursor-pointer"
                         >
                             {pt.nav.accreditation}
                         </button>
                     </div>
 
                     {/* Zone 3: Actions & Quick Utilities (Responsive) */}
-                    <div className="flex items-center gap-1.5 sm:gap-2.5">
+                    <div className="flex items-center gap-1.5 sm:gap-2.5 shrink-0">
                         {/* Mobile Quick Search Button */}
                         <button 
                             onClick={() => setIsLookupModalOpen(true)}

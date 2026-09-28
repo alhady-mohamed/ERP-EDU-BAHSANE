@@ -66,7 +66,7 @@ export const Landing = ({ onLogin, onAcademics }: { onLogin: () => void, onAcade
             <nav className="fixed top-0 w-full z-50 bg-white/95 dark:bg-slate-900/95 backdrop-blur-md border-b border-slate-200/80 dark:border-slate-800/80 transition-all duration-300">
                 <div className="max-w-7xl mx-auto px-3.5 sm:px-6 lg:px-8 h-16 sm:h-20 flex items-center justify-between">
                     {/* Zone 1: Academic Institution Wordmark */}
-                    <div className="flex items-center gap-2.5 sm:gap-3 min-w-0">
+                    <div className="flex items-center gap-2.5 sm:gap-3 min-w-0 shrink-0">
                         <div 
                             className="w-9 h-9 sm:w-10 sm:h-10 rounded-xl flex items-center justify-center text-white overflow-hidden shrink-0"
                             style={{ backgroundColor: theme.primaryColor, boxShadow: `0 4px 14px 0 ${theme.primaryColor}55` }}
@@ -78,11 +78,11 @@ export const Landing = ({ onLogin, onAcademics }: { onLogin: () => void, onAcade
                             )}
                         </div>
                         <div className="flex flex-col min-w-0">
-                            <span className="font-black text-sm sm:text-base md:text-lg tracking-tight text-slate-900 dark:text-white leading-tight truncate max-w-[130px] xs:max-w-[170px] sm:max-w-[260px]">
+                            <span className="font-black text-sm sm:text-base md:text-lg tracking-tight text-slate-900 dark:text-white leading-tight truncate max-w-[130px] xs:max-w-[170px] sm:max-w-[260px] md:max-w-[320px] lg:max-w-[360px]">
                                 {(universityInfo?.name && universityInfo.name !== 'University Name') ? universityInfo.name : 'EduBahsane'}
                             </span>
                             <span 
-                                className="text-[9px] sm:text-[10.5px] font-bold tracking-wider uppercase truncate"
+                                className="text-[9px] sm:text-[10.5px] font-bold tracking-wider uppercase truncate max-w-[130px] xs:max-w-[170px] sm:max-w-[260px] md:max-w-[320px] lg:max-w-[360px]"
                                 style={{ color: theme.primaryColor }}
                             >
                                 {pt.nav.centerOfExcellence}
@@ -91,25 +91,25 @@ export const Landing = ({ onLogin, onAcademics }: { onLogin: () => void, onAcade
                     </div>
 
                     {/* Zone 2: Primary Navigation Links (Desktop) */}
-                    <div className="hidden lg:flex items-center gap-8 text-sm font-medium text-slate-600 dark:text-slate-300">
-                        <a href="#features" className="hover:text-primary transition-colors">
+                    <div className="hidden lg:flex items-center gap-6 xl:gap-8 text-sm font-medium text-slate-600 dark:text-slate-300 whitespace-nowrap">
+                        <a href="#features" className="hover:text-primary transition-colors whitespace-nowrap shrink-0">
                             {pt.nav.features}
                         </a>
                         {onAcademics && (
-                            <button onClick={onAcademics} className="hover:text-primary transition-colors">
+                            <button onClick={onAcademics} className="hover:text-primary transition-colors whitespace-nowrap shrink-0 cursor-pointer">
                                 {pt.nav.academics}
                             </button>
                         )}
-                        <a href="#governance" className="hover:text-primary transition-colors">
+                        <a href="#governance" className="hover:text-primary transition-colors whitespace-nowrap shrink-0">
                             {pt.nav.governance}
                         </a>
-                        <a href="#testimonials" className="hover:text-primary transition-colors">
+                        <a href="#testimonials" className="hover:text-primary transition-colors whitespace-nowrap shrink-0">
                             {pt.nav.accreditation}
                         </a>
                     </div>
 
                     {/* Zone 3: Actions & Quick Utilities (Responsive) */}
-                    <div className="flex items-center gap-1.5 sm:gap-2.5">
+                    <div className="flex items-center gap-1.5 sm:gap-2.5 shrink-0">
                         {/* Mobile Quick Search Button */}
                         <button 
                             onClick={() => setIsLookupModalOpen(true)}
