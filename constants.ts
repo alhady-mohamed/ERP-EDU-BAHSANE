@@ -25,7 +25,7 @@ export const SYSTEM_PAGES = [
   { id: 'instructors', label: 'Instructors', tabs: ['Registry', 'New Appointment', 'Bulk Sync'] },
   { id: 'hr', label: 'Human Resources', tabs: ['Dashboard', 'Employees', 'Leave Management', 'Recruitment', 'Payroll'] },
   { id: 'courses', label: 'Courses', tabs: ['Catalog', 'New Module', 'Bulk Sync'] },
-  { id: 'academics', label: 'Academics', tabs: ['Faculties', 'Staffs', 'Classes', 'Facilities', 'Shifts'] },
+  { id: 'academics', label: 'Academics', tabs: ['Faculties', 'Classes', 'Facilities', 'Shifts'] },
   { id: 'exams', label: 'Exams', tabs: ['Registry', 'Schedule', 'Transcript History', 'Bulk Sync'] },
   { id: 'attendance', label: 'Attendance', tabs: ['Registry', 'Daily Presence', 'Batch Audit', 'Bulk Sync'] },
   { id: 'finance', label: 'Finance', tabs: ['Money Summary', 'Current Payments', 'Closing the Month', 'Find Trans History', 'Settings'] },
@@ -64,7 +64,7 @@ export const INITIAL_ROLE_DEFINITIONS: RoleDefinition[] = [
     name: 'Faculty Head', 
     capabilities: {
       'dashboard': ['Summary'],
-      'academics': ['Faculties', 'Staffs', 'Classes'],
+      'academics': ['Faculties', 'Classes'],
       'courses': ['Catalog', 'New Module'],
       'instructors': ['Registry']
     }

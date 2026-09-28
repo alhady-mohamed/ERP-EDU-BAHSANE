@@ -57,12 +57,45 @@ export const Academics = () => {
     instructors,
     classes, addClass, updateClass, deleteClass,
     students, requestDeletion, courses, attendance, currentUser,
-    theme, t
+    theme, t, canAccessTab, canPerformAction
   } = useData();
 
   const isRTL = theme?.language === 'ar';
 
-  const [activeTab, setActiveTab] = useState<AcademicTab>('faculties');
+  const allAcademicTabs = useMemo(() => [
+    { id: 'faculties' as AcademicTab, label: t('facultiesTab'), icon: Landmark, permName: 'Faculties' },
+    { id: 'classes' as AcademicTab, label: t('classesTab'), icon: Presentation, permName: 'Classes' },
+    { id: 'facilities' as AcademicTab, label: t('facilitiesTab'), icon: Building2, permName: 'Facilities' },
+    { id: 'shifts' as AcademicTab, label: t('shiftsTab'), icon: Clock, permName: 'Shifts' }
+  ], [t]);
+
+  const accessibleAcademicTabs = useMemo(() => {
+    return allAcademicTabs.filter(tab => canAccessTab('academics', tab.permName));
+  }, [allAcademicTabs, canAccessTab]);
+
+  const [activeTab, setActiveTab] = useState<AcademicTab>(() => {
+    const accessible = allAcademicTabs.filter(tab => canAccessTab('academics', tab.permName));
+    return accessible[0]?.id || 'faculties';
+  });
+
+  useEffect(() => {
+    if (accessibleAcademicTabs.length > 0 && !accessibleAcademicTabs.some(t => t.id === activeTab)) {
+      setActiveTab(accessibleAcademicTabs[0].id);
+    }
+  }, [accessibleAcademicTabs, activeTab]);
+
+  const currentTabPermName = useMemo(() => {
+    if (activeTab === 'faculties') return 'Faculties';
+    if (activeTab === 'classes') return 'Classes';
+    if (activeTab === 'facilities') return 'Facilities';
+    return 'Shifts';
+  }, [activeTab]);
+
+  const canWriteCurrent = canPerformAction('academics', currentTabPermName, 'write');
+  const canUpdateCurrent = canPerformAction('academics', currentTabPermName, 'update');
+  const canImportCurrent = canPerformAction('academics', currentTabPermName, 'import');
+  const canExportCurrent = canPerformAction('academics', currentTabPermName, 'export');
+
   const [classDetailTab, setClassDetailTab] = useState<ClassDetailTab>('overview');
   const [facultyDetailTab, setFacultyDetailTab] = useState<FacultyDetailTab>('overview');
   const [searchTerm, setSearchTerm] = useState('');
@@ -505,34 +538,44 @@ export const Academics = () => {
           </div>
           
           <div className="flex flex-col sm:flex-row items-stretch sm:items-center justify-end gap-3 sm:gap-4 w-full xl:w-auto">
-             <div className="flex bg-gray-50 dark:bg-slate-900/50 p-1.5 rounded-2xl border border-gray-100 dark:border-slate-700 shadow-inner">
-                <button onClick={() => setIsImportModalOpen(true)} className="flex items-center justify-center sm:justify-start gap-2 px-5 py-2.5 rounded-xl text-[10px] font-black uppercase tracking-widest text-indigo-600 hover:bg-white dark:hover:bg-slate-800 hover:shadow-sm transition-all group">
-                   <TableProperties size={16} className="group-hover:rotate-12 transition-transform" /> {t('bulkSync')}
-                </button>
-                <div className="hidden sm:block w-px h-8 bg-gray-200 dark:bg-slate-700 mx-1"></div>
-                <div className="sm:hidden h-px w-full bg-gray-200 dark:bg-slate-700 my-1"></div>
-                <div className="relative">
-                   <button onClick={() => setIsExportMenuOpen(!isExportMenuOpen)} className="flex items-center justify-center sm:justify-start gap-2 px-5 py-2.5 rounded-xl text-[10px] font-black uppercase tracking-widest text-gray-600 dark:text-gray-400 hover:bg-gray-200 dark:hover:bg-slate-700 transition-all">
-                      <Download size={16} /> {t('registryExport')} <ChevronDown size={14} className={isExportMenuOpen ? 'rotate-180' : ''} />
-                   </button>
-                   {isExportMenuOpen && (
+             {(canImportCurrent || canExportCurrent) && (
+                <div className="flex bg-gray-50 dark:bg-slate-900/50 p-1.5 rounded-2xl border border-gray-100 dark:border-slate-700 shadow-inner">
+                   {canImportCurrent && (
+                      <button onClick={() => setIsImportModalOpen(true)} className="flex items-center justify-center sm:justify-start gap-2 px-5 py-2.5 rounded-xl text-[10px] font-black uppercase tracking-widest text-indigo-600 hover:bg-white dark:hover:bg-slate-800 hover:shadow-sm transition-all group">
+                         <TableProperties size={16} className="group-hover:rotate-12 transition-transform" /> {t('bulkSync')}
+                      </button>
+                   )}
+                   {canImportCurrent && canExportCurrent && (
                       <>
-                         <div className="fixed inset-0 z-10" onClick={() => setIsExportMenuOpen(false)}></div>
-                         <div className={`absolute ${isRTL ? 'left-0' : 'right-0'} mt-3 w-64 bg-white dark:bg-slate-800 rounded-2xl shadow-2xl z-20 border border-gray-100 dark:border-slate-700 p-2 overflow-hidden animate-in fade-in zoom-in-95 duration-300`}>
-                            <div className="px-4 py-3 text-[9px] font-black text-gray-400 uppercase tracking-widest border-b dark:border-slate-700 mb-1">{t('auditFormats')}</div>
-                            <button onClick={exportRegistryCSV} className="w-full text-left px-4 py-3 text-sm flex items-center gap-3 hover:bg-emerald-50 dark:hover:bg-emerald-900/20 rounded-xl transition-colors group">
-                               <div className="p-2 bg-emerald-100 dark:bg-emerald-900/30 text-emerald-600 rounded-lg group-hover:scale-110 transition-transform"><FileText size={18}/></div>
-                               <div className="flex flex-col"><span className="font-black text-xs">{t('registryCsv')}</span><span className="text-[9px] text-gray-400 uppercase font-bold tracking-tight">{t('excelSpreadsheet')}</span></div>
-                            </button>
-                            <button onClick={exportRegistryPDF} className="w-full text-left px-4 py-3 text-sm flex items-center gap-3 hover:bg-rose-50 dark:hover:bg-rose-900/20 rounded-xl transition-colors group">
-                               <div className="p-2 bg-rose-100 dark:bg-rose-900/30 text-rose-600 rounded-lg group-hover:scale-110 transition-transform"><FileBadge size={18}/></div>
-                               <div className="flex flex-col"><span className="font-black text-xs">{t('registryPdf')}</span><span className="text-[9px] text-gray-400 uppercase font-bold tracking-tight">{t('officialAuditLog')}</span></div>
-                            </button>
-                         </div>
+                         <div className="hidden sm:block w-px h-8 bg-gray-200 dark:bg-slate-700 mx-1"></div>
+                         <div className="sm:hidden h-px w-full bg-gray-200 dark:bg-slate-700 my-1"></div>
                       </>
                    )}
+                   {canExportCurrent && (
+                      <div className="relative">
+                         <button onClick={() => setIsExportMenuOpen(!isExportMenuOpen)} className="flex items-center justify-center sm:justify-start gap-2 px-5 py-2.5 rounded-xl text-[10px] font-black uppercase tracking-widest text-gray-600 dark:text-gray-400 hover:bg-gray-200 dark:hover:bg-slate-700 transition-all">
+                            <Download size={16} /> {t('registryExport')} <ChevronDown size={14} className={isExportMenuOpen ? 'rotate-180' : ''} />
+                         </button>
+                         {isExportMenuOpen && (
+                            <>
+                               <div className="fixed inset-0 z-10" onClick={() => setIsExportMenuOpen(false)}></div>
+                               <div className={`absolute ${isRTL ? 'left-0' : 'right-0'} mt-3 w-64 bg-white dark:bg-slate-800 rounded-2xl shadow-2xl z-20 border border-gray-100 dark:border-slate-700 p-2 overflow-hidden animate-in fade-in zoom-in-95 duration-300`}>
+                                  <div className="px-4 py-3 text-[9px] font-black text-gray-400 uppercase tracking-widest border-b dark:border-slate-700 mb-1">{t('auditFormats')}</div>
+                                  <button onClick={exportRegistryCSV} className="w-full text-left px-4 py-3 text-sm flex items-center gap-3 hover:bg-emerald-50 dark:hover:bg-emerald-900/20 rounded-xl transition-colors group">
+                                     <div className="p-2 bg-emerald-100 dark:bg-emerald-900/30 text-emerald-600 rounded-lg group-hover:scale-110 transition-transform"><FileText size={18}/></div>
+                                     <div className="flex flex-col"><span className="font-black text-xs">{t('registryCsv')}</span><span className="text-[9px] text-gray-400 uppercase font-bold tracking-tight">{t('excelSpreadsheet')}</span></div>
+                                  </button>
+                                  <button onClick={exportRegistryPDF} className="w-full text-left px-4 py-3 text-sm flex items-center gap-3 hover:bg-rose-50 dark:hover:bg-rose-900/20 rounded-xl transition-colors group">
+                                     <div className="p-2 bg-rose-100 dark:bg-rose-900/30 text-rose-600 rounded-lg group-hover:scale-110 transition-transform"><FileBadge size={18}/></div>
+                                     <div className="flex flex-col"><span className="font-black text-xs">{t('registryPdf')}</span><span className="text-[9px] text-gray-400 uppercase font-bold tracking-tight">{t('officialAuditLog')}</span></div>
+                                  </button>
+                               </div>
+                            </>
+                         )}
+                      </div>
+                   )}
                 </div>
-             </div>
+             )}
 
              <div className="relative group w-full sm:w-64 transition-all duration-300">
                 <Search className={`absolute ${isRTL ? 'right-4' : 'left-4'} top-1/2 -translate-y-1/2 text-gray-400 group-focus-within:text-indigo-500 transition-colors`} size={18} />
@@ -546,82 +589,95 @@ export const Academics = () => {
                 />
              </div>
 
-             <Button onClick={handleOpenAdd} className={`h-12 px-7 rounded-2xl shadow-xl font-black uppercase text-[10px] tracking-widest transition-all active:scale-95 shrink-0 ${
-                activeTab === 'facilities' ? 'bg-emerald-600 hover:bg-emerald-700 shadow-emerald-500/20 text-white' : 
-                activeTab === 'shifts' ? 'bg-amber-600 hover:bg-amber-700 shadow-amber-500/20 text-white' :
-                activeTab === 'classes' ? 'bg-purple-600 hover:bg-purple-700 shadow-purple-500/20 text-white' :
-                'bg-indigo-600 hover:bg-indigo-700 shadow-indigo-500/20 text-white'
-             }`}>
-                <Plus size={18} className={isRTL ? "ml-2" : "mr-2"} /> {getAddLabel()}
-             </Button>
+             {canWriteCurrent && (
+                <Button onClick={handleOpenAdd} className={`h-12 px-7 rounded-2xl shadow-xl font-black uppercase text-[10px] tracking-widest transition-all active:scale-95 shrink-0 ${
+                   activeTab === 'facilities' ? 'bg-emerald-600 hover:bg-emerald-700 shadow-emerald-500/20 text-white' : 
+                   activeTab === 'shifts' ? 'bg-amber-600 hover:bg-amber-700 shadow-amber-500/20 text-white' :
+                   activeTab === 'classes' ? 'bg-purple-600 hover:bg-purple-700 shadow-purple-500/20 text-white' :
+                   'bg-indigo-600 hover:bg-indigo-700 shadow-indigo-500/20 text-white'
+                }`}>
+                   <Plus size={18} className={isRTL ? "ml-2" : "mr-2"} /> {getAddLabel()}
+                </Button>
+             )}
           </div>
        </div>
 
-       {/* Executive KPI Metric Row */}
-       <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
-          <div className="bg-white dark:bg-slate-800 p-5 rounded-3xl border border-gray-100 dark:border-slate-700 shadow-sm flex items-center justify-between">
-             <div>
-                <p className="text-[10px] font-black uppercase tracking-wider text-gray-400">{t('facultiesTab')}</p>
-                <h3 className="text-2xl font-black text-gray-900 dark:text-white mt-1">{academicMetrics.totalFaculties}</h3>
-                <span className="text-[11px] font-semibold text-indigo-600">{academicMetrics.totalPrograms} {t('programs')}</span>
+       {/* Executive KPI Metric Row - Only displays metrics for permitted tabs */}
+       <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+          {canAccessTab('academics', 'Faculties') && (
+             <div className="bg-white dark:bg-slate-800 p-5 rounded-3xl border border-gray-100 dark:border-slate-700 shadow-sm flex items-center justify-between">
+                <div>
+                   <p className="text-[10px] font-black uppercase tracking-wider text-gray-400">{t('facultiesTab')}</p>
+                   <h3 className="text-2xl font-black text-gray-900 dark:text-white mt-1">{academicMetrics.totalFaculties}</h3>
+                   <span className="text-[11px] font-semibold text-indigo-600">{academicMetrics.totalPrograms} {t('programs')}</span>
+                </div>
+                <div className="w-12 h-12 rounded-2xl bg-indigo-50 dark:bg-indigo-900/30 text-indigo-600 flex items-center justify-center shrink-0">
+                   <Landmark size={24} />
+                </div>
              </div>
-             <div className="w-12 h-12 rounded-2xl bg-indigo-50 dark:bg-indigo-900/30 text-indigo-600 flex items-center justify-center shrink-0">
-                <Landmark size={24} />
-             </div>
-          </div>
+          )}
 
-          <div className="bg-white dark:bg-slate-800 p-5 rounded-3xl border border-gray-100 dark:border-slate-700 shadow-sm flex items-center justify-between">
-             <div>
-                <p className="text-[10px] font-black uppercase tracking-wider text-gray-400">{t('classesTab')}</p>
-                <h3 className="text-2xl font-black text-gray-900 dark:text-white mt-1">{academicMetrics.totalClasses}</h3>
-                <span className="text-[11px] font-semibold text-purple-600">{academicMetrics.totalEnrolledStudents} {t('enrolledStudents')}</span>
+          {canAccessTab('academics', 'Classes') && (
+             <div className="bg-white dark:bg-slate-800 p-5 rounded-3xl border border-gray-100 dark:border-slate-700 shadow-sm flex items-center justify-between">
+                <div>
+                   <p className="text-[10px] font-black uppercase tracking-wider text-gray-400">{t('classesTab')}</p>
+                   <h3 className="text-2xl font-black text-gray-900 dark:text-white mt-1">{academicMetrics.totalClasses}</h3>
+                   <span className="text-[11px] font-semibold text-purple-600">{academicMetrics.totalEnrolledStudents} {t('enrolledStudents')}</span>
+                </div>
+                <div className="w-12 h-12 rounded-2xl bg-purple-50 dark:bg-purple-900/30 text-purple-600 flex items-center justify-center shrink-0">
+                   <Presentation size={24} />
+                </div>
              </div>
-             <div className="w-12 h-12 rounded-2xl bg-purple-50 dark:bg-purple-900/30 text-purple-600 flex items-center justify-center shrink-0">
-                <Presentation size={24} />
-             </div>
-          </div>
+          )}
 
-          <div className="bg-white dark:bg-slate-800 p-5 rounded-3xl border border-gray-100 dark:border-slate-700 shadow-sm flex items-center justify-between">
-             <div>
-                <p className="text-[10px] font-black uppercase tracking-wider text-gray-400">{t('facilitiesTab')}</p>
-                <h3 className="text-2xl font-black text-gray-900 dark:text-white mt-1">{academicMetrics.totalFacilities}</h3>
-                <span className="text-[11px] font-semibold text-emerald-600">{academicMetrics.totalFacilityCapacity} {t('paxUnit')}</span>
+          {canAccessTab('academics', 'Facilities') && (
+             <div className="bg-white dark:bg-slate-800 p-5 rounded-3xl border border-gray-100 dark:border-slate-700 shadow-sm flex items-center justify-between">
+                <div>
+                   <p className="text-[10px] font-black uppercase tracking-wider text-gray-400">{t('facilitiesTab')}</p>
+                   <h3 className="text-2xl font-black text-gray-900 dark:text-white mt-1">{academicMetrics.totalFacilities}</h3>
+                   <span className="text-[11px] font-semibold text-emerald-600">{academicMetrics.totalFacilityCapacity} {t('paxUnit')}</span>
+                </div>
+                <div className="w-12 h-12 rounded-2xl bg-emerald-50 dark:bg-emerald-900/30 text-emerald-600 flex items-center justify-center shrink-0">
+                   <Building2 size={24} />
+                </div>
              </div>
-             <div className="w-12 h-12 rounded-2xl bg-emerald-50 dark:bg-emerald-900/30 text-emerald-600 flex items-center justify-center shrink-0">
-                <Building2 size={24} />
-             </div>
-          </div>
+          )}
 
-          <div className="bg-white dark:bg-slate-800 p-5 rounded-3xl border border-gray-100 dark:border-slate-700 shadow-sm flex items-center justify-between">
-             <div>
-                <p className="text-[10px] font-black uppercase tracking-wider text-gray-400">{t('shiftsTab')}</p>
-                <h3 className="text-2xl font-black text-gray-900 dark:text-white mt-1">{academicMetrics.totalShifts}</h3>
-                <span className="text-[11px] font-semibold text-amber-600">{t('shiftCycle')}</span>
+          {canAccessTab('academics', 'Shifts') && (
+             <div className="bg-white dark:bg-slate-800 p-5 rounded-3xl border border-gray-100 dark:border-slate-700 shadow-sm flex items-center justify-between">
+                <div>
+                   <p className="text-[10px] font-black uppercase tracking-wider text-gray-400">{t('shiftsTab')}</p>
+                   <h3 className="text-2xl font-black text-gray-900 dark:text-white mt-1">{academicMetrics.totalShifts}</h3>
+                   <span className="text-[11px] font-semibold text-amber-600">{t('shiftCycle')}</span>
+                </div>
+                <div className="w-12 h-12 rounded-2xl bg-amber-50 dark:bg-amber-900/30 text-amber-600 flex items-center justify-center shrink-0">
+                   <Clock size={24} />
+                </div>
              </div>
-             <div className="w-12 h-12 rounded-2xl bg-amber-50 dark:bg-amber-900/30 text-amber-600 flex items-center justify-center shrink-0">
-                <Clock size={24} />
-             </div>
-          </div>
+          )}
        </div>
 
-       {/* Tab Switcher */}
-       <div className="flex flex-wrap gap-2 p-1.5 bg-slate-100 dark:bg-slate-900/50 rounded-[1.5rem] w-fit border border-slate-200 dark:border-slate-800">
-          {[
-            { id: 'faculties', label: t('facultiesTab'), icon: Landmark },
-            { id: 'classes', label: t('classesTab'), icon: Presentation },
-            { id: 'facilities', label: t('facilitiesTab'), icon: Building2 },
-            { id: 'shifts', label: t('shiftsTab'), icon: Clock }
-          ].map(tab => (
-            <button 
-              key={tab.id}
-              onClick={() => { setActiveTab(tab.id as AcademicTab); setSearchTerm(''); }}
-              className={`flex items-center gap-2 px-6 py-2.5 rounded-xl text-[10px] font-black uppercase tracking-widest transition-all ${activeTab === tab.id ? 'bg-white dark:bg-slate-800 text-indigo-600 shadow-md border border-slate-100 dark:border-slate-700' : 'text-gray-500 hover:text-gray-700 dark:hover:text-gray-300'}`}
-            >
-              <tab.icon size={16} />
-              {tab.label}
-            </button>
-          ))}
-       </div>
+       {accessibleAcademicTabs.length === 0 ? (
+          <div className="p-12 text-center bg-white dark:bg-slate-800 rounded-3xl border border-gray-100 dark:border-slate-700 shadow-sm animate-in fade-in duration-300">
+             <ShieldAlert className="w-12 h-12 text-rose-500 mx-auto mb-3" />
+             <h3 className="text-base font-black text-gray-900 dark:text-white uppercase tracking-tight">{t('accessDenied')}</h3>
+             <p className="text-xs text-gray-500 font-medium mt-1">{t('noPermissionMessage') || 'You do not have permission to view academic tabs. Please contact your system administrator.'}</p>
+          </div>
+       ) : (
+          /* Tab Switcher */
+          <div className="flex flex-wrap gap-2 p-1.5 bg-slate-100 dark:bg-slate-900/50 rounded-[1.5rem] w-fit border border-slate-200 dark:border-slate-800">
+             {accessibleAcademicTabs.map(tab => (
+               <button 
+                 key={tab.id}
+                 onClick={() => { setActiveTab(tab.id as AcademicTab); setSearchTerm(''); }}
+                 className={`flex items-center gap-2 px-6 py-2.5 rounded-xl text-[10px] font-black uppercase tracking-widest transition-all ${activeTab === tab.id ? 'bg-white dark:bg-slate-800 text-indigo-600 shadow-md border border-slate-100 dark:border-slate-700' : 'text-gray-500 hover:text-gray-700 dark:hover:text-gray-300'}`}
+               >
+                 <tab.icon size={16} />
+                 {tab.label}
+               </button>
+             ))}
+          </div>
+       )}
 
        {/* Secondary Filter Bar for Classes */}
        {activeTab === 'classes' && (
@@ -760,10 +816,12 @@ export const Academics = () => {
                         <span className="text-[10px] font-black uppercase text-indigo-600 group-hover:translate-x-1 transition-transform flex items-center gap-2">
                            {t('viewFacultyProfile') || 'View Faculty Profile'} <ArrowRight size={14} className={isRTL ? "rotate-180" : ""}/>
                         </span>
-                        <div className="flex gap-1 opacity-0 group-hover:opacity-100 transition-all">
-                           <button onClick={(e) => handleOpenEdit(e, faculty)} className="p-2 text-gray-400 hover:text-indigo-600 rounded-xl transition-all"><Pencil size={18}/></button>
-                           <button onClick={(e) => handleDeleteRequest(e, faculty.id, faculty.name, 'Faculty')} className="p-2 text-gray-400 hover:text-rose-600 rounded-xl transition-all"><Trash2 size={18}/></button>
-                        </div>
+                        {canUpdateCurrent && (
+                           <div className="flex gap-1 opacity-0 group-hover:opacity-100 transition-all">
+                              <button onClick={(e) => handleOpenEdit(e, faculty)} className="p-2 text-gray-400 hover:text-indigo-600 rounded-xl transition-all"><Pencil size={18}/></button>
+                              <button onClick={(e) => handleDeleteRequest(e, faculty.id, faculty.name, 'Faculty')} className="p-2 text-gray-400 hover:text-rose-600 rounded-xl transition-all"><Trash2 size={18}/></button>
+                           </div>
+                        )}
                      </div>
                   </div>
                 ))}
@@ -817,10 +875,12 @@ export const Academics = () => {
                              <Users size={16} className="text-purple-500" />
                              <span className="text-[10px] font-black uppercase text-gray-500">{cls.studentIds.length} {t('studentsUnit') || 'Students'}</span>
                           </div>
-                          <div className="flex gap-1 opacity-0 group-hover:opacity-100 transition-all">
-                             <button onClick={(e) => handleOpenEdit(e, cls)} className="p-2.5 text-gray-400 hover:text-purple-600 rounded-xl transition-all"><Pencil size={18}/></button>
-                             <button onClick={(e) => handleDeleteRequest(e, cls.id, cls.name, 'Class')} className="p-2.5 text-gray-400 hover:text-rose-600 rounded-xl transition-all"><Trash2 size={18}/></button>
-                          </div>
+                          {canUpdateCurrent && (
+                             <div className="flex gap-1 opacity-0 group-hover:opacity-100 transition-all">
+                                <button onClick={(e) => handleOpenEdit(e, cls)} className="p-2.5 text-gray-400 hover:text-purple-600 rounded-xl transition-all"><Pencil size={18}/></button>
+                                <button onClick={(e) => handleDeleteRequest(e, cls.id, cls.name, 'Class')} className="p-2.5 text-gray-400 hover:text-rose-600 rounded-xl transition-all"><Trash2 size={18}/></button>
+                             </div>
+                          )}
                        </div>
                     </div>
                    );
@@ -847,10 +907,12 @@ export const Academics = () => {
                           <span className="text-[10px] font-black uppercase text-emerald-600 group-hover:translate-x-1 transition-transform flex items-center gap-1">
                              {t('facilityHub') || 'Facility Hub'} <ArrowRight size={12} className={isRTL ? "rotate-180" : ""}/>
                           </span>
-                          <div className="flex gap-1 opacity-0 group-hover:opacity-100 transition-all">
-                             <button onClick={(e) => handleOpenEdit(e, room)} className="p-2 text-gray-400 hover:text-emerald-600 hover:bg-gray-50 rounded-xl transition-all"><Pencil size={16}/></button>
-                             <button onClick={(e) => { e.stopPropagation(); deleteRoom(room.id); }} className="p-2 text-gray-400 hover:text-rose-50 hover:bg-rose-50 rounded-xl transition-all"><Trash2 size={16}/></button>
-                          </div>
+                          {canUpdateCurrent && (
+                             <div className="flex gap-1 opacity-0 group-hover:opacity-100 transition-all">
+                                <button onClick={(e) => handleOpenEdit(e, room)} className="p-2 text-gray-400 hover:text-emerald-600 hover:bg-gray-50 rounded-xl transition-all"><Pencil size={16}/></button>
+                                <button onClick={(e) => { e.stopPropagation(); deleteRoom(room.id); }} className="p-2 text-gray-400 hover:text-rose-50 hover:bg-rose-50 rounded-xl transition-all"><Trash2 size={16}/></button>
+                             </div>
+                          )}
                        </div>
                     </div>
                   );
@@ -874,10 +936,12 @@ export const Academics = () => {
                        <span className="text-[10px] font-black uppercase text-amber-600 group-hover:translate-x-1 transition-transform flex items-center gap-1">
                           {t('shiftTimeline') || 'Timeline'} <ArrowRight size={12} className={isRTL ? "rotate-180" : ""}/>
                        </span>
-                       <div className="flex gap-2 opacity-0 group-hover:opacity-100 transition-opacity">
-                          <button onClick={(e) => handleOpenEdit(e, shift)} className="p-2 text-gray-400 hover:text-amber-600 hover:bg-amber-50 rounded-xl transition-all"><Pencil size={18}/></button>
-                          <button onClick={(e) => { e.stopPropagation(); deleteShift(shift.id); }} className="p-2 text-gray-400 hover:text-rose-600 hover:bg-rose-50 rounded-xl transition-all"><Trash2 size={18}/></button>
-                       </div>
+                       {canUpdateCurrent && (
+                          <div className="flex gap-2 opacity-0 group-hover:opacity-100 transition-opacity">
+                             <button onClick={(e) => handleOpenEdit(e, shift)} className="p-2 text-gray-400 hover:text-amber-600 hover:bg-amber-50 rounded-xl transition-all"><Pencil size={18}/></button>
+                             <button onClick={(e) => { e.stopPropagation(); deleteShift(shift.id); }} className="p-2 text-gray-400 hover:text-rose-600 hover:bg-rose-50 rounded-xl transition-all"><Trash2 size={18}/></button>
+                          </div>
+                       )}
                     </div>
                  </div>
                ))}
@@ -1176,9 +1240,11 @@ export const Academics = () => {
                                     <p className="text-[10px] font-bold text-gray-400 uppercase tracking-widest">{t('curriculumBySemester') || 'Curriculum by Semester'}</p>
                                  </div>
                               </div>
-                              <Button onClick={handleOpenAssignModules} size="sm" className="rounded-xl px-4 h-9 text-[10px] font-black uppercase tracking-widest bg-indigo-600 hover:bg-indigo-700 text-white shadow-lg shadow-indigo-600/20 active:scale-95 transition-all">
-                                 {t('assignModules') || 'Assign Modules'}
-                              </Button>
+                              {canUpdateCurrent && (
+                                 <Button onClick={handleOpenAssignModules} size="sm" className="rounded-xl px-4 h-9 text-[10px] font-black uppercase tracking-widest bg-indigo-600 hover:bg-indigo-700 text-white shadow-lg shadow-indigo-600/20 active:scale-95 transition-all">
+                                    {t('assignModules') || 'Assign Modules'}
+                                 </Button>
+                              )}
                            </div>
 
                            <div className="space-y-6">
@@ -1312,6 +1378,159 @@ export const Academics = () => {
                         </div>
                      )}
                   </div>
+               );
+             } else if (activeTab === 'facilities') {
+               const roomClasses = classes.filter(c => c.roomId === viewingItem.id);
+               const totalStudentsScheduled = roomClasses.reduce((acc, c) => acc + (c.studentIds?.length || 0), 0);
+               return (
+                 <div className="space-y-8 animate-in fade-in zoom-in-95 duration-300 p-2">
+                   <div className="bg-gradient-to-br from-emerald-600 to-teal-800 p-10 rounded-[3rem] text-white relative overflow-hidden shadow-xl">
+                     <div className="relative z-10">
+                       <div className="flex gap-2 mb-4">
+                         <span className="px-4 py-1.5 bg-white/20 rounded-full text-[10px] font-black uppercase tracking-[0.2em] border border-white/10 backdrop-blur-sm shadow-sm inline-block">
+                           {t('facilityHub') || 'Institutional Facility Hub'}
+                         </span>
+                         <span className="px-4 py-1.5 bg-emerald-500/30 rounded-full text-[10px] font-black uppercase tracking-[0.2em] border border-white/20 backdrop-blur-sm shadow-sm inline-block">
+                           {viewingItem.type}
+                         </span>
+                       </div>
+                       <h3 className="text-4xl sm:text-5xl font-black tracking-tighter leading-none mb-2">{viewingItem.name}</h3>
+                       <p className="text-xl font-bold text-emerald-100 opacity-90">{viewingItem.building}</p>
+                     </div>
+                     <div className={`absolute top-0 ${isRTL ? 'left-0 -rotate-12' : 'right-0 rotate-12'} p-8 opacity-10 pointer-events-none`}><Building2 size={300} /></div>
+                   </div>
+
+                   <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
+                     <div className="bg-white dark:bg-slate-800 p-6 rounded-[2rem] border border-gray-100 dark:border-slate-700 shadow-sm text-center">
+                       <p className="text-[10px] font-black text-gray-400 uppercase tracking-widest mb-1">{t('capacityLoad') || 'Capacity Load'}</p>
+                       <p className="text-3xl font-black text-emerald-600">{viewingItem.capacity} {t('paxUnit') || 'Pax'}</p>
+                     </div>
+                     <div className="bg-white dark:bg-slate-800 p-6 rounded-[2rem] border border-gray-100 dark:border-slate-700 shadow-sm text-center">
+                       <p className="text-[10px] font-black text-gray-400 uppercase tracking-widest mb-1">{t('activeClasses') || 'Active Cohorts'}</p>
+                       <p className="text-3xl font-black text-indigo-600">{roomClasses.length}</p>
+                     </div>
+                     <div className="bg-white dark:bg-slate-800 p-6 rounded-[2rem] border border-gray-100 dark:border-slate-700 shadow-sm text-center">
+                       <p className="text-[10px] font-black text-gray-400 uppercase tracking-widest mb-1">{t('scheduledStudents') || 'Scheduled Students'}</p>
+                       <p className="text-3xl font-black text-purple-600">{totalStudentsScheduled}</p>
+                     </div>
+                   </div>
+
+                   <div className="bg-white dark:bg-slate-800 rounded-[2.5rem] border border-gray-100 dark:border-slate-700 shadow-sm overflow-hidden">
+                     <div className="px-8 py-6 border-b dark:border-slate-700 flex justify-between items-center">
+                       <h4 className="text-[10px] font-black uppercase tracking-widest text-gray-400 flex items-center gap-2">
+                         <Presentation size={16} className="text-emerald-500" /> {t('assignedCohorts') || 'Assigned Cohorts & Classes'}
+                       </h4>
+                       <span className="text-[10px] font-bold bg-emerald-50 dark:bg-emerald-900/30 text-emerald-600 px-3 py-1 rounded-full">{roomClasses.length} {t('classesTab') || 'Classes'}</span>
+                     </div>
+                     <div className="max-h-[300px] overflow-y-auto">
+                       <table className="w-full text-left" dir={isRTL ? "rtl" : "ltr"}>
+                         <thead className="bg-gray-50 dark:bg-slate-900/50 sticky top-0">
+                           <tr>
+                             <th className="px-8 py-4 text-[10px] font-black text-gray-400 uppercase tracking-widest">{t('classNameHeader') || 'Class Name'}</th>
+                             <th className="px-6 py-4 text-[10px] font-black text-gray-400 uppercase tracking-widest">{t('faculty') || 'Faculty'}</th>
+                             <th className="px-6 py-4 text-[10px] font-black text-gray-400 uppercase tracking-widest">{t('studentsHeader') || 'Enrolled'}</th>
+                           </tr>
+                         </thead>
+                         <tbody className="divide-y dark:divide-slate-700">
+                           {roomClasses.map(c => (
+                             <tr key={c.id} className="hover:bg-gray-50 dark:hover:bg-slate-700/50 transition-colors">
+                               <td className="px-8 py-3"><span className="text-xs font-bold text-gray-900 dark:text-white">{c.name}</span></td>
+                               <td className="px-6 py-3"><span className="text-xs text-gray-500">{c.faculty} • {c.program}</span></td>
+                               <td className="px-6 py-3"><span className="text-xs font-black text-emerald-600">{c.studentIds.length} {t('studentsUnit') || 'Students'}</span></td>
+                             </tr>
+                           ))}
+                           {roomClasses.length === 0 && (
+                             <tr><td colSpan={3} className="py-12 text-center text-xs text-gray-400 italic">{t('noClassesAssignedRoom') || 'No classes currently scheduled in this facility.'}</td></tr>
+                           )}
+                         </tbody>
+                       </table>
+                     </div>
+                   </div>
+
+                   {canUpdateCurrent && (
+                     <div className="flex justify-end gap-3 pt-2">
+                       <Button onClick={(e) => { setViewingItem(null); handleOpenEdit(e, viewingItem); }} className="rounded-xl px-6 h-10 text-[10px] font-black uppercase tracking-widest bg-emerald-600 hover:bg-emerald-700 text-white flex items-center gap-2">
+                         <Pencil size={14} /> {t('editFacility') || 'Edit Facility'}
+                       </Button>
+                     </div>
+                   )}
+                 </div>
+               );
+             } else if (activeTab === 'shifts') {
+               const shiftClasses = classes.filter(c => c.shiftId === viewingItem.id);
+               const totalStudentsScheduled = shiftClasses.reduce((acc, c) => acc + (c.studentIds?.length || 0), 0);
+               return (
+                 <div className="space-y-8 animate-in fade-in zoom-in-95 duration-300 p-2">
+                   <div className="bg-gradient-to-br from-amber-600 to-orange-800 p-10 rounded-[3rem] text-white relative overflow-hidden shadow-xl">
+                     <div className="relative z-10">
+                       <div className="flex gap-2 mb-4">
+                         <span className="px-4 py-1.5 bg-white/20 rounded-full text-[10px] font-black uppercase tracking-[0.2em] border border-white/10 backdrop-blur-sm shadow-sm inline-block">
+                           {t('shiftCycle') || 'Instructional Shift Cycle'}
+                         </span>
+                       </div>
+                       <h3 className="text-4xl sm:text-5xl font-black tracking-tighter leading-none mb-2">{viewingItem.name}</h3>
+                       <p className="text-xl font-bold text-amber-100 opacity-90 font-mono">
+                         {formatTime(viewingItem.startTime)} — {formatTime(viewingItem.endTime)}
+                       </p>
+                     </div>
+                     <div className={`absolute top-0 ${isRTL ? 'left-0 -rotate-12' : 'right-0 rotate-12'} p-8 opacity-10 pointer-events-none`}><Clock size={300} /></div>
+                   </div>
+
+                   <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
+                     <div className="bg-white dark:bg-slate-800 p-6 rounded-[2rem] border border-gray-100 dark:border-slate-700 shadow-sm text-center">
+                       <p className="text-[10px] font-black text-gray-400 uppercase tracking-widest mb-1">{t('shiftDuration') || 'Operating Window'}</p>
+                       <p className="text-lg font-black text-amber-600 font-mono mt-2">{formatTime(viewingItem.startTime)} - {formatTime(viewingItem.endTime)}</p>
+                     </div>
+                     <div className="bg-white dark:bg-slate-800 p-6 rounded-[2rem] border border-gray-100 dark:border-slate-700 shadow-sm text-center">
+                       <p className="text-[10px] font-black text-gray-400 uppercase tracking-widest mb-1">{t('activeClasses') || 'Active Cohorts'}</p>
+                       <p className="text-3xl font-black text-indigo-600">{shiftClasses.length}</p>
+                     </div>
+                     <div className="bg-white dark:bg-slate-800 p-6 rounded-[2rem] border border-gray-100 dark:border-slate-700 shadow-sm text-center">
+                       <p className="text-[10px] font-black text-gray-400 uppercase tracking-widest mb-1">{t('enrolledStudents') || 'Enrolled Students'}</p>
+                       <p className="text-3xl font-black text-purple-600">{totalStudentsScheduled}</p>
+                     </div>
+                   </div>
+
+                   <div className="bg-white dark:bg-slate-800 rounded-[2.5rem] border border-gray-100 dark:border-slate-700 shadow-sm overflow-hidden">
+                     <div className="px-8 py-6 border-b dark:border-slate-700 flex justify-between items-center">
+                       <h4 className="text-[10px] font-black uppercase tracking-widest text-gray-400 flex items-center gap-2">
+                         <Presentation size={16} className="text-amber-500" /> {t('assignedCohorts') || 'Assigned Cohorts & Classes'}
+                       </h4>
+                       <span className="text-[10px] font-bold bg-amber-50 dark:bg-amber-900/30 text-amber-600 px-3 py-1 rounded-full">{shiftClasses.length} {t('classesTab') || 'Classes'}</span>
+                     </div>
+                     <div className="max-h-[300px] overflow-y-auto">
+                       <table className="w-full text-left" dir={isRTL ? "rtl" : "ltr"}>
+                         <thead className="bg-gray-50 dark:bg-slate-900/50 sticky top-0">
+                           <tr>
+                             <th className="px-8 py-4 text-[10px] font-black text-gray-400 uppercase tracking-widest">{t('classNameHeader') || 'Class Name'}</th>
+                             <th className="px-6 py-4 text-[10px] font-black text-gray-400 uppercase tracking-widest">{t('faculty') || 'Faculty'}</th>
+                             <th className="px-6 py-4 text-[10px] font-black text-gray-400 uppercase tracking-widest">{t('studentsHeader') || 'Enrolled'}</th>
+                           </tr>
+                         </thead>
+                         <tbody className="divide-y dark:divide-slate-700">
+                           {shiftClasses.map(c => (
+                             <tr key={c.id} className="hover:bg-gray-50 dark:hover:bg-slate-700/50 transition-colors">
+                               <td className="px-8 py-3"><span className="text-xs font-bold text-gray-900 dark:text-white">{c.name}</span></td>
+                               <td className="px-6 py-3"><span className="text-xs text-gray-500">{c.faculty} • {c.program}</span></td>
+                               <td className="px-6 py-3"><span className="text-xs font-black text-amber-600">{c.studentIds.length} {t('studentsUnit') || 'Students'}</span></td>
+                             </tr>
+                           ))}
+                           {shiftClasses.length === 0 && (
+                             <tr><td colSpan={3} className="py-12 text-center text-xs text-gray-400 italic">{t('noClassesAssignedShift') || 'No classes currently assigned to this shift.'}</td></tr>
+                           )}
+                         </tbody>
+                       </table>
+                     </div>
+                   </div>
+
+                   {canUpdateCurrent && (
+                     <div className="flex justify-end gap-3 pt-2">
+                       <Button onClick={(e) => { setViewingItem(null); handleOpenEdit(e, viewingItem); }} className="rounded-xl px-6 h-10 text-[10px] font-black uppercase tracking-widest bg-amber-600 hover:bg-amber-700 text-white flex items-center gap-2">
+                         <Pencil size={14} /> {t('editShift') || 'Edit Shift'}
+                       </Button>
+                     </div>
+                   )}
+                 </div>
                );
              }
              return null;
