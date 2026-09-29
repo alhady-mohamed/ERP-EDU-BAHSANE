@@ -19,6 +19,7 @@ import {
 } from 'lucide-react';
 import { LanguageSelector } from '../components/LanguageSelector';
 import { ThemeDropdown } from '../components/ThemeDropdown';
+import { getUniversityDisplayName } from '../types';
 
 interface LoginProps {
   onBack?: () => void;
@@ -34,9 +35,7 @@ export const Login: React.FC<LoginProps> = ({ onBack }) => {
   const [error, setError] = useState('');
   const [showHelpModal, setShowHelpModal] = useState(false);
 
-  const institutionName = (universityInfo?.name && universityInfo.name.trim() !== '' && universityInfo.name !== 'University Name')
-    ? universityInfo.name
-    : 'EduBahsane';
+  const institutionName = getUniversityDisplayName(universityInfo, theme.language);
   const institutionLogo = universityInfo?.logoUrl?.trim() || null;
 
   const lang = theme.language || 'so';

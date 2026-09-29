@@ -645,7 +645,7 @@ export const LANDING_TRANSLATIONS: Record<SupportedLandingLanguage, LandingTrans
 
   so: {
     // Navigation & Wordmark
-    centerOfExcellence: 'Xarunta Heerka Sare ee Tacliinta',
+    centerOfExcellence: 'Hoyga Heerarka Sare ee Tacliinta',
     navFeatures: 'Muuqaalada',
     navAcademics: 'Tacliinta',
     navGovernance: 'Maamulka & Golayaasha',

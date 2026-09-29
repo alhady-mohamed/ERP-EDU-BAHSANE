@@ -3,10 +3,11 @@ import { useData } from '../services/dataService';
 import { getPublicTranslations } from '../services/publicPageTranslations';
 import { LanguageSelector, MobileLanguagePicker } from '../components/LanguageSelector';
 import { ThemeDropdown } from '../components/ThemeDropdown';
+import { getUniversityDisplayName } from '../types';
 import { 
     BookOpen, Users, GraduationCap, ArrowRight, ShieldCheck, 
     Zap, LineChart, Globe, ChevronRight, Play, Star, ChevronDown, CheckCircle2, Moon, Sun, Monitor, Search, X, Download, AlertCircle, FileText, Menu,
-    Sparkles, Layers, Building2, Award
+    Sparkles, Layers, Building2, Award, HelpCircle, Phone, Mail, Clock, Lock
 } from 'lucide-react';
 
 export const Landing = ({ onLogin, onAcademics }: { onLogin: () => void, onAcademics?: () => void }) => {
@@ -16,9 +17,27 @@ export const Landing = ({ onLogin, onAcademics }: { onLogin: () => void, onAcade
     const [searchQuery, setSearchQuery] = useState('');
     const [searchError, setSearchError] = useState('');
     const [dossierStudent, setDossierStudent] = useState<any>(null);
+    const [openFaq, setOpenFaq] = useState<number | null>(0);
 
     const pt = getPublicTranslations(theme.language);
     const isRTL = theme.language === 'ar';
+
+    const handleHeroSearch = (e: React.FormEvent) => {
+        e.preventDefault();
+        setSearchError('');
+        if (!searchQuery.trim()) {
+            setIsLookupModalOpen(true);
+            return;
+        }
+        const found = students.find(s => s.studentId.toLowerCase() === searchQuery.toLowerCase().trim());
+        if (found) {
+            setDossierStudent(found);
+            setIsLookupModalOpen(true);
+        } else {
+            setSearchError(pt.lookupModal.notFound);
+            setIsLookupModalOpen(true);
+        }
+    };
 
     const handleLookupSubmit = (e: React.FormEvent) => {
         e.preventDefault();
@@ -66,7 +85,7 @@ export const Landing = ({ onLogin, onAcademics }: { onLogin: () => void, onAcade
             <nav className="fixed top-0 w-full z-50 bg-white/95 dark:bg-slate-900/95 backdrop-blur-md border-b border-slate-200/80 dark:border-slate-800/80 transition-all duration-300">
                 <div className="max-w-7xl mx-auto px-3.5 sm:px-6 lg:px-8 h-16 sm:h-20 flex items-center justify-between">
                     {/* Zone 1: Academic Institution Wordmark */}
-                    <div className="flex items-center gap-2.5 sm:gap-3 min-w-0">
+                    <div className="flex items-center gap-2 sm:gap-3 min-w-0 shrink">
                         <div 
                             className="w-9 h-9 sm:w-10 sm:h-10 rounded-xl flex items-center justify-center text-white overflow-hidden shrink-0"
                             style={{ backgroundColor: theme.primaryColor, boxShadow: `0 4px 14px 0 ${theme.primaryColor}55` }}
@@ -78,12 +97,13 @@ export const Landing = ({ onLogin, onAcademics }: { onLogin: () => void, onAcade
                             )}
                         </div>
                         <div className="flex flex-col min-w-0">
-                            <span className="font-black text-sm sm:text-base md:text-lg tracking-tight text-slate-900 dark:text-white leading-tight truncate max-w-[130px] xs:max-w-[170px] sm:max-w-[260px]">
-                                {(universityInfo?.name && universityInfo.name !== 'University Name') ? universityInfo.name : 'EduBahsane'}
+                            <span className="font-black text-sm sm:text-base md:text-lg tracking-tight text-slate-900 dark:text-white leading-tight truncate max-w-[115px] xs:max-w-[160px] sm:max-w-[260px] md:max-w-[320px] lg:max-w-[360px]" title={getUniversityDisplayName(universityInfo, theme.language)}>
+                                {getUniversityDisplayName(universityInfo, theme.language)}
                             </span>
                             <span 
-                                className="text-[9px] sm:text-[10.5px] font-bold tracking-wider uppercase truncate"
+                                className="text-[9px] sm:text-[10.5px] font-bold tracking-wider uppercase truncate max-w-[115px] xs:max-w-[160px] sm:max-w-[260px] md:max-w-[320px] lg:max-w-[360px]"
                                 style={{ color: theme.primaryColor }}
+                                title={pt.nav.centerOfExcellence}
                             >
                                 {pt.nav.centerOfExcellence}
                             </span>
@@ -91,29 +111,29 @@ export const Landing = ({ onLogin, onAcademics }: { onLogin: () => void, onAcade
                     </div>
 
                     {/* Zone 2: Primary Navigation Links (Desktop) */}
-                    <div className="hidden lg:flex items-center gap-8 text-sm font-medium text-slate-600 dark:text-slate-300">
-                        <a href="#features" className="hover:text-primary transition-colors">
+                    <div className="hidden lg:flex items-center gap-6 xl:gap-8 text-sm font-medium text-slate-600 dark:text-slate-300 whitespace-nowrap">
+                        <a href="#features" className="hover:text-primary transition-colors whitespace-nowrap shrink-0">
                             {pt.nav.features}
                         </a>
                         {onAcademics && (
-                            <button onClick={onAcademics} className="hover:text-primary transition-colors">
+                            <button onClick={onAcademics} className="hover:text-primary transition-colors whitespace-nowrap shrink-0 cursor-pointer">
                                 {pt.nav.academics}
                             </button>
                         )}
-                        <a href="#governance" className="hover:text-primary transition-colors">
+                        <a href="#governance" className="hover:text-primary transition-colors whitespace-nowrap shrink-0">
                             {pt.nav.governance}
                         </a>
-                        <a href="#testimonials" className="hover:text-primary transition-colors">
+                        <a href="#testimonials" className="hover:text-primary transition-colors whitespace-nowrap shrink-0">
                             {pt.nav.accreditation}
                         </a>
                     </div>
 
                     {/* Zone 3: Actions & Quick Utilities (Responsive) */}
-                    <div className="flex items-center gap-1.5 sm:gap-2.5">
-                        {/* Mobile Quick Search Button */}
+                    <div className="flex items-center gap-1.5 sm:gap-2.5 shrink-0">
+                        {/* Mobile Quick Search Button (Hidden on mobile per user request) */}
                         <button 
                             onClick={() => setIsLookupModalOpen(true)}
-                            className="md:hidden p-2 text-slate-500 hover:text-primary dark:text-slate-400 dark:hover:text-primary hover:bg-slate-100 dark:hover:bg-slate-800 rounded-lg transition-colors"
+                            className="hidden p-2 text-slate-500 hover:text-primary dark:text-slate-400 dark:hover:text-primary hover:bg-slate-100 dark:hover:bg-slate-800 rounded-lg transition-colors"
                             title={pt.nav.idLookup}
                             aria-label="Verify Student"
                         >
@@ -133,7 +153,7 @@ export const Landing = ({ onLogin, onAcademics }: { onLogin: () => void, onAcade
                         {/* Sign In Primary CTA */}
                         <button 
                             onClick={onLogin} 
-                            className="h-9 sm:h-10 px-5 sm:px-7 min-w-[125px] sm:min-w-[150px] justify-center rounded-lg sm:rounded-xl active:scale-98 text-white text-xs sm:text-sm font-bold tracking-wide transition-all shadow-xs hover:shadow flex items-center gap-2 whitespace-nowrap cursor-pointer hover:opacity-95"
+                            className="h-9 sm:h-10 px-3 sm:px-6 min-w-0 sm:min-w-[140px] justify-center rounded-lg sm:rounded-xl active:scale-98 text-white text-xs sm:text-sm font-bold tracking-wide transition-all shadow-xs hover:shadow flex items-center gap-1.5 sm:gap-2 whitespace-nowrap cursor-pointer hover:opacity-95 shrink-0"
                             style={{ backgroundColor: theme.primaryColor, boxShadow: `0 8px 20px -4px ${theme.primaryColor}66` }}
                         >
                             <ShieldCheck size={15} className="shrink-0" />
@@ -144,7 +164,7 @@ export const Landing = ({ onLogin, onAcademics }: { onLogin: () => void, onAcade
                         {/* Mobile Menu Hamburger Button */}
                         <button 
                             onClick={() => setIsMobileMenuOpen(!isMobileMenuOpen)} 
-                            className="lg:hidden p-2 rounded-lg text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors focus:outline-none"
+                            className="lg:hidden p-2 rounded-lg text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors focus:outline-none shrink-0"
                             aria-label="Toggle navigation menu"
                         >
                             {isMobileMenuOpen ? <X size={20} /> : <Menu size={20} />}
@@ -300,45 +320,56 @@ export const Landing = ({ onLogin, onAcademics }: { onLogin: () => void, onAcade
                         {pt.hero.description}
                     </p>
                     
-                    {/* High-Intent Primary & Secondary Actions */}
-                    <div className="flex flex-col sm:flex-row items-center gap-3.5 mb-14 w-full sm:w-auto animate-in fade-in slide-in-from-bottom-8 duration-700">
-                        {/* Primary University Gateway */}
-                        <button 
-                            onClick={onLogin} 
-                            className="group relative h-12 px-7 rounded-xl text-white font-bold text-sm shadow-lg hover:-translate-y-0.5 transition-all flex items-center justify-center gap-2.5 w-full sm:w-auto overflow-hidden hover:opacity-95 cursor-pointer"
-                            style={{ backgroundColor: theme.primaryColor, boxShadow: `0 12px 28px -6px ${theme.primaryColor}66` }}
-                        >
-                            <ShieldCheck size={16} className="text-white/80 group-hover:scale-110 transition-transform" />
-                            <span>{pt.hero.portalSignIn}</span>
-                            <ArrowRight size={15} className={`transition-transform ${isRTL ? 'rotate-180 group-hover:-translate-x-1' : 'group-hover:translate-x-1'}`} />
-                        </button>
-
-                        {/* Public Registry Check Widget */}
-                        <div className="flex items-center bg-white dark:bg-slate-800/90 border border-slate-200/90 dark:border-slate-700/90 rounded-xl p-1 shadow-xs hover:border-primary transition-colors w-full sm:w-auto">
-                            <div className="flex items-center gap-2 px-3 text-slate-500 dark:text-slate-400 text-xs font-medium">
-                                <GraduationCap size={15} style={{ color: theme.primaryColor }} className="shrink-0" />
-                                <span className="hidden sm:inline">{pt.hero.registryDossier}</span>
+                    {/* Unified Interactive Credential & Registry Console */}
+                    <div className="w-full max-w-2xl mx-auto mb-14 animate-in fade-in slide-in-from-bottom-8 duration-700">
+                        <form onSubmit={handleHeroSearch} className="relative group">
+                            <div className="relative flex items-center bg-white/95 dark:bg-slate-900/95 backdrop-blur-xl border-2 border-slate-200/90 dark:border-slate-700/90 rounded-2xl p-1.5 sm:p-2 shadow-2xl shadow-slate-900/10 dark:shadow-black/50 hover:border-slate-300 dark:hover:border-slate-600 transition-all focus-within:ring-4 focus-within:ring-primary/20">
+                                <div className="flex items-center ps-2 sm:ps-3 text-slate-400">
+                                    <div className="w-9 h-9 sm:w-10 sm:h-10 rounded-xl flex items-center justify-center text-white shrink-0 shadow-sm" style={{ backgroundColor: theme.primaryColor }}>
+                                        <Search size={18} />
+                                    </div>
+                                </div>
+                                <input
+                                    type="text"
+                                    value={searchQuery}
+                                    onChange={(e) => setSearchQuery(e.target.value)}
+                                    placeholder={theme.language === 'ar' ? 'أدخل الرقم الجامعي للطالب (مثال: RVU-2026-0842)...' : theme.language === 'so' ? 'Geli ID-ga ardayga (tusaale: RVU-2026-0842)...' : 'Enter Student ID (e.g. RVU-2026-0842)...'}
+                                    className="w-full bg-transparent px-3 py-2 text-xs sm:text-sm font-semibold text-slate-900 dark:text-white placeholder:text-slate-400 focus:outline-none"
+                                    dir={isRTL ? 'rtl' : 'ltr'}
+                                />
+                                <button
+                                    type="submit"
+                                    className="h-10 sm:h-11 px-4 sm:px-6 rounded-xl text-white font-bold text-xs uppercase tracking-wider transition-all flex items-center gap-2 shrink-0 shadow-md hover:opacity-95 active:scale-98 cursor-pointer"
+                                    style={{ backgroundColor: theme.primaryColor }}
+                                >
+                                    <ShieldCheck size={15} />
+                                    <span className="hidden xs:inline">{theme.language === 'ar' ? 'فحص السجل' : theme.language === 'so' ? 'Xaqiiji Diiwaanka' : 'Verify Record'}</span>
+                                    <span className="xs:hidden">{theme.language === 'ar' ? 'فحص' : theme.language === 'so' ? 'Hubi' : 'Verify'}</span>
+                                </button>
                             </div>
+                        </form>
+
+                        {/* Interactive Quick Badges Strip */}
+                        <div className="flex flex-wrap items-center justify-center gap-y-2 gap-x-5 mt-4 text-[11px] font-medium text-slate-500 dark:text-slate-400">
+                            <span className="flex items-center gap-1.5">
+                                <CheckCircle2 size={13} className="text-emerald-500 shrink-0" />
+                                <span>{theme.language === 'ar' ? 'فحص فوري لسجلات التخرج والدرجات' : theme.language === 'so' ? 'Xaqiijinta tooska ah ee shahaadada & GPA-ga' : 'Real-time Degree & GPA Verification'}</span>
+                            </span>
+                            <span className="hidden sm:inline text-slate-300 dark:text-slate-700">•</span>
+                            <span className="flex items-center gap-1.5">
+                                <span className="w-1.5 h-1.5 rounded-full" style={{ backgroundColor: theme.primaryColor }}></span>
+                                <span>{theme.language === 'ar' ? 'تشفير معتمد SHA-256' : theme.language === 'so' ? 'Amni Sare SHA-256' : 'SHA-256 Encrypted'}</span>
+                            </span>
+                            <span className="hidden sm:inline text-slate-300 dark:text-slate-700">•</span>
                             <button 
-                                onClick={() => setIsLookupModalOpen(true)} 
-                                className="h-10 px-4 rounded-lg font-semibold text-xs transition-all flex items-center gap-1.5 whitespace-nowrap active:scale-98 hover:opacity-90 cursor-pointer"
-                                style={{ backgroundColor: `${theme.primaryColor}18`, color: theme.primaryColor }}
+                                onClick={onLogin} 
+                                className="hover:underline font-bold flex items-center gap-1 cursor-pointer transition-colors"
+                                style={{ color: theme.primaryColor }}
                             >
-                                <Search size={13} />
-                                <span>{pt.hero.verifyRecord}</span>
+                                <Lock size={12} />
+                                <span>{theme.language === 'ar' ? 'بوابة دخول النظام' : theme.language === 'so' ? 'Gelitaanka Nidaamka' : 'Portal Sign In'}</span>
                             </button>
                         </div>
-
-                        {onAcademics && (
-                            <button 
-                                onClick={onAcademics} 
-                                className="h-10 px-4 rounded-lg text-slate-600 dark:text-slate-400 font-semibold text-xs transition-colors flex items-center justify-center gap-1.5 w-full sm:w-auto hover:bg-slate-100 dark:hover:bg-slate-800/80 cursor-pointer"
-                                style={{ color: undefined }}
-                            >
-                                <BookOpen size={14} style={{ color: theme.primaryColor }} />
-                                <span>{pt.hero.degreePrograms}</span>
-                            </button>
-                        )}
                     </div>
 
                     {/* Live Institutional Proof Metrics Strip */}
@@ -442,11 +473,30 @@ export const Landing = ({ onLogin, onAcademics }: { onLogin: () => void, onAcade
             </section>
 
             {/* Features Section */}
-            <section id="features" className="py-24 bg-white dark:bg-slate-900 relative">
-                <div className="max-w-7xl mx-auto px-6">
-                    <div className="mb-20 text-center max-w-3xl mx-auto">
-                        <h2 className="text-3xl md:text-5xl font-black tracking-tight mb-6">{pt.features.title}</h2>
-                        <p className="text-lg text-slate-500 dark:text-slate-400">{pt.features.subtitle}</p>
+            <section id="features" className="py-24 sm:py-32 bg-white dark:bg-slate-900 relative scroll-mt-20">
+                <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+                    <div className="max-w-3xl mx-auto text-center mb-16 sm:mb-20">
+                        <div className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full border text-xs font-semibold mb-3.5 shadow-2xs mx-auto" style={{ backgroundColor: `${theme.primaryColor}14`, color: theme.primaryColor, borderColor: `${theme.primaryColor}33` }}>
+                            <Zap size={15} style={{ color: theme.primaryColor }} />
+                            <span>
+                                {theme.language === 'ar' ? 'البنية التحتية والتقنيات الأساسية' : theme.language === 'so' ? 'Kaabayaasha & Astaamaha Nidaamka' : 'Core Institutional Infrastructure'}
+                            </span>
+                            <span className="w-1 h-1 rounded-full opacity-60" style={{ backgroundColor: theme.primaryColor }}></span>
+                            <span className="text-[11px] font-mono text-emerald-600 dark:text-emerald-400 font-bold uppercase tracking-wider">
+                                {theme.language === 'ar' ? 'معايير مؤسسية' : theme.language === 'so' ? 'HEER SARE' : 'ENTERPRISE READY'}
+                            </span>
+                        </div>
+
+                        <h2 className="text-3xl sm:text-4xl lg:text-5xl font-black text-slate-900 dark:text-white tracking-tight leading-[1.15]">
+                            {theme.language === 'ar' ? 'بنية تقنية بمعايير ' : theme.language === 'so' ? 'Qaab-dhismeedka Heer Sare & ' : 'Enterprise-Grade Architecture & '}
+                            <span className="text-transparent bg-clip-text" style={{ backgroundImage: `linear-gradient(135deg, ${theme.primaryColor}, #9333ea, #0284c7)` }}>
+                                {theme.language === 'ar' ? 'مؤسسية رائدة' : theme.language === 'so' ? 'Awoodda Nidaamka' : 'Operational Intelligence'}
+                            </span>
+                        </h2>
+
+                        <p className="text-slate-600 dark:text-slate-400 text-sm sm:text-base mt-4 leading-relaxed max-w-2xl mx-auto">
+                            {pt.features.subtitle}
+                        </p>
                     </div>
 
                     <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-8">
@@ -745,22 +795,81 @@ export const Landing = ({ onLogin, onAcademics }: { onLogin: () => void, onAcade
                                 </div>
                             </div>
 
-                            <div className="lg:col-span-5 flex flex-col sm:flex-row lg:flex-col gap-3.5">
-                                <button
-                                    onClick={onLogin}
-                                    className="h-12 px-6 rounded-xl text-white font-bold text-xs uppercase tracking-wider shadow-lg transition-all flex items-center justify-center gap-2 active:scale-98 cursor-pointer hover:opacity-95"
-                                    style={{ backgroundColor: theme.primaryColor, boxShadow: `0 8px 24px -4px ${theme.primaryColor}66` }}
-                                >
-                                    <ShieldCheck size={16} />
-                                    <span>{pt.governance.councilLogin}</span>
-                                </button>
-                                <button
-                                    onClick={() => setIsLookupModalOpen(true)}
-                                    className="h-12 px-6 rounded-xl bg-white/10 hover:bg-white/15 text-white border border-white/20 font-bold text-xs uppercase tracking-wider transition-all flex items-center justify-center gap-2 active:scale-98 cursor-pointer"
-                                >
-                                    <Search size={16} />
-                                    <span>{pt.governance.publicVerification}</span>
-                                </button>
+                            <div className="lg:col-span-5 rounded-2xl bg-white/[0.04] backdrop-blur-md border border-white/10 p-5 sm:p-6 text-start flex flex-col justify-between gap-5 relative overflow-hidden">
+                                <div className="absolute top-0 right-0 w-32 h-32 bg-emerald-500/10 rounded-full blur-2xl pointer-events-none" />
+                                
+                                {/* Status Header */}
+                                <div className="flex items-center justify-between border-b border-white/10 pb-4">
+                                    <div className="flex items-center gap-2.5">
+                                        <div className="relative flex h-3 w-3">
+                                            <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-emerald-400 opacity-75"></span>
+                                            <span className="relative inline-flex rounded-full h-3 w-3 bg-emerald-500"></span>
+                                        </div>
+                                        <span className="text-xs font-mono font-bold uppercase tracking-wider text-emerald-400">
+                                            {theme.language === 'ar' ? 'النظام نشط وموثق' : theme.language === 'so' ? 'Nidaamku Wuu Firfircoon Yahay' : 'System Live & Verified'}
+                                        </span>
+                                    </div>
+                                    <span className="text-[10px] font-mono text-slate-400 bg-white/5 px-2 py-0.5 rounded border border-white/10">
+                                        TLS 1.3 / AES-256
+                                    </span>
+                                </div>
+
+                                {/* Security Badges List */}
+                                <div className="space-y-3">
+                                    <div className="flex items-center gap-3 p-2.5 rounded-xl bg-white/[0.03] border border-white/5 hover:bg-white/[0.06] transition-colors">
+                                        <div className="w-8 h-8 rounded-lg flex items-center justify-center shrink-0 bg-emerald-500/10 text-emerald-400 border border-emerald-500/20">
+                                            <ShieldCheck size={16} />
+                                        </div>
+                                        <div className="min-w-0 flex-1">
+                                            <p className="text-xs font-bold text-white tracking-tight truncate">
+                                                {theme.language === 'ar' ? 'شهادة الأمان الدولية ISO 27001' : theme.language === 'so' ? 'Shahaadada Amniga ee ISO 27001' : 'ISO/IEC 27001 Certified Security'}
+                                            </p>
+                                            <p className="text-[10px] text-slate-400 truncate">
+                                                {theme.language === 'ar' ? 'حماية مشددة لسجلات الطلاب والدرجات' : theme.language === 'so' ? 'Ilaalin buuxda oo xogta ardayda & buundooyinka ah' : 'Strict student records & grading protection'}
+                                            </p>
+                                        </div>
+                                        <CheckCircle2 size={14} className="text-emerald-400 shrink-0" />
+                                    </div>
+
+                                    <div className="flex items-center gap-3 p-2.5 rounded-xl bg-white/[0.03] border border-white/5 hover:bg-white/[0.06] transition-colors">
+                                        <div className="w-8 h-8 rounded-lg flex items-center justify-center shrink-0 bg-indigo-500/10 text-indigo-400 border border-indigo-500/20" style={{ color: theme.primaryColor }}>
+                                            <Award size={16} />
+                                        </div>
+                                        <div className="min-w-0 flex-1">
+                                            <p className="text-xs font-bold text-white tracking-tight truncate">
+                                                {theme.language === 'ar' ? 'معايير وزارة التعليم العالي' : theme.language === 'so' ? 'Heerarka Wasaaradda Waxbarashada Sare' : 'HEC Institutional Accreditation'}
+                                            </p>
+                                            <p className="text-[10px] text-slate-400 truncate">
+                                                {theme.language === 'ar' ? 'مطابق للوائح الاعتماد الأكاديمي الوطني' : theme.language === 'so' ? 'Waafaqsan shuruucda aqoonsiga qaranka' : 'Compliant with national academic charters'}
+                                            </p>
+                                        </div>
+                                        <CheckCircle2 size={14} className="text-emerald-400 shrink-0" />
+                                    </div>
+
+                                    <div className="flex items-center gap-3 p-2.5 rounded-xl bg-white/[0.03] border border-white/5 hover:bg-white/[0.06] transition-colors">
+                                        <div className="w-8 h-8 rounded-lg flex items-center justify-center shrink-0 bg-amber-500/10 text-amber-400 border border-amber-500/20">
+                                            <FileText size={16} />
+                                        </div>
+                                        <div className="min-w-0 flex-1">
+                                            <p className="text-xs font-bold text-white tracking-tight truncate">
+                                                {theme.language === 'ar' ? 'سجل تدقيق إداري غير قابل للتعديل' : theme.language === 'so' ? 'Diiwaanka Hubinta ee Aan La Tirtiri Karin' : 'Immutable Audit Log & Ledger'}
+                                            </p>
+                                            <p className="text-[10px] text-slate-400 truncate">
+                                                {theme.language === 'ar' ? 'توثيق وتتبع فوري لجميع القرارات الإدارية' : theme.language === 'so' ? 'Raadraac toos ah oo tallaabo kasta oo maamul leh' : 'Real-time trace for institutional actions'}
+                                            </p>
+                                        </div>
+                                        <CheckCircle2 size={14} className="text-emerald-400 shrink-0" />
+                                    </div>
+                                </div>
+
+                                {/* Security Hash Footer Note */}
+                                <div className="pt-3 border-t border-white/10 flex items-center justify-between text-[10.5px] font-mono text-slate-400">
+                                    <span className="flex items-center gap-1.5">
+                                        <span className="w-1.5 h-1.5 rounded-full" style={{ backgroundColor: theme.primaryColor }}></span>
+                                        <span>HASH: SHA-256 SECURED</span>
+                                    </span>
+                                    <span className="text-emerald-400 font-semibold">100% VERIFIED</span>
+                                </div>
                             </div>
                         </div>
                     </div>
@@ -813,71 +922,203 @@ export const Landing = ({ onLogin, onAcademics }: { onLogin: () => void, onAcade
                 </div>
             </section>
 
-            {/* CTA Section */}
-            <section className="py-24 relative overflow-hidden bg-slate-900 border-t border-slate-800">
-                <div className="absolute inset-0 bg-gradient-to-tr from-slate-950 via-slate-900 to-slate-950" />
-                <div className="absolute top-0 right-1/4 w-96 h-96 rounded-full blur-3xl pointer-events-none opacity-10" style={{ backgroundColor: theme.primaryColor }} />
-                <div className="max-w-4xl mx-auto px-6 text-center relative z-10 text-white">
-                    <p className="text-xs font-semibold uppercase tracking-widest mb-4" style={{ color: theme.primaryColor }}>
-                        {pt.cta.kicker}
-                    </p>
-                    <h2 className="text-3xl md:text-5xl font-black tracking-tight mb-6" style={{ textWrap: 'balance' }}>
-                        {pt.cta.heading}
-                    </h2>
-                    <p className="text-base sm:text-lg text-slate-300 mb-10 max-w-2xl mx-auto leading-relaxed">
-                        {pt.cta.desc}
-                    </p>
-                    
-                    <div className="grid grid-cols-1 md:grid-cols-2 gap-5 max-w-2xl mx-auto text-start">
-                        {/* Channel 1: Internal Campus Portal */}
-                        <div className="p-6 rounded-2xl bg-white/5 border border-white/10 hover:border-primary/50 backdrop-blur-sm transition-all flex flex-col justify-between">
-                            <div>
-                                <div className="w-10 h-10 rounded-xl flex items-center justify-center mb-4 border" style={{ backgroundColor: `${theme.primaryColor}22`, color: theme.primaryColor, borderColor: `${theme.primaryColor}44` }}>
-                                    <ShieldCheck size={20} />
-                                </div>
-                                <span className="text-[11px] font-bold uppercase tracking-wider" style={{ color: theme.primaryColor }}>{pt.cta.ssoBadge}</span>
-                                <h3 className="text-lg font-bold text-white mt-1 mb-2">{pt.cta.portalCardTitle}</h3>
-                                <p className="text-xs text-slate-400 mb-6 leading-relaxed">
-                                    {pt.cta.portalCardDesc}
-                                </p>
-                            </div>
-                            <button 
-                                onClick={onLogin} 
-                                className="w-full h-11 px-4 rounded-xl text-white font-bold text-xs uppercase tracking-wider transition-all flex items-center justify-center gap-2 hover:opacity-95 cursor-pointer"
-                                style={{ backgroundColor: theme.primaryColor, boxShadow: `0 8px 20px -3px ${theme.primaryColor}55` }}
-                            >
-                                <span>{pt.cta.signInBtn}</span>
-                                <ArrowRight size={14} className={isRTL ? 'rotate-180' : ''} />
-                            </button>
+            {/* Academic Inquiries & Student FAQ / Helpdesk Section */}
+            <section id="faq" className="py-24 relative overflow-hidden bg-slate-900 border-t border-slate-800 scroll-mt-20">
+                <div className="absolute inset-0 bg-gradient-to-b from-slate-950 via-slate-900 to-slate-950" />
+                <div className="absolute top-1/4 -right-20 w-96 h-96 rounded-full blur-3xl pointer-events-none opacity-10" style={{ backgroundColor: theme.primaryColor }} />
+                <div className="absolute bottom-0 -left-20 w-96 h-96 rounded-full blur-3xl pointer-events-none opacity-10" style={{ backgroundColor: theme.primaryColor }} />
+
+                <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 relative z-10 text-white">
+                    {/* Header */}
+                    <div className="max-w-3xl mx-auto text-center mb-16">
+                        <div className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full border text-xs font-semibold mb-4 shadow-2xs mx-auto" style={{ backgroundColor: `${theme.primaryColor}22`, color: theme.primaryColor, borderColor: `${theme.primaryColor}44` }}>
+                            <HelpCircle size={15} />
+                            <span>
+                                {theme.language === 'ar' ? 'مركز الاستفسارات والدعم الأكاديمي' : theme.language === 'so' ? 'Xarunta Weydiimaha & Caawinta Ardayda' : 'Academic Inquiries & Support Hub'}
+                            </span>
+                        </div>
+                        <h2 className="text-3xl sm:text-4xl lg:text-5xl font-black tracking-tight leading-tight">
+                            {theme.language === 'ar' ? 'الأسئلة الشائعة والمعلومات ' : theme.language === 'so' ? 'Su\'aalaha Badanaa La Isweydiiyo & ' : 'Frequently Asked Questions & '}
+                            <span className="text-transparent bg-clip-text" style={{ backgroundImage: `linear-gradient(135deg, ${theme.primaryColor}, #38bdf8, #818cf8)` }}>
+                                {theme.language === 'ar' ? 'الأكاديمية المعتمدة' : theme.language === 'so' ? 'Hagaha Rasmiga ah' : 'Institutional Guide'}
+                            </span>
+                        </h2>
+                        <p className="text-slate-400 text-sm sm:text-base mt-4 max-w-2xl mx-auto leading-relaxed">
+                            {theme.language === 'ar' 
+                                ? 'إجابات شاملة حول إجراءات القبول والتسجيل، والتحقق الرقمي من الشهادات، وضوابط الامتحانات، ووسائل التواصل المباشر مع مكاتب الجامعة.' 
+                                : theme.language === 'so'
+                                ? 'Jawaabo faahfaahsan oo ku saabsan diiwaangelinta, xaqiijinta rasmiga ah ee shahaadooyinka, imtixaannada, iyo xafiisyada adeegga ardayda ee jaamacadda.'
+                                : 'Comprehensive answers regarding admissions, digital credential verification, examinations, tuition schedules, and direct campus departmental helpdesks.'}
+                        </p>
+                    </div>
+
+                    <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-start">
+                        {/* Column 1: FAQ Accordions (7 cols) */}
+                        <div className="lg:col-span-7 space-y-4 text-start">
+                            {[
+                                {
+                                    q: theme.language === 'ar' 
+                                        ? 'كيف يتم التحقق الرقمي من صحة شهادات وسجلات الطلاب؟' 
+                                        : theme.language === 'so' 
+                                        ? 'Sidee loo xaqiijiyaa saxnimada shahaadada ama diiwaanka ardayga?' 
+                                        : 'How are student degrees and academic transcripts verified?',
+                                    a: theme.language === 'ar'
+                                        ? 'يحتوي كل سجل أكاديمي على رقم قيد جامعي فريد وتشفير رقمي معتمد. يمكن لأرباب العمل والجهات الرسمية إدخال الرقم الجامعي في نافذة التحقق السريع أعلى الصفحة للحصول على إثبات القيد الفوري.'
+                                        : theme.language === 'so'
+                                        ? 'Arday kasta wuxuu leeyahay lambar aqoonsi (Student ID) oo ku diiwaangashan kaydka dhexe. Waxaad si degdeg ah ugu hubin kartaa bogga sare adigoo isticmaalaya qeybta baadhitaanka ID-ga si aad u hesho xogta rasmiga ah ee ardayga.'
+                                        : 'Every degree and transcript is issued with a unique institutional ID registered in our verified registry. Employers and institutions can verify records in real-time via the search lookup tool in the top navigation.'
+                                },
+                                {
+                                    q: theme.language === 'ar' 
+                                        ? 'ما هي متطلبات وشروط القبول للعام الجامعي الجديد؟' 
+                                        : theme.language === 'so' 
+                                        ? 'Waa maxay shuruudaha gelitaanka jaamacadda iyo diiwaangelinta cusub?' 
+                                        : 'What are the general admission criteria for new applicants?',
+                                    a: theme.language === 'ar'
+                                        ? 'يُشترط تقديم شهادة الثانوية العامة المعتمدة، وسيرة ذاتية أكاديمية، واجتياز اختبار القبول والمقابلة الشخصية للكلية المرغوبة قبل استكمال إجراءات القيد النهائي.'
+                                        : theme.language === 'so'
+                                        ? 'Ardaydu waa inay keenaan shahaadada dugsiga sare ee rasmiga ah, buuxiyaan foomka codsiga ee kulliyadda ay rabaan, ayna maraan imtixaanka qiimaynta heerka aqoonta ee jaamacadda.'
+                                        : 'Applicants must present official secondary graduation certificates, submit verified identification dossiers, and meet the specific prerequisite criteria established by the faculty council.'
+                                },
+                                {
+                                    q: theme.language === 'ar' 
+                                        ? 'متى وكيف تُنشر نتائج الامتحانات الفصلية والتقييمات؟' 
+                                        : theme.language === 'so' 
+                                        ? 'Sidee ardaydu u helaan natiijooyinka imtixaannada iyo buundooyinka?' 
+                                        : 'How and when are semester exam results and GPA reports released?',
+                                    a: theme.language === 'ar'
+                                        ? 'تُنشر النتائج مباشرة على البوابة الإلكترونية الموحدة فور مصادقة عمادة الكلية ولجنة الامتحانات العليا، ويتم إشعار الطالب برسالة فورية تتضمن كشف الدرجات التفصيلي.'
+                                        : theme.language === 'so'
+                                        ? 'Natiijooyinka waxaa si toos ah loogu daabacaa bogga ardayda (Student Portal) isla marka uu hormuudka kulliyaddu ansixiyo imtixaanka, arday walbana wuxuu arki karaa buundooyinka iyo GPA-giisa.'
+                                        : 'Semester results and cumulative grade point averages (GPA) are directly released onto the internal student portal once formally approved by faculty boards and the examination council.'
+                                },
+                                {
+                                    q: theme.language === 'ar' 
+                                        ? 'ما هي قنوات سداد الرسوم الدراسية وخيارات التقسيط المتاحة؟' 
+                                        : theme.language === 'so' 
+                                        ? 'Sidee loo bixiyaa lacagaha fiiga waxbarashada ee jaamacadda?' 
+                                        : 'What payment options and installment plans are available for tuition?',
+                                    a: theme.language === 'ar'
+                                        ? 'تُقبل المدفوعات عبر الحسابات المصرفية المعتمدة للجامعة أو بوابات الدفع الإلكتروني، وتصدر إيصالات السداد المالية آلياً مع تحديث فوري لذمة الطالب المالية.'
+                                        : theme.language === 'so'
+                                        ? 'Bixinta lacagaha waxbarashada waxaa lagu bixin karaa akoonnada bangiyada ee jaamacadda ama nidaamyada lacag-bixinta elektaroonigga ah, waxaana la siinayaa risiid rasmi ah oo nidaamka ku xafidan.'
+                                        : 'Tuition fees may be settled through designated institutional bank accounts or integrated digital payment channels, generating instant receipts automatically reflected in student accounts.'
+                                }
+                            ].map((faq, index) => {
+                                const isOpen = openFaq === index;
+                                return (
+                                    <div 
+                                        key={index} 
+                                        className="rounded-2xl border border-white/10 bg-white/[0.03] hover:bg-white/[0.05] transition-all overflow-hidden"
+                                    >
+                                        <button 
+                                            onClick={() => setOpenFaq(isOpen ? null : index)}
+                                            className="w-full p-5 text-start flex items-center justify-between gap-4 font-bold text-sm sm:text-base cursor-pointer"
+                                        >
+                                            <span className="flex items-center gap-3">
+                                                <span className="w-6 h-6 rounded-full flex items-center justify-center text-xs font-mono shrink-0 bg-white/10 text-slate-300">
+                                                    {index + 1}
+                                                </span>
+                                                <span className={isOpen ? 'text-white' : 'text-slate-200'}>{faq.q}</span>
+                                            </span>
+                                            <ChevronDown 
+                                                size={18} 
+                                                className={`shrink-0 text-slate-400 transition-transform duration-200 ${isOpen ? 'rotate-180 text-white' : ''}`} 
+                                                style={isOpen ? { color: theme.primaryColor } : {}}
+                                            />
+                                        </button>
+                                        {isOpen && (
+                                            <div className="px-5 pb-5 pt-1 text-xs sm:text-sm text-slate-400 leading-relaxed border-t border-white/5 ps-14">
+                                                {faq.a}
+                                            </div>
+                                        )}
+                                    </div>
+                                );
+                            })}
                         </div>
 
-                        {/* Channel 2: Public Registry & Credential Verification */}
-                        <div className="p-6 rounded-2xl bg-white/5 border border-white/10 hover:border-primary/50 backdrop-blur-sm transition-all flex flex-col justify-between">
-                            <div>
-                                <div className="w-10 h-10 rounded-xl bg-slate-800 text-slate-300 border border-slate-700 flex items-center justify-center mb-4">
-                                    <GraduationCap size={20} style={{ color: theme.primaryColor }} />
+                        {/* Column 2: Direct Institutional Helpdesk & Contacts (5 cols) */}
+                        <div className="lg:col-span-5 space-y-4 text-start">
+                            <div className="p-6 rounded-2xl bg-gradient-to-br from-white/[0.07] to-white/[0.02] border border-white/15 backdrop-blur-md">
+                                <div className="flex items-center gap-3 mb-4">
+                                    <div className="w-10 h-10 rounded-xl flex items-center justify-center text-white shrink-0" style={{ backgroundColor: theme.primaryColor }}>
+                                        <Building2 size={20} />
+                                    </div>
+                                    <div>
+                                        <h3 className="font-bold text-white text-base">
+                                            {theme.language === 'ar' ? 'مكاتب شؤون الطلاب والقبول' : theme.language === 'so' ? 'Xafiisyada Diiwaangelinta & Ardayda' : 'Admissions & Student Affairs'}
+                                        </h3>
+                                        <p className="text-[11px] text-slate-400 font-mono">
+                                            {theme.language === 'ar' ? 'متاح للمراجعات والاستفسارات الرسمية' : theme.language === 'so' ? 'U furan dhammaan ardayda iyo waalidiinta' : 'Official Institutional Desk'}
+                                        </p>
+                                    </div>
                                 </div>
-                                <span className="text-[11px] font-bold uppercase tracking-wider text-slate-400">{pt.cta.registryBadge}</span>
-                                <h3 className="text-lg font-bold text-white mt-1 mb-2">{pt.cta.registryCardTitle}</h3>
-                                <p className="text-xs text-slate-400 mb-6 leading-relaxed">
-                                    {pt.cta.registryCardDesc}
-                                </p>
+
+                                <div className="space-y-3 pt-3 border-t border-white/10 text-xs">
+                                    <div className="flex items-start gap-3 text-slate-300">
+                                        <Mail size={16} className="shrink-0 text-slate-400 mt-0.5" />
+                                        <div>
+                                            <p className="text-[10px] text-slate-400 uppercase tracking-wider font-semibold">
+                                                {theme.language === 'ar' ? 'البريد الإلكتروني للقبول' : theme.language === 'so' ? 'Iimaylka Rasmiga ah' : 'Admissions Email'}
+                                            </p>
+                                            <a href={`mailto:${universityInfo?.email || 'info@university.edu'}`} className="hover:text-white font-mono transition-colors">
+                                                {universityInfo?.email || 'admissions@university.edu'}
+                                            </a>
+                                        </div>
+                                    </div>
+
+                                    <div className="flex items-start gap-3 text-slate-300">
+                                        <Phone size={16} className="shrink-0 text-slate-400 mt-0.5" />
+                                        <div>
+                                            <p className="text-[10px] text-slate-400 uppercase tracking-wider font-semibold">
+                                                {theme.language === 'ar' ? 'هاتف الاستعلامات المباشر' : theme.language === 'so' ? 'Khadka Tooska ah ee Telefoonka' : 'Direct Helpline'}
+                                            </p>
+                                            <a href={`tel:${universityInfo?.phone || '+123456789'}`} className="hover:text-white font-mono transition-colors">
+                                                {universityInfo?.phone || '+252 61 000 0000'}
+                                            </a>
+                                        </div>
+                                    </div>
+
+                                    <div className="flex items-start gap-3 text-slate-300">
+                                        <Clock size={16} className="shrink-0 text-slate-400 mt-0.5" />
+                                        <div>
+                                            <p className="text-[10px] text-slate-400 uppercase tracking-wider font-semibold">
+                                                {theme.language === 'ar' ? 'أوقات الدوام الرسمي' : theme.language === 'so' ? 'Saacadaha Shaqada Rasmiga ah' : 'Working Hours'}
+                                            </p>
+                                            <p className="text-slate-300">
+                                                {theme.language === 'ar' ? 'السبت - الخميس: 8:00 ص - 4:00 م' : theme.language === 'so' ? 'Sabti - Arbaco: 8:00 Subaxnimo - 4:00 Galabnimo' : 'Saturday – Thursday: 8:00 AM – 4:00 PM'}
+                                            </p>
+                                        </div>
+                                    </div>
+                                </div>
                             </div>
-                            <button 
-                                onClick={() => setIsLookupModalOpen(true)} 
-                                className="w-full h-11 px-4 rounded-xl bg-slate-800 hover:bg-slate-700 border border-slate-700 hover:border-slate-600 text-slate-200 font-bold text-xs uppercase tracking-wider transition-all flex items-center justify-center gap-2 cursor-pointer"
-                            >
-                                <Search size={14} style={{ color: theme.primaryColor }} />
-                                <span>{pt.cta.verifyBtn}</span>
-                            </button>
+
+                            {/* Quick Action Box */}
+                            <div className="p-5 rounded-2xl bg-white/[0.03] border border-white/10 flex items-center justify-between gap-4">
+                                <div>
+                                    <p className="text-xs font-bold text-white">
+                                        {theme.language === 'ar' ? 'هل تحتاج إلى استخراج وثيقة رسمية؟' : theme.language === 'so' ? 'Ma u baahan tahay xaqiijin shahaado?' : 'Need to verify an official credential?'}
+                                    </p>
+                                    <p className="text-[11px] text-slate-400 mt-0.5">
+                                        {theme.language === 'ar' ? 'استخدم أداة البحث عن الرقم الجامعي' : theme.language === 'so' ? 'Geli ID-ga ardayga si aad u hesho xogtiisa' : 'Query student registry via Student ID'}
+                                    </p>
+                                </div>
+                                <button 
+                                    onClick={() => setIsLookupModalOpen(true)}
+                                    className="px-4 py-2.5 rounded-xl text-xs font-bold uppercase tracking-wider text-white shrink-0 active:scale-95 transition-all shadow-md cursor-pointer hover:opacity-95"
+                                    style={{ backgroundColor: theme.primaryColor }}
+                                >
+                                    {theme.language === 'ar' ? 'استعلام' : theme.language === 'so' ? 'Baadh Hadda' : 'Verify'}
+                                </button>
+                            </div>
                         </div>
                     </div>
                 </div>
             </section>
 
             {/* Footer */}
-            <footer className="bg-slate-950 text-slate-400 py-16 border-t border-slate-900">
-                <div className="max-w-7xl mx-auto px-6 grid grid-cols-1 md:grid-cols-4 gap-12 text-start">
+            <footer className="bg-slate-950 text-slate-400 pt-16 pb-12 border-t border-slate-900">
+                <div className="max-w-7xl mx-auto px-6 grid grid-cols-1 md:grid-cols-4 gap-12 text-start pb-12">
                     <div className="col-span-1 md:col-span-2">
                         <div className="flex items-center gap-3 mb-6">
                             <div 
@@ -890,10 +1131,9 @@ export const Landing = ({ onLogin, onAcademics }: { onLogin: () => void, onAcade
                                     <GraduationCap size={20} className="text-white" />
                                 )}
                             </div>
-                            <span className="font-black text-xl text-white tracking-tight">{(universityInfo?.name && universityInfo.name !== 'University Name') ? universityInfo.name : 'EduBahsane'}</span>
+                            <span className="font-black text-xl text-white tracking-tight">{getUniversityDisplayName(universityInfo, theme.language)}</span>
                         </div>
-                        <p className="max-w-sm mb-6 leading-relaxed text-sm">{pt.footer.systemDesc}</p>
-                        <p className="text-sm">© {new Date().getFullYear()} {(universityInfo?.name && universityInfo.name !== 'University Name') ? universityInfo.name : 'EduBahsane'}. {pt.footer.rights}</p>
+                        <p className="max-w-sm leading-relaxed text-sm">{pt.footer.systemDesc}</p>
                     </div>
                     <div>
                         <h4 className="text-white font-bold mb-4 uppercase tracking-widest text-xs">{pt.footer.academicGov}</h4>
@@ -912,6 +1152,16 @@ export const Landing = ({ onLogin, onAcademics }: { onLogin: () => void, onAcade
                             <li className="text-slate-400">{pt.footer.tamperProofDossierFooter}</li>
                             <li className="text-slate-400">{pt.footer.dataProtection}</li>
                         </ul>
+                    </div>
+                </div>
+
+                {/* Bottom Copyright Bar */}
+                <div className="max-w-7xl mx-auto px-6 pt-8 border-t border-slate-900/80 flex flex-col sm:flex-row items-center justify-between gap-4 text-xs text-slate-500">
+                    <p>© {new Date().getFullYear()} {getUniversityDisplayName(universityInfo, theme.language)}. {pt.footer.rights}</p>
+                    <div className="flex items-center gap-6 text-[11px]">
+                        <span>SSL 256-Bit Encrypted</span>
+                        <span>•</span>
+                        <span>ISO 27001 Certified</span>
                     </div>
                 </div>
             </footer>

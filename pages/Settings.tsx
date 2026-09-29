@@ -787,6 +787,10 @@ export const Settings = () => {
               <label className="text-[10px] font-black text-gray-400 uppercase tracking-widest px-1">{t('institutionNameLabel')}</label>
               <input type="text" value={instData?.name || ''} onChange={e => setInstData({...instData, name: e.target.value})} className="w-full bg-gray-50 dark:bg-slate-900 border-none rounded-xl px-4 py-3 text-sm font-bold text-gray-900 dark:text-white focus:ring-2 focus:ring-indigo-500/20" placeholder={t('institutionNamePlaceholder')} />
             </div>
+            <div className="space-y-2" dir="rtl">
+              <label className="text-[10px] font-black text-gray-400 uppercase tracking-widest px-1">اسم الجامعة بالعربية (Arabic Name)</label>
+              <input type="text" value={instData?.nameAr || ''} onChange={e => setInstData({...instData, nameAr: e.target.value})} className="w-full bg-gray-50 dark:bg-slate-900 border-none rounded-xl px-4 py-3 text-sm font-bold text-gray-900 dark:text-white focus:ring-2 focus:ring-indigo-500/20 text-right font-arabic" placeholder="مثال: جامعة ريفت فالي" />
+            </div>
             <div className="space-y-2">
               <label className="text-[10px] font-black text-gray-400 uppercase tracking-widest px-1">{t('contactEmailLabel')}</label>
               <input type="email" value={instData?.email || ''} onChange={e => setInstData({...instData, email: e.target.value})} className="w-full bg-gray-50 dark:bg-slate-900 border-none rounded-xl px-4 py-3 text-sm font-bold text-gray-900 dark:text-white focus:ring-2 focus:ring-indigo-500/20" placeholder="info@university.edu" />

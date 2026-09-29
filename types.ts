@@ -107,6 +107,9 @@ export interface UserProfile {
 
 export interface UniversityInfo {
   name: string;
+  nameAr?: string;
+  nameSo?: string;
+  nameAm?: string;
   email: string;
   phone: string;
   address: string;
@@ -117,6 +120,49 @@ export interface UniversityInfo {
   headerImageUrl?: string;
   footerImageUrl?: string;
 }
+
+export const getUniversityDisplayName = (universityInfo?: Partial<UniversityInfo> | null, language?: string): string => {
+  const defaultName = (universityInfo?.name && universityInfo.name !== 'University Name' && universityInfo.name.trim() !== '')
+    ? universityInfo.name.trim()
+    : 'EduBahsane';
+
+  if (language === 'ar') {
+    if (universityInfo?.nameAr && universityInfo.nameAr.trim() !== '') {
+      return universityInfo.nameAr.trim();
+    }
+    const lower = defaultName.toLowerCase();
+    if (lower.includes('rift') && lower.includes('valley')) {
+      return 'جامعة ريفت فالي';
+    }
+    if (lower.includes('edubahsane') || lower.includes('edubahsan')) {
+      return 'جامعة إيدوباحساني';
+    }
+    if (/[\u0600-\u06FF]/.test(defaultName)) {
+      return defaultName;
+    }
+    return defaultName;
+  }
+
+  if (language === 'so') {
+    if (universityInfo?.nameSo && universityInfo.nameSo.trim() !== '') {
+      return universityInfo.nameSo.trim();
+    }
+    return defaultName;
+  }
+
+  if (language === 'am') {
+    if (universityInfo?.nameAm && universityInfo.nameAm.trim() !== '') {
+      return universityInfo.nameAm.trim();
+    }
+    const lower = defaultName.toLowerCase();
+    if (lower.includes('rift') && lower.includes('valley')) {
+      return 'ሪፍት ቫሊ ዩኒቨርሲቲ';
+    }
+    return defaultName;
+  }
+
+  return defaultName;
+};
 
 export interface Student {
   id: string;

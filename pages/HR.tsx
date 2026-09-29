@@ -1,4 +1,4 @@
-import React, { useState, useMemo } from 'react';
+import React, { useState, useMemo, useEffect } from 'react';
 import { useData } from '../services/dataService';
 import { Instructor, LeaveRequest, JobVacancy, Transaction } from '../types';
 import { Button, Input, Modal, Select } from '../components/ui';

@@ -1,11 +1,33 @@
 
 import React, { createContext, useContext, useState, useEffect, ReactNode, useCallback, useRef, useMemo } from 'react';
 
-import { collection, doc, setDoc, deleteDoc, onSnapshot, getDocs } from 'firebase/firestore';
+import { collection, doc, setDoc, deleteDoc, onSnapshot, writeBatch } from 'firebase/firestore';
 import { db } from './firebase';
 
+function getCachedData<T>(key: string, fallback: T[]): T[] {
+  if (typeof window === 'undefined') return fallback;
+  try {
+    const raw = localStorage.getItem(`edubahsane_cache_${key}`);
+    if (raw) {
+      const parsed = JSON.parse(raw);
+      if (Array.isArray(parsed) && parsed.length > 0) {
+        return parsed;
+      }
+    }
+  } catch {}
+  return fallback;
+}
+
+function setCachedData<T>(key: string, data: T[]): void {
+  if (typeof window === 'undefined') return;
+  try {
+    localStorage.setItem(`edubahsane_cache_${key}`, JSON.stringify(data));
+  } catch {}
+}
+
 function useFirestoreSync<T extends { id?: string }>(collectionName: string, initialData: T[] = []) {
-  const [data, setData] = useState<T[]>(initialData);
+  // Read immediately from local storage cache: 0ms startup without database lag!
+  const [data, setData] = useState<T[]>(() => getCachedData(collectionName, initialData));
   const seededRef = useRef(false);
   
   useEffect(() => {
@@ -16,13 +38,29 @@ function useFirestoreSync<T extends { id?: string }>(collectionName: string, ini
         const items: T[] = [];
         snapshot.forEach(doc => items.push(doc.data() as T));
         setData(items);
+        setCachedData(collectionName, items);
       } else if (!seededRef.current && initialData && initialData.length > 0 && !snapshot.metadata.fromCache) {
         seededRef.current = true;
-        initialData.forEach((item: any) => {
-          if (item?.id) {
-            setDoc(doc(db, collectionName, item.id), item).catch(() => {});
+        // Batch seed instead of firing dozens of individual HTTP requests
+        try {
+          const batch = writeBatch(db);
+          let count = 0;
+          initialData.forEach((item: any) => {
+            if (item?.id) {
+              batch.set(doc(db, collectionName, item.id), item);
+              count++;
+            }
+          });
+          if (count > 0) {
+            batch.commit().catch(() => {});
           }
-        });
+        } catch {
+          initialData.forEach((item: any) => {
+            if (item?.id) {
+              setDoc(doc(db, collectionName, item.id), item).catch(() => {});
+            }
+          });
+        }
       }
     }, (error) => {
       // Quietly operate offline if unavailable
@@ -36,35 +74,76 @@ function useFirestoreSync<T extends { id?: string }>(collectionName: string, ini
 
   const add = (item: T) => {
     if ((item as any)?.id) {
+      setData(prev => {
+        const next = [...prev.filter(x => (x as any).id !== (item as any).id), item];
+        setCachedData(collectionName, next);
+        return next;
+      });
       setDoc(doc(db, collectionName, (item as any).id), item).catch(e => console.warn('Add doc notice:', e));
     }
   };
+
   const update = (item: T) => {
     if ((item as any)?.id) {
+      setData(prev => {
+        const next = prev.map(x => (x as any).id === (item as any).id ? { ...x, ...item } : x);
+        setCachedData(collectionName, next);
+        return next;
+      });
       setDoc(doc(db, collectionName, (item as any).id), item, { merge: true }).catch(e => console.warn('Update doc notice:', e));
     }
   };
+
   const remove = (id: string) => {
+    setData(prev => {
+      const next = prev.filter(x => (x as any).id !== id);
+      setCachedData(collectionName, next);
+      return next;
+    });
     deleteDoc(doc(db, collectionName, id)).catch(e => console.warn('Delete doc notice:', e));
   };
 
   return { data, add, update, remove, setData };
 }
 
+function getCachedSingleton<T>(key: string, fallback: T): T {
+  if (typeof window === 'undefined') return fallback;
+  try {
+    const raw = localStorage.getItem(`edubahsane_singleton_${key}`);
+    if (raw) {
+      const parsed = JSON.parse(raw);
+      if (parsed && typeof parsed === 'object') {
+        return { ...fallback, ...parsed };
+      }
+    }
+  } catch {}
+  return fallback;
+}
+
+function setCachedSingleton<T>(key: string, data: T): void {
+  if (typeof window === 'undefined') return;
+  try {
+    localStorage.setItem(`edubahsane_singleton_${key}`, JSON.stringify(data));
+  } catch {}
+}
+
 function useFirestoreSingleton<T>(docPath: string, initialData: T) {
-  const [data, setData] = useState<T>(initialData);
-  const [isLoaded, setIsLoaded] = useState(false);
+  const [data, setData] = useState<T>(() => getCachedSingleton(docPath, initialData));
+  const [isLoaded, setIsLoaded] = useState(true);
   const seededRef = useRef(false);
 
   useEffect(() => {
     const docRef = doc(db, docPath);
     const unsubscribe = onSnapshot(docRef, (snapshot) => {
       if (snapshot.exists()) {
-        setData(snapshot.data() as T);
+        const val = snapshot.data() as T;
+        setData(val);
+        setCachedSingleton(docPath, val);
       } else if (!seededRef.current && !(snapshot as any).metadata?.fromCache) {
         seededRef.current = true;
         setDoc(docRef, initialData as any).catch(() => {});
         setData(initialData);
+        setCachedSingleton(docPath, initialData);
       }
       setIsLoaded(true);
     }, (error) => {
@@ -79,6 +158,7 @@ function useFirestoreSingleton<T>(docPath: string, initialData: T) {
   const update = (newData: Partial<T>) => {
     const updated = { ...data, ...newData };
     setData(updated as T);
+    setCachedSingleton(docPath, updated as T);
     setDoc(doc(db, docPath), updated, { merge: true }).catch(e => console.warn('Singleton update notice:', e));
   };
 

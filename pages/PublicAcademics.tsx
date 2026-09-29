@@ -3,6 +3,7 @@ import { useData } from '../services/dataService';
 import { getPublicTranslations } from '../services/publicPageTranslations';
 import { LanguageSelector, MobileLanguagePicker } from '../components/LanguageSelector';
 import { ThemeDropdown } from '../components/ThemeDropdown';
+import { getUniversityDisplayName } from '../types';
 import { 
     Building2, Layers, ArrowLeft, Moon, Sun, Monitor, ShieldCheck, 
     Search, X, GraduationCap, ArrowRight, Download, AlertCircle, 
@@ -113,7 +114,7 @@ export const PublicAcademics: React.FC<PublicAcademicsProps> = ({ onBack, onLogi
                     {/* Zone 1: Academic Institution Wordmark */}
                     <div 
                         onClick={onBack}
-                        className="flex items-center gap-2.5 sm:gap-3 min-w-0 cursor-pointer group"
+                        className="flex items-center gap-2 sm:gap-3 min-w-0 shrink cursor-pointer group"
                         title={pt.nav.backToOverview}
                         role="button"
                         tabIndex={0}
@@ -129,12 +130,13 @@ export const PublicAcademics: React.FC<PublicAcademicsProps> = ({ onBack, onLogi
                             )}
                         </div>
                         <div className="flex flex-col min-w-0">
-                            <span className="font-black text-sm sm:text-base md:text-lg tracking-tight text-slate-900 dark:text-white leading-tight truncate max-w-[130px] xs:max-w-[170px] sm:max-w-[260px]">
-                                {(universityInfo?.name && universityInfo.name !== 'University Name') ? universityInfo.name : 'EduBahsane'}
+                            <span className="font-black text-sm sm:text-base md:text-lg tracking-tight text-slate-900 dark:text-white leading-tight truncate max-w-[115px] xs:max-w-[160px] sm:max-w-[260px] md:max-w-[320px] lg:max-w-[360px]" title={getUniversityDisplayName(universityInfo, theme.language)}>
+                                {getUniversityDisplayName(universityInfo, theme.language)}
                             </span>
                             <span 
-                                className="text-[9px] sm:text-[10.5px] font-bold tracking-wider uppercase truncate"
+                                className="text-[9px] sm:text-[10.5px] font-bold tracking-wider uppercase truncate max-w-[115px] xs:max-w-[160px] sm:max-w-[260px] md:max-w-[320px] lg:max-w-[360px]"
                                 style={{ color: theme.primaryColor }}
+                                title={pt.nav.centerOfExcellence}
                             >
                                 {pt.nav.centerOfExcellence}
                             </span>
@@ -142,13 +144,13 @@ export const PublicAcademics: React.FC<PublicAcademicsProps> = ({ onBack, onLogi
                     </div>
 
                     {/* Zone 2: Primary Navigation Links (Desktop) */}
-                    <div className="hidden lg:flex items-center gap-8 text-sm font-medium text-slate-600 dark:text-slate-300">
-                        <button onClick={onBack} className="hover:text-primary transition-colors">
+                    <div className="hidden lg:flex items-center gap-6 xl:gap-8 text-sm font-medium text-slate-600 dark:text-slate-300 whitespace-nowrap">
+                        <button onClick={onBack} className="hover:text-primary transition-colors whitespace-nowrap shrink-0 cursor-pointer">
                             {pt.nav.features}
                         </button>
                         <button 
                             onClick={() => window.scrollTo({ top: 0, behavior: 'smooth' })} 
-                            className="font-semibold transition-colors"
+                            className="font-semibold transition-colors whitespace-nowrap shrink-0 cursor-pointer"
                             style={{ color: theme.primaryColor }}
                         >
                             {pt.nav.academics}
@@ -161,7 +163,7 @@ export const PublicAcademics: React.FC<PublicAcademicsProps> = ({ onBack, onLogi
                                     if (el) el.scrollIntoView({ behavior: 'smooth' });
                                 }, 50);
                             }} 
-                            className="hover:text-primary transition-colors"
+                            className="hover:text-primary transition-colors whitespace-nowrap shrink-0 cursor-pointer"
                         >
                             {pt.nav.governance}
                         </button>
@@ -173,18 +175,18 @@ export const PublicAcademics: React.FC<PublicAcademicsProps> = ({ onBack, onLogi
                                     if (el) el.scrollIntoView({ behavior: 'smooth' });
                                 }, 50);
                             }} 
-                            className="hover:text-primary transition-colors"
+                            className="hover:text-primary transition-colors whitespace-nowrap shrink-0 cursor-pointer"
                         >
                             {pt.nav.accreditation}
                         </button>
                     </div>
 
                     {/* Zone 3: Actions & Quick Utilities (Responsive) */}
-                    <div className="flex items-center gap-1.5 sm:gap-2.5">
-                        {/* Mobile Quick Search Button */}
+                    <div className="flex items-center gap-1.5 sm:gap-2.5 shrink-0">
+                        {/* Mobile Quick Search Button (Hidden on mobile per user request) */}
                         <button 
                             onClick={() => setIsLookupModalOpen(true)}
-                            className="md:hidden p-2 text-slate-500 hover:text-primary dark:text-slate-400 dark:hover:text-primary hover:bg-slate-100 dark:hover:bg-slate-800 rounded-lg transition-colors"
+                            className="hidden p-2 text-slate-500 hover:text-primary dark:text-slate-400 dark:hover:text-primary hover:bg-slate-100 dark:hover:bg-slate-800 rounded-lg transition-colors"
                             title={pt.nav.idLookup}
                             aria-label="Verify Student"
                         >
@@ -205,7 +207,7 @@ export const PublicAcademics: React.FC<PublicAcademicsProps> = ({ onBack, onLogi
                         {onLogin && (
                             <button 
                                 onClick={onLogin} 
-                                className="h-9 sm:h-10 px-5 sm:px-7 min-w-[125px] sm:min-w-[150px] justify-center rounded-lg sm:rounded-xl active:scale-98 text-white text-xs sm:text-sm font-bold tracking-wide transition-all shadow-xs hover:shadow flex items-center gap-2 whitespace-nowrap cursor-pointer hover:opacity-95"
+                                className="h-9 sm:h-10 px-3 sm:px-6 min-w-0 sm:min-w-[140px] justify-center rounded-lg sm:rounded-xl active:scale-98 text-white text-xs sm:text-sm font-bold tracking-wide transition-all shadow-xs hover:shadow flex items-center gap-1.5 sm:gap-2 whitespace-nowrap cursor-pointer hover:opacity-95 shrink-0"
                                 style={{ backgroundColor: theme.primaryColor, boxShadow: `0 8px 20px -4px ${theme.primaryColor}66` }}
                             >
                                 <ShieldCheck size={15} className="shrink-0" />
@@ -217,7 +219,7 @@ export const PublicAcademics: React.FC<PublicAcademicsProps> = ({ onBack, onLogi
                         {/* Mobile Menu Hamburger Button */}
                         <button 
                             onClick={() => setIsMobileMenuOpen(!isMobileMenuOpen)} 
-                            className="lg:hidden p-2 rounded-lg text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors focus:outline-none"
+                            className="lg:hidden p-2 rounded-lg text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors focus:outline-none shrink-0"
                             aria-label="Toggle navigation menu"
                         >
                             {isMobileMenuOpen ? <X size={20} /> : <Menu size={20} />}
@@ -690,47 +692,132 @@ export const PublicAcademics: React.FC<PublicAcademicsProps> = ({ onBack, onLogi
                 </div>
             )}
 
-            {/* Admissions & Governance Fast-Track Banner */}
+            {/* Admissions & Academic Guidance Fast-Track Roadmap */}
             <section className="py-20 bg-slate-900 border-t border-slate-800 relative overflow-hidden text-white">
                 <div className="absolute inset-0 bg-gradient-to-tr from-slate-950 via-slate-900 to-slate-950" />
+                <div className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-96 h-96 rounded-full blur-3xl pointer-events-none opacity-10" style={{ backgroundColor: theme.primaryColor }} />
+
                 <div className="max-w-5xl mx-auto px-4 sm:px-6 relative z-10 text-center">
-                    <div className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full text-xs font-semibold mb-6 border" style={{ backgroundColor: `${theme.primaryColor}18`, color: theme.primaryColor, borderColor: `${theme.primaryColor}33` }}>
+                    <div className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full text-xs font-semibold mb-5 border" style={{ backgroundColor: `${theme.primaryColor}18`, color: theme.primaryColor, borderColor: `${theme.primaryColor}33` }}>
                         <Sparkles size={14} />
-                        <span>{pt.publicAcademics.readyToBegin}</span>
+                        <span>
+                            {theme.language === 'ar' ? 'بوابة الالتحاق والقبول الأكاديمي' : theme.language === 'so' ? 'Hagaha Diiwaangelinta & Aqbalaadda' : 'Admissions & Academic Enrollment'}
+                        </span>
                     </div>
 
-                    <h2 className="text-3xl sm:text-4xl md:text-5xl font-black tracking-tight mb-5" style={{ textWrap: 'balance' }}>
-                        {pt.publicAcademics.readyToBegin.replace('{name}', universityInfo?.name || 'EduBahsane')}
+                    <h2 className="text-3xl sm:text-4xl md:text-5xl font-black tracking-tight mb-4" style={{ textWrap: 'balance' }}>
+                        {theme.language === 'ar' ? 'ابدأ مسيرتك الأكاديمية والمهنية مع ' : theme.language === 'so' ? 'Diyaar ma u tahay inaad wax ka barato ' : 'Ready to Advance Your Higher Education at '}
+                        <span className="text-transparent bg-clip-text" style={{ backgroundImage: `linear-gradient(135deg, ${theme.primaryColor}, #38bdf8, #818cf8)` }}>
+                            {getUniversityDisplayName(universityInfo, theme.language)}
+                        </span>
+                        {theme.language === 'ar' ? '؟' : '?'}
                     </h2>
 
-                    <p className="text-slate-300 max-w-2xl mx-auto text-sm sm:text-base mb-10 leading-relaxed">
-                        {pt.publicAcademics.readyToBeginDesc}
+                    <p className="text-slate-300 max-w-2xl mx-auto text-xs sm:text-sm md:text-base mb-10 leading-relaxed">
+                        {theme.language === 'ar' 
+                            ? 'استكشف المعايير المعتمدة للالتحاق بالكليات، ومراحل القبول والتسجيل، والتواصل المباشر مع مكاتب الإرشاد الأكاديمي.' 
+                            : theme.language === 'so'
+                            ? 'Baro shuruudaha gelitaanka barnaamijyada, habka diiwaangelinta ardayda cusub, iyo sida aad u heli karto la-talin tacliineed oo toos ah.'
+                            : 'Explore accredited degree admission prerequisites, structured enrollment steps, and direct departmental academic advisement.'}
                     </p>
 
-                    <div className="flex flex-col sm:flex-row items-center justify-center gap-4">
-                        {onLogin && (
-                            <button 
-                                onClick={onLogin} 
-                                className="h-12 px-7 rounded-xl text-white font-bold text-xs uppercase tracking-wider shadow-lg transition-all flex items-center gap-2 w-full sm:w-auto justify-center cursor-pointer hover:opacity-95"
-                                style={{ backgroundColor: theme.primaryColor, boxShadow: `0 8px 24px -4px ${theme.primaryColor}66` }}
-                            >
-                                <ShieldCheck size={16} />
-                                <span>{pt.publicAcademics.signInStudent}</span>
-                                <ArrowRight size={14} className={isRTL ? 'rotate-180' : ''} />
-                            </button>
-                        )}
-                        <button 
-                            onClick={() => setIsLookupModalOpen(true)} 
-                            className="h-12 px-6 rounded-xl bg-slate-800 hover:bg-slate-700 border border-slate-700 text-slate-200 font-bold text-xs uppercase tracking-wider transition-all flex items-center gap-2 w-full sm:w-auto justify-center cursor-pointer"
-                        >
-                            <Search size={14} style={{ color: theme.primaryColor }} />
-                            <span>{pt.publicAcademics.verifyGraduate}</span>
-                        </button>
+                    {/* 3-Step Enrollment Roadmap */}
+                    <div className="grid grid-cols-1 md:grid-cols-3 gap-4 mb-10 text-start">
+                        {/* Step 1 */}
+                        <div className="p-5 rounded-2xl bg-white/[0.04] border border-white/10 hover:border-white/20 transition-all flex flex-col justify-between">
+                            <div>
+                                <div className="flex items-center justify-between mb-3">
+                                    <div className="w-10 h-10 rounded-xl flex items-center justify-center font-bold" style={{ backgroundColor: `${theme.primaryColor}25`, color: theme.primaryColor }}>
+                                        <BookOpen size={18} />
+                                    </div>
+                                    <span className="text-[10px] font-mono font-bold uppercase tracking-wider text-slate-400 bg-white/5 px-2 py-0.5 rounded">
+                                        01
+                                    </span>
+                                </div>
+                                <h4 className="text-sm font-bold text-white mb-1.5">
+                                    {theme.language === 'ar' ? 'اختيار الكلية والتخصص' : theme.language === 'so' ? 'Xulashada Kulliyadda' : 'Select Faculty & Degree'}
+                                </h4>
+                                <p className="text-xs text-slate-400 leading-relaxed">
+                                    {theme.language === 'ar' ? 'استعراض الخطط الدراسية والمقررات المعتمدة لاختيار التخصص المناسب لطموحك.' : theme.language === 'so' ? 'Dooro barnaamijka shahaadada ee ku habboon mustaqbalkaaga iyo hadafkaaga xirfadeed.' : 'Explore accredited curricula and select your target undergraduate or professional pathway.'}
+                                </p>
+                            </div>
+                            <div className="mt-4 pt-3 border-t border-white/5 flex items-center text-[11px] font-semibold text-emerald-400">
+                                <CheckCircle2 size={13} className="me-1.5 shrink-0" />
+                                <span>{theme.language === 'ar' ? 'خطط معتمدة رسمياً' : theme.language === 'so' ? 'Manhaj Qaran oo La Aqoonsan Yahay' : 'Accredited Syllabus'}</span>
+                            </div>
+                        </div>
+
+                        {/* Step 2 */}
+                        <div className="p-5 rounded-2xl bg-white/[0.04] border border-white/10 hover:border-white/20 transition-all flex flex-col justify-between">
+                            <div>
+                                <div className="flex items-center justify-between mb-3">
+                                    <div className="w-10 h-10 rounded-xl flex items-center justify-center font-bold" style={{ backgroundColor: `${theme.primaryColor}25`, color: theme.primaryColor }}>
+                                        <FileText size={18} />
+                                    </div>
+                                    <span className="text-[10px] font-mono font-bold uppercase tracking-wider text-slate-400 bg-white/5 px-2 py-0.5 rounded">
+                                        02
+                                    </span>
+                                </div>
+                                <h4 className="text-sm font-bold text-white mb-1.5">
+                                    {theme.language === 'ar' ? 'تقديم الوثائق والمقابلة' : theme.language === 'so' ? 'Gudbinta Waraaqaha & Qiimaynta' : 'Submit Credentials & Review'}
+                                </h4>
+                                <p className="text-xs text-slate-400 leading-relaxed">
+                                    {theme.language === 'ar' ? 'إرفاق شهادة الثانوية العامة واستيفاء شروط القبول المحددة لكل قسم أكاديمي.' : theme.language === 'so' ? 'Keen shahaadada dugsiga sare iyo aqoonsiga rasmiga ah si laguu mariyo qiimaynta.' : 'Submit official secondary certifications and complete departmental prerequisite checks.'}
+                                </p>
+                            </div>
+                            <div className="mt-4 pt-3 border-t border-white/5 flex items-center text-[11px] font-semibold text-indigo-400">
+                                <ShieldCheck size={13} className="me-1.5 shrink-0" />
+                                <span>{theme.language === 'ar' ? 'فحص معايير الوزارة' : theme.language === 'so' ? 'Waafaqsan Heerarka Tacliinta' : 'Council Verified'}</span>
+                            </div>
+                        </div>
+
+                        {/* Step 3 */}
+                        <div className="p-5 rounded-2xl bg-white/[0.04] border border-white/10 hover:border-white/20 transition-all flex flex-col justify-between">
+                            <div>
+                                <div className="flex items-center justify-between mb-3">
+                                    <div className="w-10 h-10 rounded-xl flex items-center justify-center font-bold" style={{ backgroundColor: `${theme.primaryColor}25`, color: theme.primaryColor }}>
+                                        <GraduationCap size={18} />
+                                    </div>
+                                    <span className="text-[10px] font-mono font-bold uppercase tracking-wider text-slate-400 bg-white/5 px-2 py-0.5 rounded">
+                                        03
+                                    </span>
+                                </div>
+                                <h4 className="text-sm font-bold text-white mb-1.5">
+                                    {theme.language === 'ar' ? 'إصدار القيد وبطاقة الطالب' : theme.language === 'so' ? 'Diiwaangelinta & Kaarka Ardayga' : 'Matriculation & Student ID'}
+                                </h4>
+                                <p className="text-xs text-slate-400 leading-relaxed">
+                                    {theme.language === 'ar' ? 'استلام الرقم الجامعي المعتمد وتفعيل حساب البوابة الطلابية والبدء في الفصول.' : theme.language === 'so' ? 'Hel lambarka rasmiga ah ee ardayga (Student ID) iyo furaha bogga waxbarashada.' : 'Receive your registered Student ID, secure portal access, and commence lectures.'}
+                                </p>
+                            </div>
+                            <div className="mt-4 pt-3 border-t border-white/5 flex items-center text-[11px] font-semibold text-amber-400">
+                                <Clock size={13} className="me-1.5 shrink-0" />
+                                <span>{theme.language === 'ar' ? 'إجراءات فورية مؤتمتة' : theme.language === 'so' ? 'Hab Toos ah oo Degdeg ah' : 'Automated Clearance'}</span>
+                            </div>
+                        </div>
+                    </div>
+
+                    {/* Departmental Advising & Return Bar */}
+                    <div className="flex flex-col sm:flex-row items-center justify-between gap-4 p-4 sm:p-5 rounded-2xl bg-white/[0.03] border border-white/10 text-xs text-slate-300">
+                        <div className="flex flex-wrap items-center gap-4 text-start">
+                            <span className="text-slate-400 font-medium">
+                                {theme.language === 'ar' ? 'مكتب الإرشاد الأكاديمي والقبول:' : theme.language === 'so' ? 'Xafiiska La-talinta & Qoraalka:' : 'Admissions & Academic Advising:'}
+                            </span>
+                            <a href={`mailto:${universityInfo?.email || 'admissions@university.edu'}`} className="hover:text-white font-mono flex items-center gap-1.5 transition-colors">
+                                <Mail size={13} style={{ color: theme.primaryColor }} />
+                                <span>{universityInfo?.email || 'admissions@university.edu'}</span>
+                            </a>
+                            <span className="hidden sm:inline text-slate-600">•</span>
+                            <a href={`tel:${universityInfo?.phone || '+252610000000'}`} className="hover:text-white font-mono flex items-center gap-1.5 transition-colors">
+                                <Phone size={13} style={{ color: theme.primaryColor }} />
+                                <span>{universityInfo?.phone || '+252 61 000 0000'}</span>
+                            </a>
+                        </div>
+
                         <button 
                             onClick={onBack}
-                            className="h-12 px-5 rounded-xl text-slate-400 hover:text-white font-semibold text-xs transition-colors flex items-center gap-1.5"
+                            className="inline-flex items-center gap-2 px-4 py-2 rounded-xl bg-white/10 hover:bg-white/15 text-white font-bold text-xs uppercase tracking-wider transition-all cursor-pointer shrink-0"
                         >
-                            <ArrowLeft size={14} className={isRTL ? 'rotate-180' : ''} />
+                            <ArrowLeft size={13} className={isRTL ? 'rotate-180' : ''} />
                             <span>{pt.nav.backToOverview}</span>
                         </button>
                     </div>
@@ -738,8 +825,8 @@ export const PublicAcademics: React.FC<PublicAcademicsProps> = ({ onBack, onLogi
             </section>
 
             {/* Institutional Standard Footer */}
-            <footer className="bg-slate-950 text-slate-400 py-16 border-t border-slate-900">
-                <div className="max-w-7xl mx-auto px-6 grid grid-cols-1 md:grid-cols-4 gap-12 text-start">
+            <footer className="bg-slate-950 text-slate-400 pt-16 pb-12 border-t border-slate-900">
+                <div className="max-w-7xl mx-auto px-6 grid grid-cols-1 md:grid-cols-4 gap-12 text-start pb-12">
                     <div className="col-span-1 md:col-span-2">
                         <div className="flex items-center gap-3 mb-6">
                             <div className="w-9 h-9 rounded-xl flex items-center justify-center text-white shadow-sm overflow-hidden shrink-0" style={{ backgroundColor: theme.primaryColor }}>
@@ -750,14 +837,11 @@ export const PublicAcademics: React.FC<PublicAcademicsProps> = ({ onBack, onLogi
                                 )}
                             </div>
                             <span className="font-black text-xl text-white tracking-tight">
-                                {(universityInfo?.name && universityInfo.name !== 'University Name') ? universityInfo.name : 'EduBahsane'}
+                                {getUniversityDisplayName(universityInfo, theme.language)}
                             </span>
                         </div>
-                        <p className="max-w-sm mb-6 leading-relaxed text-sm">
+                        <p className="max-w-sm leading-relaxed text-sm">
                             {pt.footer.systemDesc}
-                        </p>
-                        <p className="text-xs text-slate-500">
-                            © {new Date().getFullYear()} {(universityInfo?.name && universityInfo.name !== 'University Name') ? universityInfo.name : 'EduBahsane'}. {pt.footer.rights}
                         </p>
                     </div>
                     <div>
@@ -777,6 +861,16 @@ export const PublicAcademics: React.FC<PublicAcademicsProps> = ({ onBack, onLogi
                             <li><span className="text-slate-400">{pt.footer.tamperProofDossierFooter}</span></li>
                             <li><span className="text-slate-400">{pt.footer.dataProtection}</span></li>
                         </ul>
+                    </div>
+                </div>
+
+                {/* Bottom Copyright Bar */}
+                <div className="max-w-7xl mx-auto px-6 pt-8 border-t border-slate-900/80 flex flex-col sm:flex-row items-center justify-between gap-4 text-xs text-slate-500">
+                    <p>© {new Date().getFullYear()} {getUniversityDisplayName(universityInfo, theme.language)}. {pt.footer.rights}</p>
+                    <div className="flex items-center gap-6 text-[11px]">
+                        <span>SSL 256-Bit Encrypted</span>
+                        <span>•</span>
+                        <span>ISO 27001 Certified</span>
                     </div>
                 </div>
             </footer>

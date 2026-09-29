@@ -1,6 +1,6 @@
-import React, { useState, useMemo } from 'react';
+import React, { useState, useMemo, useEffect } from 'react';
 import { useData, resolveDeviceMacForLog } from '../services/dataService';
-import { SystemUser, AuditLog, RoleDefinition, TabAction } from '../types';
+import { SystemUser, AuditLog, RoleDefinition, TabAction, TabActionPermissions } from '../types';
 import { Button, Input, Modal, Select } from '../components/ui';
 import { SYSTEM_PAGES } from '../constants';
 import { 
