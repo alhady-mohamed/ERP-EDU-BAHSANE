@@ -13,6 +13,9 @@ function getCachedData<T>(key: string, fallback: T[]): T[] {
       if (Array.isArray(parsed) && parsed.length > 0) {
         return parsed;
       }
+    } else if (fallback && fallback.length > 0) {
+      // Warm up in-memory storage immediately on fresh / incognito visit
+      localStorage.setItem(`edubahsane_cache_${key}`, JSON.stringify(fallback));
     }
   } catch {}
   return fallback;
@@ -25,52 +28,71 @@ function setCachedData<T>(key: string, data: T[]): void {
   } catch {}
 }
 
-function useFirestoreSync<T extends { id?: string }>(collectionName: string, initialData: T[] = []) {
+function useFirestoreSync<T extends { id?: string }>(
+  collectionName: string, 
+  initialData: T[] = [],
+  priority: boolean = false
+) {
   // Read immediately from local storage cache: 0ms startup without database lag!
   const [data, setData] = useState<T[]>(() => getCachedData(collectionName, initialData));
   const seededRef = useRef(false);
   
   useEffect(() => {
-    const colRef = collection(db, collectionName);
+    let unsubscribe: (() => void) | undefined;
+    let timerId: any;
 
-    const unsubscribe = onSnapshot(colRef, (snapshot) => {
-      if (!snapshot.empty) {
-        const items: T[] = [];
-        snapshot.forEach(doc => items.push(doc.data() as T));
-        setData(items);
-        setCachedData(collectionName, items);
-      } else if (!seededRef.current && initialData && initialData.length > 0 && !snapshot.metadata.fromCache) {
-        seededRef.current = true;
-        // Batch seed instead of firing dozens of individual HTTP requests
-        try {
-          const batch = writeBatch(db);
-          let count = 0;
-          initialData.forEach((item: any) => {
-            if (item?.id) {
-              batch.set(doc(db, collectionName, item.id), item);
-              count++;
+    const startSync = () => {
+      const colRef = collection(db, collectionName);
+
+      unsubscribe = onSnapshot(colRef, (snapshot) => {
+        if (!snapshot.empty) {
+          const items: T[] = [];
+          snapshot.forEach(doc => items.push(doc.data() as T));
+          setData(items);
+          setCachedData(collectionName, items);
+        } else if (!seededRef.current && initialData && initialData.length > 0 && !snapshot.metadata.fromCache) {
+          seededRef.current = true;
+          // Batch seed instead of firing dozens of individual HTTP requests
+          try {
+            const batch = writeBatch(db);
+            let count = 0;
+            initialData.forEach((item: any) => {
+              if (item?.id) {
+                batch.set(doc(db, collectionName, item.id), item);
+                count++;
+              }
+            });
+            if (count > 0) {
+              batch.commit().catch(() => {});
             }
-          });
-          if (count > 0) {
-            batch.commit().catch(() => {});
+          } catch {
+            initialData.forEach((item: any) => {
+              if (item?.id) {
+                setDoc(doc(db, collectionName, item.id), item).catch(() => {});
+              }
+            });
           }
-        } catch {
-          initialData.forEach((item: any) => {
-            if (item?.id) {
-              setDoc(doc(db, collectionName, item.id), item).catch(() => {});
-            }
-          });
         }
-      }
-    }, (error) => {
-      // Quietly operate offline if unavailable
-      if ((error as any)?.code !== 'unavailable') {
-        console.warn(`Firestore sync notice (${collectionName}):`, error?.message || error);
-      }
-    });
+      }, (error) => {
+        // Quietly operate offline if unavailable
+        if ((error as any)?.code !== 'unavailable') {
+          console.warn(`Firestore sync notice (${collectionName}):`, error?.message || error);
+        }
+      });
+    };
 
-    return () => unsubscribe();
-  }, [collectionName]);
+    if (priority) {
+      startSync();
+    } else {
+      // Stagger non-priority collections by 50ms so critical data loads instantaneously in incognito
+      timerId = setTimeout(startSync, 50);
+    }
+
+    return () => {
+      if (timerId) clearTimeout(timerId);
+      if (unsubscribe) unsubscribe();
+    };
+  }, [collectionName, priority]);
 
   const add = (item: T) => {
     if ((item as any)?.id) {
@@ -115,6 +137,9 @@ function getCachedSingleton<T>(key: string, fallback: T): T {
       if (parsed && typeof parsed === 'object') {
         return { ...fallback, ...parsed };
       }
+    } else if (fallback) {
+      // Warm up singleton in incognito cache
+      localStorage.setItem(`edubahsane_singleton_${key}`, JSON.stringify(fallback));
     }
   } catch {}
   return fallback;
@@ -4283,9 +4308,9 @@ export const resolveDeviceMacForLog = (
 const DataContext = createContext<DataContextType | undefined>(undefined);
 
 export const DataProvider: React.FC<{ children: ReactNode }> = ({ children }) => {
-  const { data: students, add: addstudentsDb, update: updatestudentsDb, remove: removestudentsDb, setData: setStudents } = useFirestoreSync<Student>('students', INITIAL_STUDENTS);
+  const { data: students, add: addstudentsDb, update: updatestudentsDb, remove: removestudentsDb, setData: setStudents } = useFirestoreSync<Student>('students', INITIAL_STUDENTS, true);
   const { data: instructors, add: addinstructorsDb, update: updateinstructorsDb, remove: removeinstructorsDb, setData: setInstructors } = useFirestoreSync<Instructor>('instructors', INITIAL_INSTRUCTORS);
-  const { data: courses, add: addcoursesDb, update: updatecoursesDb, remove: removecoursesDb, setData: setCourses } = useFirestoreSync<Course>('courses', INITIAL_COURSES);
+  const { data: courses, add: addcoursesDb, update: updatecoursesDb, remove: removecoursesDb, setData: setCourses } = useFirestoreSync<Course>('courses', INITIAL_COURSES, true);
   const { data: exams, add: addexamsDb, update: updateexamsDb, remove: removeexamsDb, setData: setExams } = useFirestoreSync<Exam>('exams', INITIAL_EXAMS);
   const { data: examResults, add: addexamResultsDb, update: updateexamResultsDb, remove: removeexamResultsDb, setData: setExamResults } = useFirestoreSync<ExamResult>('examResults', INITIAL_EXAM_RESULTS);
   const { data: attendance, add: addattendanceDb, update: updateattendanceDb, remove: removeattendanceDb, setData: setAttendance } = useFirestoreSync<AttendanceRecord>('attendance', INITIAL_ATTENDANCE);
@@ -4322,11 +4347,11 @@ export const DataProvider: React.FC<{ children: ReactNode }> = ({ children }) =>
     paymentIntegrations: []
   });
 
-  const { data: faculties, add: addfacultiesDb, update: updatefacultiesDb, remove: removefacultiesDb, setData: setFaculties } = useFirestoreSync<Faculty>('faculties', INITIAL_FACULTIES);
+  const { data: faculties, add: addfacultiesDb, update: updatefacultiesDb, remove: removefacultiesDb, setData: setFaculties } = useFirestoreSync<Faculty>('faculties', INITIAL_FACULTIES, true);
   const { data: rooms, add: addroomsDb, update: updateroomsDb, remove: removeroomsDb, setData: setRooms } = useFirestoreSync<Room>('rooms', INITIAL_ROOMS);
   const { data: shifts, add: addshiftsDb, update: updateshiftsDb, remove: removeshiftsDb, setData: setShifts } = useFirestoreSync<Shift>('shifts', INITIAL_SHIFTS);
   const { data: classes, add: addclassesDb, update: updateclassesDb, remove: removeclassesDb, setData: setClasses } = useFirestoreSync<SchoolClass>('classes', INITIAL_CLASSES);
-  const { data: systemUsers, add: addsystemUsersDb, update: updatesystemUsersDb, remove: removesystemUsersDb, setData: setSystemUsers } = useFirestoreSync<any>('systemUsers', INITIAL_SYSTEM_USERS);
+  const { data: systemUsers, add: addsystemUsersDb, update: updatesystemUsersDb, remove: removesystemUsersDb, setData: setSystemUsers } = useFirestoreSync<any>('systemUsers', INITIAL_SYSTEM_USERS, true);
   const { data: roleDefinitions, add: addroleDefinitionsDb, update: updateroleDefinitionsDb, remove: removeroleDefinitionsDb, setData: setRoleDefinitions } = useFirestoreSync<any>('roleDefinitions', INITIAL_ROLE_DEFINITIONS);
   const { data: auditLogs, add: addauditLogsDb, update: updateauditLogsDb, remove: removeauditLogsDb, setData: setAuditLogs } = useFirestoreSync<any>('auditLogs', INITIAL_AUDIT_LOGS);
   

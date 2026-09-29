@@ -4,10 +4,9 @@ import {
   initializeFirestore, 
   getFirestore, 
   setLogLevel, 
-  doc, 
-  getDocFromServer,
   persistentLocalCache,
-  persistentMultipleTabManager
+  persistentSingleTabManager,
+  memoryLocalCache
 } from 'firebase/firestore';
 import firebaseConfig from '../firebase-applet-config.json';
 
@@ -15,16 +14,17 @@ const app = getApps().length === 0 ? initializeApp(firebaseConfig) : getApp();
 
 let firestoreDb;
 try {
-  // Use persistentLocalCache and auto-detect long-polling to eliminate HTTP socket starvation
+  // Use persistentSingleTabManager to avoid navigator.locks stalls in Incognito/Private mode
   firestoreDb = initializeFirestore(app, {
     localCache: persistentLocalCache({
-      tabManager: persistentMultipleTabManager()
+      tabManager: persistentSingleTabManager(undefined)
     }),
     experimentalAutoDetectLongPolling: true,
   }, firebaseConfig.firestoreDatabaseId);
 } catch {
   try {
     firestoreDb = initializeFirestore(app, {
+      localCache: memoryLocalCache(),
       experimentalAutoDetectLongPolling: true,
     }, firebaseConfig.firestoreDatabaseId);
   } catch {
@@ -37,15 +37,6 @@ try {
   setLogLevel('error');
 } catch {
   // Ignore in environments where setLogLevel cannot be configured
-}
-
-// Non-blocking connection check
-if (typeof window !== 'undefined') {
-  setTimeout(() => {
-    getDocFromServer(doc(firestoreDb, 'test', 'connection')).catch(() => {
-      // Benign check - keep operating smoothly in cache mode
-    });
-  }, 100);
 }
 
 export const db = firestoreDb;
