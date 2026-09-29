@@ -748,16 +748,6 @@ export const Settings = () => {
                 <span className="text-[9px] font-black uppercase tracking-widest">{t('updateLogoLabel')}</span>
                 <input type="file" accept="image/*" className="hidden" onChange={handleInstImageUpload} />
               </label>
-              {instData?.logoUrl && (
-                <button
-                  type="button"
-                  onClick={handleRemoveInstLogo}
-                  className="absolute -top-1.5 -right-1.5 z-20 p-1.5 bg-rose-600 hover:bg-rose-700 text-white rounded-full shadow-lg transition-transform hover:scale-110 active:scale-95"
-                  title="Tirtir Logada (Remove Logo)"
-                >
-                  <Trash2 size={13} />
-                </button>
-              )}
             </div>
             <div>
               <h4 className="text-sm font-black text-gray-900 dark:text-white uppercase tracking-tight">{t('institutionLogoHeader')}</h4>
@@ -766,7 +756,7 @@ export const Settings = () => {
                 <div className="flex items-center gap-2 mt-2.5">
                   <label className="inline-flex items-center gap-1.5 px-3 py-1.5 bg-gray-100 hover:bg-gray-200 dark:bg-slate-700 dark:hover:bg-slate-600 text-gray-700 dark:text-gray-200 rounded-xl text-xs font-bold transition-all cursor-pointer">
                     <Upload size={13} />
-                    <span>Beddel (Change)</span>
+                    <span>{t('changeBtn')}</span>
                     <input type="file" accept="image/*" className="hidden" onChange={handleInstImageUpload} />
                   </label>
                   <button
@@ -775,7 +765,7 @@ export const Settings = () => {
                     className="inline-flex items-center gap-1.5 px-3 py-1.5 bg-rose-50 hover:bg-rose-100 text-rose-600 dark:bg-rose-950/40 dark:hover:bg-rose-900/50 dark:text-rose-400 rounded-xl text-xs font-bold transition-all border border-rose-200/60 dark:border-rose-800/40 shadow-xs"
                   >
                     <Trash2 size={13} />
-                    <span>Tirtir Logada (Remove)</span>
+                    <span>{t('removeBtn')}</span>
                   </button>
                 </div>
               )}
@@ -812,30 +802,10 @@ export const Settings = () => {
               <div className="space-y-4">
                 <div className="flex items-center justify-between">
                   <label className="text-[10px] font-black text-gray-400 uppercase tracking-widest px-1">{t('docHeaderImageLabel')}</label>
-                  {instData?.headerImageUrl && (
-                    <button
-                      type="button"
-                      onClick={handleRemoveHeaderImage}
-                      className="inline-flex items-center gap-1 px-2.5 py-1 bg-rose-50 hover:bg-rose-100 text-rose-600 dark:bg-rose-950/50 dark:hover:bg-rose-900/60 dark:text-rose-400 rounded-lg text-xs font-bold transition-all border border-rose-200 dark:border-rose-800/50"
-                    >
-                      <Trash2 size={12} /> <span>Tirtir (Remove)</span>
-                    </button>
-                  )}
                 </div>
                 <div className="relative group border-2 border-dashed border-gray-200 dark:border-slate-700 rounded-2xl h-36 flex items-center justify-center overflow-hidden bg-gray-50 dark:bg-slate-900 hover:bg-gray-100 dark:hover:bg-slate-800 transition-colors">
                   {instData?.headerImageUrl ? (
-                    <>
-                      <img src={instData.headerImageUrl} alt="Header" className="w-full h-full object-contain p-2" />
-                      <button
-                        type="button"
-                        onClick={handleRemoveHeaderImage}
-                        className="absolute top-2.5 right-2.5 z-20 inline-flex items-center gap-1.5 px-3 py-1.5 bg-rose-600 hover:bg-rose-700 text-white rounded-xl text-xs font-bold shadow-lg transition-transform hover:scale-105 active:scale-95 cursor-pointer"
-                        title="Tirtir Sawirka (Remove)"
-                      >
-                        <Trash2 size={13} />
-                        <span>Tirtir (Remove)</span>
-                      </button>
-                    </>
+                    <img src={instData.headerImageUrl} alt="Header" className="w-full h-full object-contain p-2" />
                   ) : (
                     <>
                       <div className="text-center">
@@ -847,10 +817,10 @@ export const Settings = () => {
                   )}
                 </div>
                 {instData?.headerImageUrl && (
-                  <div className="flex items-center justify-between gap-2 pt-0.5">
+                  <div className="flex items-center justify-start gap-2 pt-1">
                     <label className="inline-flex items-center gap-1.5 px-3 py-1.5 bg-gray-100 hover:bg-gray-200 dark:bg-slate-700 dark:hover:bg-slate-600 text-gray-700 dark:text-gray-200 rounded-xl text-xs font-bold transition-all cursor-pointer">
                       <Upload size={13} />
-                      <span>Beddel Sawirka (Change)</span>
+                      <span>{t('changeBtn')}</span>
                       <input type="file" accept="image/*" className="hidden" onChange={handleHeaderImageUpload} />
                     </label>
                     <button
@@ -859,7 +829,7 @@ export const Settings = () => {
                       className="inline-flex items-center gap-1.5 px-3 py-1.5 bg-rose-50 hover:bg-rose-100 text-rose-600 dark:bg-rose-950/40 dark:hover:bg-rose-900/50 dark:text-rose-400 rounded-xl text-xs font-bold transition-all border border-rose-200/60 dark:border-rose-800/40"
                     >
                       <Trash2 size={13} />
-                      <span>Tirtir Sawirka (Remove)</span>
+                      <span>{t('removeBtn')}</span>
                     </button>
                   </div>
                 )}
@@ -872,30 +842,10 @@ export const Settings = () => {
               <div className="space-y-4">
                 <div className="flex items-center justify-between">
                   <label className="text-[10px] font-black text-gray-400 uppercase tracking-widest px-1">{t('docFooterImageLabel')}</label>
-                  {instData?.footerImageUrl && (
-                    <button
-                      type="button"
-                      onClick={handleRemoveFooterImage}
-                      className="inline-flex items-center gap-1 px-2.5 py-1 bg-rose-50 hover:bg-rose-100 text-rose-600 dark:bg-rose-950/50 dark:hover:bg-rose-900/60 dark:text-rose-400 rounded-lg text-xs font-bold transition-all border border-rose-200 dark:border-rose-800/50"
-                    >
-                      <Trash2 size={12} /> <span>Tirtir (Remove)</span>
-                    </button>
-                  )}
                 </div>
                 <div className="relative group border-2 border-dashed border-gray-200 dark:border-slate-700 rounded-2xl h-36 flex items-center justify-center overflow-hidden bg-gray-50 dark:bg-slate-900 hover:bg-gray-100 dark:hover:bg-slate-800 transition-colors">
                   {instData?.footerImageUrl ? (
-                    <>
-                      <img src={instData.footerImageUrl} alt="Footer" className="w-full h-full object-contain p-2" />
-                      <button
-                        type="button"
-                        onClick={handleRemoveFooterImage}
-                        className="absolute top-2.5 right-2.5 z-20 inline-flex items-center gap-1.5 px-3 py-1.5 bg-rose-600 hover:bg-rose-700 text-white rounded-xl text-xs font-bold shadow-lg transition-transform hover:scale-105 active:scale-95 cursor-pointer"
-                        title="Tirtir Sawirka (Remove)"
-                      >
-                        <Trash2 size={13} />
-                        <span>Tirtir (Remove)</span>
-                      </button>
-                    </>
+                    <img src={instData.footerImageUrl} alt="Footer" className="w-full h-full object-contain p-2" />
                   ) : (
                     <>
                       <div className="text-center">
@@ -907,10 +857,10 @@ export const Settings = () => {
                   )}
                 </div>
                 {instData?.footerImageUrl && (
-                  <div className="flex items-center justify-between gap-2 pt-0.5">
+                  <div className="flex items-center justify-start gap-2 pt-1">
                     <label className="inline-flex items-center gap-1.5 px-3 py-1.5 bg-gray-100 hover:bg-gray-200 dark:bg-slate-700 dark:hover:bg-slate-600 text-gray-700 dark:text-gray-200 rounded-xl text-xs font-bold transition-all cursor-pointer">
                       <Upload size={13} />
-                      <span>Beddel Sawirka (Change)</span>
+                      <span>{t('changeBtn')}</span>
                       <input type="file" accept="image/*" className="hidden" onChange={handleFooterImageUpload} />
                     </label>
                     <button
@@ -919,7 +869,7 @@ export const Settings = () => {
                       className="inline-flex items-center gap-1.5 px-3 py-1.5 bg-rose-50 hover:bg-rose-100 text-rose-600 dark:bg-rose-950/40 dark:hover:bg-rose-900/50 dark:text-rose-400 rounded-xl text-xs font-bold transition-all border border-rose-200/60 dark:border-rose-800/40"
                     >
                       <Trash2 size={13} />
-                      <span>Tirtir Sawirka (Remove)</span>
+                      <span>{t('removeBtn')}</span>
                     </button>
                   </div>
                 )}
