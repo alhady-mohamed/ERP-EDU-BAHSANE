@@ -1,4 +1,5 @@
 import React, { useState } from 'react';
+import heroCampusPlatformImg from '../src/assets/images/hero_campus_platform_1790250453248.jpg';
 import { useData } from '../services/dataService';
 import { getPublicTranslations } from '../services/publicPageTranslations';
 import { LanguageSelector, MobileLanguagePicker } from '../components/LanguageSelector';
@@ -460,10 +461,14 @@ export const Landing = ({ onLogin, onAcademics }: { onLogin: () => void, onAcade
                             
                             <div className="relative overflow-hidden rounded-xl bg-slate-950 aspect-[16/9] group-hover:scale-[1.01] transition-transform duration-700">
                                 <img 
-                                    src="/src/assets/images/hero_campus_platform_1790250453248.jpg" 
+                                    src={heroCampusPlatformImg} 
                                     alt="EduBahsane Institutional Management Interface" 
                                     className="w-full h-full object-cover"
                                     referrerPolicy="no-referrer"
+                                    onError={(e) => {
+                                        // Fallback to static public asset path in deployment
+                                        e.currentTarget.src = '/assets/images/hero_campus_platform_1790250453248.jpg';
+                                    }}
                                 />
                                 <div className="absolute inset-0 bg-gradient-to-t from-slate-950/40 via-transparent to-transparent pointer-events-none" />
                             </div>
