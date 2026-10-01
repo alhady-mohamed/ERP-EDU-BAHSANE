@@ -1,5 +1,5 @@
 import React, { useEffect, useState } from 'react';
-import { GraduationCap, Loader2 } from 'lucide-react';
+import { GraduationCap, Loader2, Sparkles } from 'lucide-react';
 import { useData } from '../services/dataService';
 
 interface SplashScreenProps {
@@ -101,18 +101,18 @@ export const SplashScreen: React.FC<SplashScreenProps> = ({
       {/* Top spacer */}
       <div className="h-12 sm:h-16" />
 
-      {/* Center section: Exact Logo from Screenshot, Live Database Progress Bar, and EduBahsane */}
+      {/* Center section: Official EduBahsane Logo, Live Database Progress Bar, and EduBahsane Brand */}
       <div className="flex flex-col items-center justify-center text-center px-6 max-w-md w-full relative z-10">
         
-        {/* Exact Red Squircle Emblem with Graduation Cap and Red Glow */}
-        <div className="relative mb-7 flex items-center justify-center">
-          {/* Ambient Red Glow Aura */}
-          <div className="absolute -inset-3 bg-red-600/40 rounded-3xl blur-2xl pointer-events-none animate-pulse" />
-          <div className="absolute -inset-1 bg-red-700/50 rounded-3xl blur-md pointer-events-none" />
+        {/* Official EduBahsane Circular Emblem with Graduation Cap and Blue Glow */}
+        <div className="relative mb-6 flex items-center justify-center">
+          {/* Ambient Blue Glow Aura */}
+          <div className="absolute -inset-3 bg-blue-600/40 rounded-full blur-2xl pointer-events-none animate-pulse" />
+          <div className="absolute -inset-1 bg-blue-700/50 rounded-full blur-md pointer-events-none" />
           
-          {/* The Crimson Red Squircle Badge */}
+          {/* The Circular EduBahsane Blue Badge */}
           <div 
-            className="relative w-20 h-20 sm:w-24 sm:h-24 rounded-[22px] sm:rounded-[26px] bg-gradient-to-br from-[#b91c1c] via-[#991b1b] to-[#7f1d1d] shadow-[0_0_40px_rgba(185,28,28,0.55),0_12px_24px_rgba(0,0,0,0.4)] border border-red-500/30 flex items-center justify-center"
+            className="relative w-20 h-20 sm:w-24 sm:h-24 rounded-full bg-gradient-to-br from-[#1e40af] via-[#1d4ed8] to-[#2563eb] shadow-[0_0_40px_rgba(37,99,235,0.65),0_10px_25px_rgba(0,0,0,0.5)] border border-blue-400/30 flex items-center justify-center"
           >
             <GraduationCap 
               size={42} 
@@ -121,11 +121,11 @@ export const SplashScreen: React.FC<SplashScreenProps> = ({
           </div>
         </div>
 
-        {/* Minimal Progress Bar (Strictly Monotonic: NEVER moves backward, slows down on latency) */}
+        {/* Minimal Progress Bar in Regular Blue */}
         <div className="w-56 sm:w-64 max-w-[80vw] mb-5">
           <div className="h-1.5 w-full bg-slate-800/90 rounded-full overflow-hidden relative border border-slate-700/30">
             <div 
-              className="h-full bg-[#EA4335] rounded-full transition-all duration-300 ease-out relative overflow-hidden"
+              className="h-full bg-gradient-to-r from-[#1e40af] via-[#2563eb] to-[#3b82f6] rounded-full transition-all duration-300 ease-out relative overflow-hidden"
               style={{ width: `${progress}%` }}
             >
               {/* Highlight shimmer effect */}
@@ -134,13 +134,15 @@ export const SplashScreen: React.FC<SplashScreenProps> = ({
           </div>
         </div>
 
-        {/* Brand Name - Strictly NEVER CHANGES: EduBahsane */}
+        {/* Brand Name - Strictly EduBahsane (Never reads dynamic university name) */}
         <div className="space-y-1.5">
           <h1 className="text-3xl sm:text-4xl font-black tracking-tight text-white flex items-center justify-center">
             EduBahsane
           </h1>
-          <p className="text-[11px] sm:text-xs font-semibold text-slate-400 uppercase tracking-[0.25em]">
-            Higher Education Management System
+          <p className="text-[10px] sm:text-[11px] font-bold text-blue-500 uppercase tracking-[0.2em] flex items-center justify-center gap-1.5">
+            <Sparkles size={11} className="text-blue-500 shrink-0" />
+            <span>INSTITUTIONAL GOVERNANCE & ACADEMIC REGISTRY</span>
+            <Sparkles size={11} className="text-blue-500 shrink-0" />
           </p>
         </div>
 
