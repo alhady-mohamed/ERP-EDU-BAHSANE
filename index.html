@@ -127,30 +127,72 @@
 </head>
   <body class="bg-white text-gray-900 dark:bg-slate-950 dark:text-gray-100 transition-colors duration-200">
     <div id="root">
-      <div id="pre-splash" style="position:fixed;inset:0;display:flex;flex-direction:column;justify-content:space-between;align-items:center;background:#070B14;font-family:Inter,-apple-system,BlinkMacSystemFont,sans-serif;z-index:999999;user-select:none;color:#ffffff;overflow:hidden;">
+      <div id="pre-splash" style="position:fixed;inset:0;display:flex;flex-direction:column;justify-content:space-between;align-items:center;font-family:Inter,-apple-system,BlinkMacSystemFont,sans-serif;z-index:999999;user-select:none;overflow:hidden;">
         <div style="height:48px;"></div>
         <div style="display:flex;flex-direction:column;align-items:center;text-align:center;padding:0 24px;max-width:448px;width:100%;position:relative;z-index:10;">
-          <div style="position:relative;margin-bottom:28px;display:flex;align-items:center;justify-content:center;">
-            <div style="position:absolute;width:96px;height:96px;background:rgba(220,38,38,0.45);border-radius:26px;filter:blur(24px);"></div>
-            <div style="position:relative;width:88px;height:88px;border-radius:24px;background:linear-gradient(135deg, #b91c1c, #7f1d1d);display:flex;align-items:center;justify-content:center;box-shadow:0 0 35px rgba(185,28,28,0.55), 0 10px 20px rgba(0,0,0,0.5);border:1px solid rgba(239,68,68,0.3);">
-              <svg width="44" height="44" viewBox="0 0 24 24" fill="none" stroke="#FFFFFF" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+          <div style="position:relative;margin-bottom:24px;display:flex;align-items:center;justify-content:center;">
+            <div class="pre-splash-glow" style="position:absolute;width:96px;height:96px;border-radius:9999px;filter:blur(24px);"></div>
+            <div class="pre-splash-badge" style="position:relative;width:88px;height:88px;border-radius:9999px;background:linear-gradient(135deg, #1e40af, #2563eb);display:flex;align-items:center;justify-content:center;box-shadow:0 0 35px rgba(37,99,235,0.6), 0 10px 20px rgba(0,0,0,0.4);border:1px solid rgba(96,165,250,0.35);">
+              <svg width="42" height="42" viewBox="0 0 24 24" fill="none" stroke="#FFFFFF" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
                 <path d="M22 10v6M2 10l10-5 10 5-10 5z"/>
                 <path d="M6 12v5c3 3 9 3 12 0v-5"/>
               </svg>
             </div>
           </div>
-          <div style="width:240px;max-width:80vw;height:5px;background:#1e293b;border-radius:9999px;overflow:hidden;margin-bottom:20px;position:relative;">
-            <div style="height:100%;width:35%;background:#EA4335;border-radius:9999px;animation:preloader_bar 1.4s infinite ease-in-out;"></div>
+          <div class="pre-splash-track" style="width:240px;max-width:80vw;height:5px;border-radius:9999px;overflow:hidden;margin-bottom:20px;position:relative;">
+            <div style="height:100%;width:35%;background:linear-gradient(90deg, #1e40af, #2563eb, #3b82f6);border-radius:9999px;animation:preloader_bar 1.4s infinite ease-in-out;"></div>
           </div>
-          <div style="font-size:32px;font-weight:900;letter-spacing:-0.03em;color:#FFFFFF;line-height:1.1;">EduBahsane</div>
-          <div style="font-size:11px;font-weight:600;letter-spacing:0.25em;color:#94A3B8;text-transform:uppercase;margin-top:8px;">Higher Education Management System</div>
+          <div class="pre-splash-title" style="font-size:32px;font-weight:900;letter-spacing:-0.03em;line-height:1.1;">EduBahsane</div>
+          <div class="pre-splash-subtitle" style="font-size:11px;font-weight:700;letter-spacing:0.2em;text-transform:uppercase;margin-top:8px;">✧ INSTITUTIONAL GOVERNANCE & ACADEMIC REGISTRY ✧</div>
         </div>
-        <div style="width:100%;padding:20px 24px;display:flex;justify-content:space-between;align-items:center;font-size:11px;color:#64748b;box-sizing:border-box;">
-          <div>EduBahsane Cloud Database · Secured</div>
+        <div class="pre-splash-footer" style="width:100%;padding:20px 24px;display:flex;justify-content:space-between;align-items:center;font-size:11px;box-sizing:border-box;">
+          <div>EduBahsane Enterprise Cloud · Live</div>
           <div>Initializing system...</div>
         </div>
       </div>
       <style>
+        /* Dark mode default */
+        .dark #pre-splash, #pre-splash {
+          background: #070B14;
+          color: #ffffff;
+        }
+        .dark .pre-splash-glow, .pre-splash-glow {
+          background: rgba(37, 99, 235, 0.45);
+        }
+        .dark .pre-splash-track, .pre-splash-track {
+          background: #1e293b;
+        }
+        .dark .pre-splash-title, .pre-splash-title {
+          color: #ffffff;
+        }
+        .dark .pre-splash-subtitle, .pre-splash-subtitle {
+          color: #60a5fa;
+        }
+        .dark .pre-splash-footer, .pre-splash-footer {
+          color: #64748b;
+        }
+
+        /* Light mode support */
+        html:not(.dark) #pre-splash {
+          background: #F8FAFC !important;
+          color: #0f172a !important;
+        }
+        html:not(.dark) .pre-splash-glow {
+          background: rgba(37, 99, 235, 0.25) !important;
+        }
+        html:not(.dark) .pre-splash-track {
+          background: #e2e8f0 !important;
+        }
+        html:not(.dark) .pre-splash-title {
+          color: #0f172a !important;
+        }
+        html:not(.dark) .pre-splash-subtitle {
+          color: #1d4ed8 !important;
+        }
+        html:not(.dark) .pre-splash-footer {
+          color: #64748b !important;
+        }
+
         @keyframes preloader_bar {
           0% { transform: translateX(-100%); width: 25%; }
           50% { width: 60%; }

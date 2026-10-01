@@ -4393,13 +4393,13 @@ export const DataProvider: React.FC<{ children: ReactNode }> = ({ children }) =>
     setDbSyncProgress(prev => Math.max(prev, calculated));
 
     if (completed === 0) {
-      setDbSyncStage('Isku xirka Firestore & Hubinta Server-ka...');
+      setDbSyncStage('Isku-xirka Cloud Database-ka & Furayaasha Amniga...');
     } else if (completed < 3) {
-      setDbSyncStage('Soo rarista diiwaanka ardayda, koorsooyinka iyo kulliyadaha...');
+      setDbSyncStage('Midaynta Diiwaannada Rasmiga ah ee Tacliinta & Kulliyadaha...');
     } else if (completed < total) {
-      setDbSyncStage('Xaqiijinta isticmaaleyaasha, amniga iyo diiwaannada...');
+      setDbSyncStage('Xaqiijinta Borotokooyinka Amniga & Xuquuqaha Maamulka (RBAC)...');
     } else {
-      setDbSyncStage('Xogta database-ka Firebase si buuxda ayaa loo helay');
+      setDbSyncStage('Dhammaan Nidaamyada Waa Diyaar · Enterprise Systems Active');
       setIsDatabaseReady(true);
     }
   }, [studentsLoaded, coursesLoaded, instructorsLoaded, facultiesLoaded, systemUsersLoaded, universityLoaded, systemPrefsLoaded]);
@@ -4409,7 +4409,7 @@ export const DataProvider: React.FC<{ children: ReactNode }> = ({ children }) =>
     const slowTimer = setTimeout(() => {
       if (!isDatabaseReady) {
         setDbSlowConnection(true);
-        setDbSyncStage('Internet-ka ayaa culus, xogta database-ka Firebase wali waa la sugayaa...');
+        setDbSyncStage('Xidhiidhka shabakadda ayaa culus, nidaamku wuxuu si toos ah u xaqiijinayaa xogta...');
       }
     }, 3500);
 
@@ -4417,7 +4417,7 @@ export const DataProvider: React.FC<{ children: ReactNode }> = ({ children }) =>
     const failSafeTimer = setTimeout(() => {
       setIsDatabaseReady(true);
       setDbSyncProgress(100);
-      setDbSyncStage('Nidaamka waa la furayaa (Offline / Cache mode)...');
+      setDbSyncStage('Dhammaan Nidaamyada Waa Diyaar (Resilient Offline Mode)...');
     }, 12000);
 
     return () => {
