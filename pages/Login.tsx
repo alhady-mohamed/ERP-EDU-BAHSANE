@@ -392,14 +392,14 @@ export const Login: React.FC<LoginProps> = ({ onBack }) => {
           <div className="w-full max-w-md mx-auto relative group">
             {/* Card Ambient Glow Aura */}
             <div 
-              className="absolute -inset-1 rounded-[32px] blur-xl opacity-40 dark:opacity-60 group-hover:opacity-80 transition-opacity duration-500 -z-10" 
+              className="absolute -inset-1 rounded-[38px] blur-xl opacity-40 dark:opacity-60 group-hover:opacity-80 transition-opacity duration-500 -z-10" 
               style={{ background: `radial-gradient(ellipse at center, ${theme.primaryColor}40 0%, transparent 75%)` }}
             />
 
-            <div className="relative rounded-3xl bg-white/95 dark:bg-slate-900/90 border border-slate-200/90 dark:border-slate-800 p-6 sm:p-8 shadow-2xl shadow-slate-200/60 dark:shadow-slate-950/80 backdrop-blur-xl transition-colors">
+            <div className="relative rounded-[32px] sm:rounded-[36px] bg-white/95 dark:bg-slate-900/90 border border-slate-200/90 dark:border-slate-800 p-6 sm:p-8 shadow-2xl shadow-slate-200/60 dark:shadow-slate-950/80 backdrop-blur-xl transition-colors">
               
               {/* Card Header: Clean & Centered with Edge-to-Edge Divider & Multi-Theme Background (White, Black, System) */}
-              <div className="-mx-6 sm:-mx-8 -mt-6 sm:-mt-8 px-6 sm:px-8 pt-6 sm:pt-7 pb-5 mb-6 border-b border-slate-200/80 dark:border-slate-800/90 bg-slate-100/70 dark:bg-slate-950/60 rounded-t-[23px] text-center space-y-1 transition-colors duration-300">
+              <div className="-mx-6 sm:-mx-8 -mt-6 sm:-mt-8 px-6 sm:px-8 pt-6 sm:pt-7 pb-5 mb-6 border-b border-slate-200/80 dark:border-slate-800/90 bg-slate-100/70 dark:bg-slate-950/60 rounded-t-[31px] sm:rounded-t-[35px] text-center space-y-1 transition-colors duration-300">
                 <h2 className="text-xl sm:text-2xl font-bold text-slate-900 dark:text-white tracking-tight transition-colors">
                   {curr.signInTitle}
                 </h2>
@@ -521,7 +521,7 @@ export const Login: React.FC<LoginProps> = ({ onBack }) => {
               </form>
 
               {/* Bottom Notice: Edge-to-Edge Divider with Multi-Theme Background and High-Contrast Visible Text */}
-              <div className="-mx-6 sm:-mx-8 -mb-6 sm:-mb-8 px-6 sm:px-8 py-4 mt-8 sm:mt-10 border-t border-slate-200/80 dark:border-slate-800/90 bg-slate-100/80 dark:bg-slate-950/70 rounded-b-[23px] flex items-center justify-center gap-2 text-center transition-colors duration-300">
+              <div className="-mx-6 sm:-mx-8 -mb-6 sm:-mb-8 px-6 sm:px-8 py-4 mt-8 sm:mt-10 border-t border-slate-200/80 dark:border-slate-800/90 bg-slate-100/80 dark:bg-slate-950/70 rounded-b-[31px] sm:rounded-b-[35px] flex items-center justify-center gap-2 text-center transition-colors duration-300">
                 <ShieldCheck size={15} className="shrink-0 text-emerald-600 dark:text-emerald-400" />
                 <p className="text-xs font-semibold tracking-wide text-slate-700 dark:text-slate-200 transition-colors">
                   {curr.restrictedNotice}
