@@ -73,7 +73,7 @@ export const Login: React.FC<LoginProps> = ({ onBack }) => {
       forgotPass: 'Ma illowday furahaaga sirta ah?',
       loginBtn: 'ACCESS LOGIN',
       authenticating: 'Waa la xaqiijinayaa...',
-      restrictedNotice: 'Nidaam sugan: Waxaa u fasaxan kaliya shaqaalaha iyo maamulka jaamacadda ee ogolaanshaha haysta.',
+      restrictedNotice: 'Enterprise Grade Security Active',
       supportTitle: 'Taageerada Farsamada (IT Support)',
       supportDesc: 'Haddii aad dhibaato kala kulanto gelitaanka, la xiriir Waaxda IT-ga ama Maamulka Jaamacadda.',
       close: 'Xidh',
@@ -112,7 +112,7 @@ export const Login: React.FC<LoginProps> = ({ onBack }) => {
       forgotPass: 'Help / Reset Access',
       loginBtn: 'ACCESS LOGIN',
       authenticating: 'Signing in, please wait...',
-      restrictedNotice: 'Protected by national higher-education data compliance standards and 256-bit SSL encryption.',
+      restrictedNotice: 'Enterprise Grade Security Active',
       supportTitle: 'Institutional IT Support',
       supportDesc: 'If you have forgotten your password or workstation ID, contact the University Systems Administrator.',
       close: 'Close',
@@ -151,7 +151,7 @@ export const Login: React.FC<LoginProps> = ({ onBack }) => {
       forgotPass: 'نسيت كلمة المرور؟',
       loginBtn: 'تسجيل الدخول',
       authenticating: 'جاري تسجيل الدخول...',
-      restrictedNotice: 'هذا النظام مخصص حصرياً للموظفين والكوادر الإدارية المصرح لهم.',
+      restrictedNotice: 'Enterprise Grade Security Active',
       supportTitle: 'الدعم الفني للمنظومة',
       supportDesc: 'إذا واجهت أي صعوبة في الدخول، يرجى التواصل مع عمادة تقنية المعلومات بالجامعة.',
       close: 'إغلاق',
@@ -190,7 +190,7 @@ export const Login: React.FC<LoginProps> = ({ onBack }) => {
       forgotPass: 'እርዳታ ይፈልጋሉ?',
       loginBtn: 'ግባ',
       authenticating: 'በማረጋገጥ ላይ...',
-      restrictedNotice: 'ይህ ስርዓት ለተፈቀደላቸው የዩኒቨርሲቲ ሰራተኞች ብቻ የተዘጋጀ ነው።',
+      restrictedNotice: 'Enterprise Grade Security Active',
       supportTitle: 'የቴክኒክ ድጋፍ',
       supportDesc: 'የመግቢያ ችግር ካጋጠመዎት እባክዎ የዩኒቨርሲቲውን የIT ክፍል ያነጋግሩ።',
       close: 'ዝጋ',
@@ -292,7 +292,7 @@ export const Login: React.FC<LoginProps> = ({ onBack }) => {
       </header>
 
       {/* Main Content Area */}
-      <main className="relative z-10 flex-1 flex flex-col items-center justify-center p-4 sm:p-6 lg:p-8 overflow-hidden">
+      <main className="relative z-10 flex-1 flex flex-col items-center justify-center p-4 sm:p-6 lg:p-8">
         
         {/* Ambient Center Glow */}
         <div 
@@ -396,12 +396,12 @@ export const Login: React.FC<LoginProps> = ({ onBack }) => {
 
             <div className="relative rounded-3xl bg-white/95 dark:bg-slate-900/90 border border-slate-200/90 dark:border-slate-800 p-6 sm:p-8 shadow-2xl shadow-slate-200/60 dark:shadow-slate-950/80 backdrop-blur-xl transition-colors">
               
-              {/* Card Header: Clean & Centered */}
-              <div className="mb-6 text-center space-y-1.5">
-                <h2 className="text-xl sm:text-2xl font-bold text-slate-900 dark:text-white tracking-tight">
+              {/* Card Header: Clean & Centered with Edge-to-Edge Divider & Multi-Theme Background (White, Black, System) */}
+              <div className="-mx-6 sm:-mx-8 -mt-6 sm:-mt-8 px-6 sm:px-8 pt-6 sm:pt-7 pb-5 mb-6 border-b border-slate-200/80 dark:border-slate-800/90 bg-slate-100/70 dark:bg-slate-950/60 rounded-t-[23px] text-center space-y-1 transition-colors duration-300">
+                <h2 className="text-xl sm:text-2xl font-bold text-slate-900 dark:text-white tracking-tight transition-colors">
                   {curr.signInTitle}
                 </h2>
-                <p className="text-xs text-slate-500 dark:text-slate-400 leading-relaxed max-w-xs mx-auto">
+                <p className="text-xs text-slate-600 dark:text-slate-300 font-medium leading-relaxed max-w-xs mx-auto transition-colors">
                   {curr.signInDesc}
                 </p>
               </div>
@@ -518,10 +518,10 @@ export const Login: React.FC<LoginProps> = ({ onBack }) => {
                 </button>
               </form>
 
-              {/* Bottom Notice */}
-              <div className="mt-6 pt-4 border-t border-slate-100 dark:border-slate-800/80 flex items-center justify-center gap-2 text-center text-slate-500 dark:text-slate-400">
-                <ShieldCheck size={14} className="shrink-0" style={{ color: theme.primaryColor }} />
-                <p className="text-xs leading-normal">
+              {/* Bottom Notice: Edge-to-Edge Divider with Multi-Theme Background and High-Contrast Visible Text */}
+              <div className="-mx-6 sm:-mx-8 -mb-6 sm:-mb-8 px-6 sm:px-8 py-4 mt-8 sm:mt-10 border-t border-slate-200/80 dark:border-slate-800/90 bg-slate-100/80 dark:bg-slate-950/70 rounded-b-[23px] flex items-center justify-center gap-2 text-center transition-colors duration-300">
+                <ShieldCheck size={15} className="shrink-0 text-emerald-600 dark:text-emerald-400" />
+                <p className="text-xs font-semibold tracking-wide text-slate-700 dark:text-slate-200 transition-colors">
                   {curr.restrictedNotice}
                 </p>
               </div>
@@ -530,8 +530,8 @@ export const Login: React.FC<LoginProps> = ({ onBack }) => {
 
           {/* Bottom Section: Trust & Operations Pillars (Cards Hoose) */}
           <div className="w-full max-w-3xl mx-auto space-y-3 sm:space-y-4">
-            <div className="hidden sm:grid sm:grid-cols-3 gap-3.5">
-              <div className="hidden sm:block p-4 rounded-2xl bg-white/80 dark:bg-slate-900/60 border border-slate-200/80 dark:border-slate-800/80 backdrop-blur-sm shadow-2xs space-y-1.5 text-center sm:text-start transition-colors">
+            <div className="hidden lg:grid lg:grid-cols-3 gap-3.5">
+              <div className="hidden lg:block p-4 rounded-2xl bg-white/80 dark:bg-slate-900/60 border border-slate-200/80 dark:border-slate-800/80 backdrop-blur-sm shadow-2xs space-y-1.5 text-center sm:text-start transition-colors">
                 <div className="w-8 h-8 mx-auto sm:mx-0 rounded-xl flex items-center justify-center" style={{ backgroundColor: `${theme.primaryColor}18`, color: theme.primaryColor }}>
                   <FileCheck size={16} />
                 </div>
@@ -539,7 +539,7 @@ export const Login: React.FC<LoginProps> = ({ onBack }) => {
                 <p className="text-[11px] text-slate-500 dark:text-slate-400 leading-normal">{curr.feature1Desc}</p>
               </div>
 
-              <div className="hidden sm:block p-4 rounded-2xl bg-white/80 dark:bg-slate-900/60 border border-slate-200/80 dark:border-slate-800/80 backdrop-blur-sm shadow-2xs space-y-1.5 text-center sm:text-start transition-colors">
+              <div className="hidden lg:block p-4 rounded-2xl bg-white/80 dark:bg-slate-900/60 border border-slate-200/80 dark:border-slate-800/80 backdrop-blur-sm shadow-2xs space-y-1.5 text-center sm:text-start transition-colors">
                 <div className="w-8 h-8 mx-auto sm:mx-0 rounded-xl bg-sky-500/15 flex items-center justify-center text-sky-600 dark:text-sky-400">
                   <Building2 size={16} />
                 </div>
@@ -547,7 +547,7 @@ export const Login: React.FC<LoginProps> = ({ onBack }) => {
                 <p className="text-[11px] text-slate-500 dark:text-slate-400 leading-normal">{curr.feature2Desc}</p>
               </div>
 
-              <div className="hidden sm:block p-4 rounded-2xl bg-white/80 dark:bg-slate-900/60 border border-slate-200/80 dark:border-slate-800/80 backdrop-blur-sm shadow-2xs space-y-1.5 text-center sm:text-start transition-colors">
+              <div className="hidden lg:block p-4 rounded-2xl bg-white/80 dark:bg-slate-900/60 border border-slate-200/80 dark:border-slate-800/80 backdrop-blur-sm shadow-2xs space-y-1.5 text-center sm:text-start transition-colors">
                 <div className="w-8 h-8 mx-auto sm:mx-0 rounded-xl bg-emerald-500/15 flex items-center justify-center text-emerald-600 dark:text-emerald-400">
                   <ShieldCheck size={16} />
                 </div>
@@ -575,8 +575,10 @@ export const Login: React.FC<LoginProps> = ({ onBack }) => {
       </main>
 
       {/* Footer Minimal Bar */}
-      <footer className="relative z-20 w-full border-t border-slate-200/80 dark:border-slate-800/80 bg-white/80 dark:bg-slate-950/80 backdrop-blur-md px-4 sm:px-8 py-3 text-center text-xs text-slate-500 dark:text-slate-500 flex flex-col sm:flex-row items-center justify-between gap-2 transition-colors">
-        <p>© {new Date().getFullYear()} EduBahsane Higher Education System. All rights reserved.</p>
+      <footer className="mt-auto shrink-0 relative z-20 w-full border-t border-slate-200/80 dark:border-slate-800/80 bg-white/90 dark:bg-slate-950/90 backdrop-blur-md px-4 sm:px-8 py-3 text-center text-xs text-slate-500 dark:text-slate-400 flex flex-col sm:flex-row items-center justify-between gap-2 transition-colors">
+        <p className="select-none font-medium text-slate-600 dark:text-slate-400">
+          © {new Date().getFullYear()} EduBahsane Higher Education System. All rights reserved.
+        </p>
         <div className="flex items-center gap-4 text-[11px]">
           <span className="hover:text-slate-800 dark:hover:text-slate-400 cursor-pointer transition-colors" onClick={() => setShowHelpModal(true)}>
             {curr.supportTitle}
