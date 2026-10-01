@@ -19,6 +19,7 @@ import {
 } from 'lucide-react';
 import { LanguageSelector } from '../components/LanguageSelector';
 import { ThemeDropdown } from '../components/ThemeDropdown';
+import { PWAInstallButton } from '../components/PWAInstallButton';
 import { getUniversityDisplayName } from '../types';
 
 interface LoginProps {
@@ -286,6 +287,7 @@ export const Login: React.FC<LoginProps> = ({ onBack }) => {
 
         {/* Quick Language & Theme Controls */}
         <div className="flex items-center gap-2">
+          <PWAInstallButton lang={lang} />
           <LanguageSelector />
           <ThemeDropdown />
         </div>

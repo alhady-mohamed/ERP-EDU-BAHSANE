@@ -4,6 +4,7 @@ import { useData } from '../services/dataService';
 import { getPublicTranslations } from '../services/publicPageTranslations';
 import { LanguageSelector, MobileLanguagePicker } from '../components/LanguageSelector';
 import { ThemeDropdown } from '../components/ThemeDropdown';
+import { PWAInstallButton } from '../components/PWAInstallButton';
 import { getUniversityDisplayName } from '../types';
 import { 
     BookOpen, Users, GraduationCap, ArrowRight, ShieldCheck, 
@@ -141,6 +142,11 @@ export const Landing = ({ onLogin, onAcademics }: { onLogin: () => void, onAcade
                             <Search size={17} />
                         </button>
 
+                        {/* PWA Install Button (Desktop & Mobile) */}
+                        <div className="flex items-center">
+                            <PWAInstallButton lang={theme.language} />
+                        </div>
+
                         {/* Language Selector Dropdown (Desktop) */}
                         <div className="hidden sm:flex items-center">
                             <LanguageSelector />
@@ -267,6 +273,10 @@ export const Landing = ({ onLogin, onAcademics }: { onLogin: () => void, onAcade
                                     <Monitor size={13} />
                                 </button>
                             </div>
+                        </div>
+
+                        <div className="pt-2">
+                            <PWAInstallButton variant="full" lang={theme.language} className="w-full" />
                         </div>
 
                         {/* Direct Portal Login in Mobile Drawer */}

@@ -38,6 +38,8 @@ import { Management } from './pages/Management';
 import { Landing } from './pages/Landing';
 import { PublicAcademics } from './pages/PublicAcademics';
 import { Notifications } from './pages/Notifications';
+import { OfflineStatusBanner } from './components/OfflineStatusBanner';
+import { PWAInstallButton } from './components/PWAInstallButton';
 import { HR } from './pages/HR';
 import { Button } from './components/ui';
 import { SplashScreen } from './components/SplashScreen';
@@ -147,6 +149,7 @@ const LayoutContent = () => {
   if (!isAuthenticated) {
     return (
       <>
+        <OfflineStatusBanner lang={theme.language} />
         {showSplash && <SplashScreen onComplete={() => setShowSplash(false)} />}
         {showPublicAcademics ? (
           <PublicAcademics 
@@ -203,6 +206,7 @@ const LayoutContent = () => {
 
   return (
     <>
+      <OfflineStatusBanner lang={theme.language} />
       {showSplash && <SplashScreen onComplete={() => setShowSplash(false)} />}
       <div className="flex h-screen bg-gray-50 dark:bg-slate-900 overflow-hidden animate-in fade-in duration-500" dir={isRTL ? 'rtl' : 'ltr'}>
         {isMobileMenuOpen && <div className="fixed inset-0 z-40 bg-black/50 lg:hidden" onClick={() => setIsMobileMenuOpen(false)} />}
@@ -366,7 +370,8 @@ const LayoutContent = () => {
                </p>
             </div>
           </div>
-          <div className="flex items-center space-x-4 sm:space-x-8">
+          <div className="flex items-center space-x-3 sm:space-x-6">
+             <PWAInstallButton lang={theme.language} />
              <button onClick={() => {
                  setActiveTab('notifications');
                  startTransition(() => {
