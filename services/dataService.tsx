@@ -35,6 +35,7 @@ function useFirestoreSync<T extends { id?: string }>(
 ) {
   // Read immediately from local storage cache: 0ms startup without database lag!
   const [data, setData] = useState<T[]>(() => getCachedData(collectionName, initialData));
+  const [isLoaded, setIsLoaded] = useState(false);
   const seededRef = useRef(false);
   
   useEffect(() => {
@@ -45,6 +46,7 @@ function useFirestoreSync<T extends { id?: string }>(
       const colRef = collection(db, collectionName);
 
       unsubscribe = onSnapshot(colRef, (snapshot) => {
+        setIsLoaded(true);
         if (!snapshot.empty) {
           const items: T[] = [];
           snapshot.forEach(doc => items.push(doc.data() as T));
@@ -74,6 +76,7 @@ function useFirestoreSync<T extends { id?: string }>(
           }
         }
       }, (error) => {
+        setIsLoaded(true);
         // Quietly operate offline if unavailable
         if ((error as any)?.code !== 'unavailable') {
           console.warn(`Firestore sync notice (${collectionName}):`, error?.message || error);
@@ -125,7 +128,7 @@ function useFirestoreSync<T extends { id?: string }>(
     deleteDoc(doc(db, collectionName, id)).catch(e => console.warn('Delete doc notice:', e));
   };
 
-  return { data, add, update, remove, setData };
+  return { data, add, update, remove, setData, isLoaded };
 }
 
 function getCachedSingleton<T>(key: string, fallback: T): T {
@@ -4134,6 +4137,7 @@ interface DataContextType {
   userProfile: UserProfile;
   currentUser: SystemUser | null;
   isAuthenticated: boolean;
+  isDatabaseReady: boolean;
   
   // Actions
   login: (username: string, password: string) => Promise<boolean>;
@@ -4316,13 +4320,28 @@ export const resolveDeviceMacForLog = (
 const DataContext = createContext<DataContextType | undefined>(undefined);
 
 export const DataProvider: React.FC<{ children: ReactNode }> = ({ children }) => {
-  const { data: students, add: addstudentsDb, update: updatestudentsDb, remove: removestudentsDb, setData: setStudents } = useFirestoreSync<Student>('students', INITIAL_STUDENTS, true);
+  const { data: students, add: addstudentsDb, update: updatestudentsDb, remove: removestudentsDb, setData: setStudents, isLoaded: studentsLoaded } = useFirestoreSync<Student>('students', INITIAL_STUDENTS, true);
   const { data: instructors, add: addinstructorsDb, update: updateinstructorsDb, remove: removeinstructorsDb, setData: setInstructors } = useFirestoreSync<Instructor>('instructors', INITIAL_INSTRUCTORS);
-  const { data: courses, add: addcoursesDb, update: updatecoursesDb, remove: removecoursesDb, setData: setCourses } = useFirestoreSync<Course>('courses', INITIAL_COURSES, true);
+  const { data: courses, add: addcoursesDb, update: updatecoursesDb, remove: removecoursesDb, setData: setCourses, isLoaded: coursesLoaded } = useFirestoreSync<Course>('courses', INITIAL_COURSES, true);
   const { data: exams, add: addexamsDb, update: updateexamsDb, remove: removeexamsDb, setData: setExams } = useFirestoreSync<Exam>('exams', INITIAL_EXAMS);
   const { data: examResults, add: addexamResultsDb, update: updateexamResultsDb, remove: removeexamResultsDb, setData: setExamResults } = useFirestoreSync<ExamResult>('examResults', INITIAL_EXAM_RESULTS);
   const { data: attendance, add: addattendanceDb, update: updateattendanceDb, remove: removeattendanceDb, setData: setAttendance } = useFirestoreSync<AttendanceRecord>('attendance', INITIAL_ATTENDANCE);
   const { data: behaviorRecords, add: addbehaviorRecordsDb, update: updatebehaviorRecordsDb, remove: removebehaviorRecordsDb, setData: setBehaviorRecords } = useFirestoreSync<BehaviorRecord>('behaviorRecords', INITIAL_BEHAVIOR_RECORDS);
+  
+  const [isDatabaseReady, setIsDatabaseReady] = useState(false);
+
+  useEffect(() => {
+    if (studentsLoaded || coursesLoaded) {
+      setIsDatabaseReady(true);
+    }
+  }, [studentsLoaded, coursesLoaded]);
+
+  useEffect(() => {
+    const timer = setTimeout(() => {
+      setIsDatabaseReady(true);
+    }, 1200);
+    return () => clearTimeout(timer);
+  }, []);
   
   const { data: transactions, add: addtransactionsDb, update: updatetransactionsDb, remove: removetransactionsDb, setData: setTransactions } = useFirestoreSync<any>('transactions', INITIAL_TRANSACTIONS);
 
@@ -5262,7 +5281,7 @@ export const DataProvider: React.FC<{ children: ReactNode }> = ({ children }) =>
       students, instructors, courses, exams, examResults, attendance, behaviorRecords, transactions, accountingPeriods, faculties, rooms, shifts, classes, systemUsers, roleDefinitions, auditLogs: normalizedAuditLogs, notifications, deletionRequests, 
       leaveRequests, jobVacancies, financeSettings, isLandingPageEnabled, setLandingPageEnabled: setIsLandingPageEnabled,
       universityInfo, setUniversityInfo,
-      theme, userProfile, currentUser, isAuthenticated,
+      theme, userProfile, currentUser, isAuthenticated, isDatabaseReady,
       login, logout, canAccessTab, canAccessPage, canPerformAction, getTabPermissions, hasPower, logAction, t,
       addStudent, updateStudent, deleteStudent, calculateStudentLevel,
       addInstructor, updateInstructor, deleteInstructor,

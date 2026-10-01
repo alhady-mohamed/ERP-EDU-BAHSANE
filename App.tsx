@@ -40,6 +40,7 @@ import { PublicAcademics } from './pages/PublicAcademics';
 import { Notifications } from './pages/Notifications';
 import { HR } from './pages/HR';
 import { Button } from './components/ui';
+import { SplashScreen } from './components/SplashScreen';
 import { useInactivityTimeout } from './hooks/useInactivityTimeout';
 import { getUniversityDisplayName } from './types';
 
@@ -71,6 +72,7 @@ const LayoutContent = () => {
   
   const [showLogin, setShowLogin] = useState(false);
   const [showPublicAcademics, setShowPublicAcademics] = useState(false);
+  const [showSplash, setShowSplash] = useState(true);
   
   const [isPending, startTransition] = useTransition();
   const [activeTab, setActiveTab] = useState<View | null>(null);
@@ -143,18 +145,21 @@ const LayoutContent = () => {
 
   // Unauthenticated Routing Logic
   if (!isAuthenticated) {
-    if (showPublicAcademics) {
-      return (
-        <PublicAcademics 
-          onBack={() => setShowPublicAcademics(false)} 
-          onLogin={() => { setShowPublicAcademics(false); setShowLogin(true); }} 
-        />
-      );
-    }
-    if (!isLandingPageEnabled || showLogin) {
-      return <Login onBack={isLandingPageEnabled ? () => setShowLogin(false) : undefined} />;
-    }
-    return <Landing onLogin={() => setShowLogin(true)} onAcademics={() => setShowPublicAcademics(true)} />;
+    return (
+      <>
+        {showSplash && <SplashScreen onComplete={() => setShowSplash(false)} />}
+        {showPublicAcademics ? (
+          <PublicAcademics 
+            onBack={() => setShowPublicAcademics(false)} 
+            onLogin={() => { setShowPublicAcademics(false); setShowLogin(true); }} 
+          />
+        ) : (!isLandingPageEnabled || showLogin) ? (
+          <Login onBack={isLandingPageEnabled ? () => setShowLogin(false) : undefined} />
+        ) : (
+          <Landing onLogin={() => setShowLogin(true)} onAcademics={() => setShowPublicAcademics(true)} />
+        )}
+      </>
+    );
   }
 
   const renderContent = () => {
@@ -197,8 +202,10 @@ const LayoutContent = () => {
   const isRTL = theme.language === 'ar';
 
   return (
-    <div className="flex h-screen bg-gray-50 dark:bg-slate-900 overflow-hidden animate-in fade-in duration-500" dir={isRTL ? 'rtl' : 'ltr'}>
-      {isMobileMenuOpen && <div className="fixed inset-0 z-40 bg-black/50 lg:hidden" onClick={() => setIsMobileMenuOpen(false)} />}
+    <>
+      {showSplash && <SplashScreen onComplete={() => setShowSplash(false)} />}
+      <div className="flex h-screen bg-gray-50 dark:bg-slate-900 overflow-hidden animate-in fade-in duration-500" dir={isRTL ? 'rtl' : 'ltr'}>
+        {isMobileMenuOpen && <div className="fixed inset-0 z-40 bg-black/50 lg:hidden" onClick={() => setIsMobileMenuOpen(false)} />}
       
       {/* Sidebar */}
       <aside 
@@ -400,6 +407,7 @@ const LayoutContent = () => {
         </main>
       </div>
     </div>
+    </>
   );
 };
 
