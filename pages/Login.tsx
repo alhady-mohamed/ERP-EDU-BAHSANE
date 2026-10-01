@@ -71,7 +71,7 @@ export const Login: React.FC<LoginProps> = ({ onBack }) => {
       showPass: 'Muuji furaha',
       hidePass: 'Qari furaha',
       rememberMe: 'I xasuuso qalabkan',
-      forgotPass: 'Ma illowday furahaaga sirta ah?',
+      forgotPass: 'Ma illowday furahaagii?',
       loginBtn: 'ACCESS LOGIN',
       authenticating: 'Waa la xaqiijinayaa...',
       restrictedNotice: 'Enterprise Grade Security Active',
@@ -357,18 +357,18 @@ export const Login: React.FC<LoginProps> = ({ onBack }) => {
           
           {/* Top Header Section: Institutional Brand & Welcome (Headers Sare) */}
           <div className="text-center flex flex-col items-center space-y-3 max-w-xl px-4">
-            {/* University Emblem Icon with Glow */}
+            {/* University Emblem Icon with Glow (Circle Shape) */}
             <div className="relative group">
               <div 
-                className="absolute -inset-1.5 rounded-3xl blur-md opacity-40 dark:opacity-50 group-hover:opacity-85 transition-opacity duration-500 animate-pulse" 
+                className="absolute -inset-1.5 rounded-full blur-md opacity-40 dark:opacity-50 group-hover:opacity-85 transition-opacity duration-500 animate-pulse" 
                 style={{ backgroundColor: theme.primaryColor }}
               />
               <div 
-                className="relative w-16 h-16 rounded-2xl flex items-center justify-center shadow-xl border border-white/20 overflow-hidden"
+                className="relative w-16 h-16 rounded-full flex items-center justify-center shadow-xl border border-white/20 overflow-hidden"
                 style={{ backgroundColor: theme.primaryColor, boxShadow: `0 10px 25px -4px ${theme.primaryColor}66` }}
               >
                 {institutionLogo ? (
-                  <img src={institutionLogo} alt={institutionName} className="w-full h-full object-cover" />
+                  <img src={institutionLogo} alt={institutionName} className="w-full h-full rounded-full object-cover" />
                 ) : (
                   <GraduationCap size={32} className="text-white" />
                 )}
@@ -422,7 +422,14 @@ export const Login: React.FC<LoginProps> = ({ onBack }) => {
                 {/* Username Input */}
                 <div className="space-y-1.5">
                   <label htmlFor="username-input" className="block text-xs font-semibold text-slate-700 dark:text-slate-200">
-                    {curr.usernameLabel}
+                    {lang === 'so' ? (
+                      <>
+                        <span>Magaca Isticmaalaha</span>
+                        <span className="hidden sm:inline"> (Username)</span>
+                      </>
+                    ) : (
+                      curr.usernameLabel
+                    )}
                   </label>
                   <div className="relative">
                     <div className="absolute inset-y-0 start-0 ps-3.5 flex items-center pointer-events-none text-slate-400 dark:text-slate-500">
@@ -445,7 +452,14 @@ export const Login: React.FC<LoginProps> = ({ onBack }) => {
                 <div className="space-y-1.5">
                   <div className="flex items-center justify-between">
                     <label htmlFor="password-input" className="block text-xs font-semibold text-slate-700 dark:text-slate-200">
-                      {curr.passwordLabel}
+                      {lang === 'so' ? (
+                        <>
+                          <span>Furaha Sirta ah</span>
+                          <span className="hidden sm:inline"> (Password)</span>
+                        </>
+                      ) : (
+                        curr.passwordLabel
+                      )}
                     </label>
                     <button
                       type="button"
