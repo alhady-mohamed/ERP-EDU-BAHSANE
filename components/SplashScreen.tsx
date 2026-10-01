@@ -1,5 +1,5 @@
 import React, { useEffect, useState } from 'react';
-import { GraduationCap } from 'lucide-react';
+import { GraduationCap, Loader2 } from 'lucide-react';
 import { useData } from '../services/dataService';
 
 interface SplashScreenProps {
@@ -9,75 +9,72 @@ interface SplashScreenProps {
 
 export const SplashScreen: React.FC<SplashScreenProps> = ({ 
   onComplete,
-  minDurationMs = 1400 
+  minDurationMs = 1200 
 }) => {
-  const { theme, isDatabaseReady } = useData();
-  const [progress, setProgress] = useState(15);
-  const [statusText, setStatusText] = useState('Xiriirinta database-ka...');
+  const { theme, isDatabaseReady, dbSyncProgress, dbSyncStage, dbSlowConnection } = useData();
+  const [minTimeElapsed, setMinTimeElapsed] = useState(false);
   const [isFadingOut, setIsFadingOut] = useState(false);
   const [isDone, setIsDone] = useState(false);
 
-  // Synchronized loading progression simulating real Firestore bootstrap stages
+  // Strictly monotonic progress: starts at 20% and NEVER DECREASES
+  const [progress, setProgress] = useState(20);
+
+  // Minimum display duration to avoid instant flash of content
   useEffect(() => {
-    // Stage 1: Initializing connection
-    const t1 = setTimeout(() => {
-      setProgress(38);
-      setStatusText(
-        theme.language === 'ar' ? 'جارٍ الاتصال بقاعدة البيانات والمزامنة...' :
-        theme.language === 'so' ? 'Isku xirka Firestore & diiwaanka xogta...' :
-        'Connecting to database & Firestore...'
-      );
-    }, 280);
+    const timer = setTimeout(() => {
+      setMinTimeElapsed(true);
+    }, minDurationMs);
+    return () => clearTimeout(timer);
+  }, [minDurationMs]);
 
-    // Stage 2: Loading academic and institutional assets
-    const t2 = setTimeout(() => {
-      setProgress(68);
-      setStatusText(
-        theme.language === 'ar' ? 'تحميل سجلات الطلاب والكليات الأكاديمية...' :
-        theme.language === 'so' ? 'Soo rarista diiwaanka ardayda & kulyadaha...' :
-        'Loading student records & academic faculties...'
-      );
-    }, 700);
+  // Synchronize with database progress: strictly monotonic (ONLY increases, never decreases)
+  useEffect(() => {
+    if (dbSyncProgress > 0) {
+      setProgress(prev => Math.max(prev, dbSyncProgress));
+    }
+  }, [dbSyncProgress]);
 
-    // Stage 3: Security & session verification
-    const t3 = setTimeout(() => {
-      setProgress(92);
-      setStatusText(
-        theme.language === 'ar' ? 'التحقق من معايير الأمان وتهيئة النظام...' :
-        theme.language === 'so' ? 'Hubinta amniga & diyaarinta nidaamka...' :
-        'Verifying security protocols & preferences...'
-      );
-    }, 1100);
-
-    // Stage 4: Ready & fade out
-    const t4 = setTimeout(() => {
+  // Gentle forward crawl while waiting for Firestore:
+  // If there is internet latency or heavy payload, the progress bar slows down its pace
+  // but CONTINUES creeping forward smoothly without ever stalling or going backward!
+  useEffect(() => {
+    if (isDatabaseReady) {
       setProgress(100);
-      setStatusText(
-        theme.language === 'ar' ? 'النظام جاهز' :
-        theme.language === 'so' ? 'Nidaamka EduBahsane wuu diyaar yahay' :
-        'EduBahsane system ready'
-      );
+      return;
+    }
 
-      // Start graceful fade out
-      const fadeTimer = setTimeout(() => {
+    const interval = setInterval(() => {
+      setProgress(prev => {
+        if (prev >= 92) return prev; // Cap at 92% until Firestore confirms full load
+        // Asymptotic easing: larger steps early on, tiny smooth micro-steps as it approaches 92%
+        const remaining = 92 - prev;
+        const delta = Math.max(0.12, remaining * 0.025);
+        return Math.min(92, +(prev + delta).toFixed(2));
+      });
+    }, 180);
+
+    return () => clearInterval(interval);
+  }, [isDatabaseReady]);
+
+  // CRITICAL: DO NOT CLOSE PREMATURELY!
+  // The splash screen ONLY completes when:
+  // 1. isDatabaseReady is TRUE (real Firestore collection snapshots verified)
+  // 2. minTimeElapsed is TRUE (clean UI transition)
+  useEffect(() => {
+    if (isDatabaseReady && minTimeElapsed) {
+      setProgress(100);
+      const exitTimer = setTimeout(() => {
         setIsFadingOut(true);
-        const completeTimer = setTimeout(() => {
+        const doneTimer = setTimeout(() => {
           setIsDone(true);
           if (onComplete) onComplete();
         }, 600);
-        return () => clearTimeout(completeTimer);
-      }, 250);
+        return () => clearTimeout(doneTimer);
+      }, 350);
 
-      return () => clearTimeout(fadeTimer);
-    }, Math.max(minDurationMs, isDatabaseReady ? minDurationMs : minDurationMs + 300));
-
-    return () => {
-      clearTimeout(t1);
-      clearTimeout(t2);
-      clearTimeout(t3);
-      clearTimeout(t4);
-    };
-  }, [minDurationMs, isDatabaseReady, theme.language]);
+      return () => clearTimeout(exitTimer);
+    }
+  }, [isDatabaseReady, minTimeElapsed, onComplete]);
 
   if (isDone) return null;
 
@@ -88,11 +85,11 @@ export const SplashScreen: React.FC<SplashScreenProps> = ({
       }`}
       aria-label="EduBahsane System Initializing"
       role="progressbar"
-      aria-valuenow={progress}
+      aria-valuenow={Math.round(progress)}
       aria-valuemin={0}
       aria-valuemax={100}
     >
-      {/* Background Dot Matrix Pattern like user screenshot */}
+      {/* Background Dot Matrix Pattern from user screenshot */}
       <div 
         className="absolute inset-0 opacity-20 pointer-events-none"
         style={{
@@ -104,7 +101,7 @@ export const SplashScreen: React.FC<SplashScreenProps> = ({
       {/* Top spacer */}
       <div className="h-12 sm:h-16" />
 
-      {/* Center section: Exact Logo from Screenshot, Progress Bar, and EduBahsane Name */}
+      {/* Center section: Exact Logo from Screenshot, Live Database Progress Bar, and EduBahsane */}
       <div className="flex flex-col items-center justify-center text-center px-6 max-w-md w-full relative z-10">
         
         {/* Exact Red Squircle Emblem with Graduation Cap and Red Glow */}
@@ -124,15 +121,15 @@ export const SplashScreen: React.FC<SplashScreenProps> = ({
           </div>
         </div>
 
-        {/* Minimal Progress Bar (Exact Match to Gmail Red Bar in Reference) */}
+        {/* Minimal Progress Bar (Strictly Monotonic: NEVER moves backward, slows down on latency) */}
         <div className="w-56 sm:w-64 max-w-[80vw] mb-5">
-          <div className="h-1 sm:h-1.5 w-full bg-slate-800/80 rounded-full overflow-hidden relative border border-slate-700/30">
+          <div className="h-1.5 w-full bg-slate-800/90 rounded-full overflow-hidden relative border border-slate-700/30">
             <div 
               className="h-full bg-[#EA4335] rounded-full transition-all duration-300 ease-out relative overflow-hidden"
               style={{ width: `${progress}%` }}
             >
-              {/* Subtle highlight shimmer effect */}
-              <div className="absolute inset-0 bg-gradient-to-r from-transparent via-white/35 to-transparent animate-pulse" />
+              {/* Highlight shimmer effect */}
+              <div className="absolute inset-0 bg-gradient-to-r from-transparent via-white/40 to-transparent animate-pulse" />
             </div>
           </div>
         </div>
@@ -147,20 +144,39 @@ export const SplashScreen: React.FC<SplashScreenProps> = ({
           </p>
         </div>
 
-        {/* Subtle Database Stage Text */}
-        <div className="mt-4 flex items-center justify-center gap-2">
-          <span className="w-1.5 h-1.5 rounded-full bg-emerald-500 animate-ping shrink-0" />
-          <p className="text-[11px] font-medium text-slate-400 transition-all duration-300 truncate max-w-xs">
-            {statusText}
-          </p>
+        {/* Live Database Sync Status Stage */}
+        <div className="mt-4 flex flex-col items-center justify-center gap-1.5">
+          <div className="flex items-center justify-center gap-2">
+            {dbSlowConnection && !isDatabaseReady ? (
+              <span className="w-2 h-2 rounded-full bg-amber-400 animate-pulse shrink-0" />
+            ) : isDatabaseReady ? (
+              <span className="w-2 h-2 rounded-full bg-emerald-400 shrink-0" />
+            ) : (
+              <Loader2 size={12} className="text-emerald-400 animate-spin shrink-0" />
+            )}
+            <p className="text-[11px] font-medium text-slate-400 transition-all duration-300 truncate max-w-xs">
+              {isDatabaseReady ? 'Xogta database-ka waa diyaar' : dbSyncStage}
+            </p>
+          </div>
+
+          {/* Slow Connection / High Latency Reassurance */}
+          {dbSlowConnection && !isDatabaseReady && (
+            <p className="text-[10px] text-amber-400/90 font-medium px-2 py-0.5 rounded bg-amber-500/10 border border-amber-500/20 animate-pulse">
+              {theme.language === 'ar' 
+                ? 'الاتصال بطيء، جاري انتظار استجابة قاعدة البيانات...'
+                : theme.language === 'so'
+                ? 'Internet-ka ayaa culays qaba, xogta database-ka wali waa la sugayaa...'
+                : 'Slow connection detected, waiting for database to sync...'}
+            </p>
+          )}
         </div>
       </div>
 
       {/* Bottom Footer (Gmail Style) */}
       <div className="w-full px-6 py-5 flex flex-col sm:flex-row items-center justify-between text-[11px] text-slate-400/80 gap-2 relative z-10">
         <div className="flex items-center gap-2">
-          <span className="inline-block w-2 h-2 rounded-full bg-emerald-500/80" />
-          <span>EduBahsane Cloud Database · Secured</span>
+          <span className={`inline-block w-2 h-2 rounded-full ${isDatabaseReady ? 'bg-emerald-500' : 'bg-amber-400 animate-pulse'}`} />
+          <span>EduBahsane Cloud Database · {isDatabaseReady ? 'Connected' : 'Syncing'}</span>
         </div>
 
         <div className="text-center sm:text-right">
