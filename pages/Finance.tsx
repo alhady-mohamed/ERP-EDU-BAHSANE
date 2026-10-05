@@ -649,7 +649,7 @@ export const Finance = () => {
         <div className="flex flex-col md:flex-row justify-between items-start md:items-center gap-6 relative z-10">
           <div className="flex items-center gap-6">
             <div className="p-4 bg-indigo-600 text-white rounded-[1.5rem] shadow-xl shadow-indigo-600/20 shrink-0">
-              <Landmark size={40} />
+              <Wallet size={40} />
             </div>
             <div>
               <h2 className="text-3xl font-black text-gray-900 dark:text-white tracking-tight">{t('financeManagement')}</h2>
@@ -697,7 +697,7 @@ export const Finance = () => {
           </div>
         </div>
         <div className={`absolute top-0 ${isRTL ? 'left-0' : 'right-0'} p-8 opacity-[0.03] pointer-events-none transition-transform`}>
-          <DollarSign size={400} />
+          <Wallet size={400} />
         </div>
       </div>
 

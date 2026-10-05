@@ -20,7 +20,8 @@ import {
   ChevronLeft,
   ChevronRight,
   Search,
-  Briefcase
+  Briefcase,
+  Wallet
 } from 'lucide-react';
 import { DataProvider, useData } from './services/dataService';
 import { getInitialsAvatar } from './constants';
@@ -115,7 +116,7 @@ const LayoutContent = () => {
     { id: 'academics', label: t('academics'), icon: Landmark, category: t('academic') },
     { id: 'exams', label: t('exams'), icon: ClipboardCheck, category: t('operations') },
     { id: 'attendance', label: t('attendance'), icon: CalendarDays, category: t('operations') },
-    { id: 'finance', label: t('finance'), icon: DollarSign, category: t('operations') },
+    { id: 'finance', label: t('finance'), icon: Wallet, category: t('operations') },
     { id: 'hr', label: t('hr'), icon: Briefcase, category: t('operations') },
     { id: 'management', label: t('management'), icon: ShieldAlert, category: t('system') },
     { id: 'settings', label: t('settings'), icon: SettingsIcon, category: t('system') },
