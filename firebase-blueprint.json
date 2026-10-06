@@ -96,6 +96,7 @@
     "deletionRequests": { "schema": "any", "description": "Deletion requests" },
     "leaveRequests": { "schema": "any", "description": "Leave requests" },
     "jobVacancies": { "schema": "any", "description": "Job vacancies" },
-    "financeSettings": { "schema": "any", "description": "Finance settings" }
+    "financeSettings": { "schema": "any", "description": "Finance settings" },
+    "certificates": { "schema": "any", "description": "Stores academic credentials and certificates" }
   }
 }

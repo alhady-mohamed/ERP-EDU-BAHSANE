@@ -57,7 +57,7 @@ export interface Notification {
 
 export interface DeletionRequest {
   id: string;
-  entityType: 'Student' | 'Instructor' | 'Finance' | 'Course' | 'Class' | 'Room' | 'Shift' | 'Exam' | 'Attendance' | 'ExamResult' | 'Faculty' | 'LeaveRequest' | 'JobVacancy';
+  entityType: 'Student' | 'Instructor' | 'Finance' | 'Course' | 'Class' | 'Room' | 'Shift' | 'Exam' | 'Attendance' | 'ExamResult' | 'Faculty' | 'LeaveRequest' | 'JobVacancy' | 'Certificate';
   entityName: string;
   entityId: string;
   requestedBy: string;
@@ -381,3 +381,68 @@ export interface PerformanceReview {
   reviewer: string;
   date: string;
 }
+
+// Credentials, Degrees & Certificates Management Types
+export type CertificateType = 
+  | 'doctorate' 
+  | 'master' 
+  | 'bachelor' 
+  | 'diploma' 
+  | 'course' 
+  | 'honorary';
+
+export type RecipientType = 'student' | 'instructor' | 'other';
+
+export type CertificateStatus = 'Valid' | 'Pending' | 'Revoked';
+
+export interface CertificateSignatory {
+  name: string;
+  title: string;
+  signatureImage?: string;
+}
+
+export interface Certificate {
+  id: string;
+  serialNumber: string; // e.g. "EDU-DOC-2026-0042", "EDU-BAC-2026-1019", "EDU-HON-2026-0012"
+  certificateType: CertificateType; // 'doctorate' | 'master' | 'bachelor' | 'diploma' | 'course' | 'honorary'
+  recipientType: RecipientType; // 'student' | 'instructor' | 'other'
+  recipientId?: string; // studentId or instructorId if linked
+  recipientName: string;
+  recipientEmail?: string;
+  recipientNationalId?: string;
+  
+  // Academic & Recognition details
+  titleOrDegree: string; // e.g. "Doctor of Philosophy (Ph.D.) in Computer Science", "Bachelor of Science in Software Engineering", "Honorary Certificate of Excellence"
+  majorOrField?: string; // e.g. "Software Architecture & AI"
+  faculty?: string;
+  program?: string;
+  honorsOrGrade?: string; // e.g. "First Class Honours (Summa Cum Laude)", "Distinction", "Grade A+", "Distinguished Researcher Award"
+  dissertationOrThesis?: string; // For PhD / Masters
+  courseCode?: string; // For Course Certificates
+  
+  // Official Citation / Conferring Text
+  citation: string;
+  
+  // Dates
+  issueDate: string; // YYYY-MM-DD
+  graduationDate?: string;
+  expiryDate?: string;
+  
+  // Institutional Seal & Authority
+  institutionName: string;
+  signatories: CertificateSignatory[];
+  sealStyle?: 'gold' | 'royal-blue' | 'emerald' | 'crimson';
+  templateTheme?: 'classic-gold' | 'modern-executive' | 'academic-emerald' | 'distinguished-crimson';
+  
+  // Security & Verification
+  verificationCode: string; // Anti-tamper verification code
+  status: CertificateStatus; // 'Valid' | 'Pending' | 'Revoked'
+  revocationReason?: string;
+  revokedAt?: string;
+  
+  // Timestamps
+  createdAt: string;
+  createdBy: string;
+  updatedAt?: string;
+}
+

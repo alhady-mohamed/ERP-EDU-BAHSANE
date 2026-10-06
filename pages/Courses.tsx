@@ -8,7 +8,7 @@ import {
   Award, MapPin, Monitor, Upload, Database, ShieldCheck, Check, AlertCircle, Settings2, 
   ShieldAlert, FileSpreadsheet, CheckCircle, Calendar, Timer, User, Info, FileDown,
   ArrowRight, Zap, GraduationCap, ArrowUpRight, BarChart3, Clock,
-  TableProperties, CheckCircle2
+  TableProperties, CheckCircle2, ChevronLeft, ChevronRight, ChevronsLeft, ChevronsRight
 } from 'lucide-react';
 import { jsPDF } from 'jspdf';
 import autoTable from 'jspdf-autotable';
@@ -16,6 +16,7 @@ import autoTable from 'jspdf-autotable';
 export const Courses = () => {
   const { courses, addCourse, updateCourse, requestDeletion, faculties, instructors, rooms, classes, students, theme, t } = useData();
   const isRTL = theme.language === 'ar';
+  const isSomali = theme.language === 'so';
 
   const [isModalOpen, setIsModalOpen] = useState(false);
   const [editingCourse, setEditingCourse] = useState<Course | null>(null);
@@ -33,6 +34,10 @@ export const Courses = () => {
   const [filterProgram, setFilterProgram] = useState('All');
   const [filterYear, setFilterYear] = useState('All');
   const [filterSemester, setFilterSemester] = useState('All');
+
+  // Pagination State (High-Performance pagination to resolve page heaviness)
+  const [currentPage, setCurrentPage] = useState(1);
+  const [itemsPerPage, setItemsPerPage] = useState(9); // 3x3 layout default
 
   // Export State
   const [isExportMenuOpen, setIsExportMenuOpen] = useState(false);
@@ -64,35 +69,50 @@ export const Courses = () => {
     return () => window.removeEventListener('keydown', handleKeyDown);
   }, []);
 
+  // Ultra high-performance indexed metrics calculation (eliminates render latency)
   const courseMetrics = useMemo(() => {
-    const metrics: Record<string, { studentCount: number; classNames: string[]; instructorNames: string[]; students: Student[] }> = {};
+    // 1. Instructor lookup map
+    const instructorMap = new Map<string, string>();
+    instructors.forEach(inst => {
+      instructorMap.set(inst.id, `${inst.firstName} ${inst.lastName}`);
+    });
+
+    // 2. Pre-index class associations and unique student IDs by course in a single pass
+    const courseClassMap = new Map<string, { classNames: string[]; studentIds: Set<string> }>();
+    classes.forEach(cls => {
+      if (Array.isArray(cls.courseIds)) {
+        cls.courseIds.forEach(cId => {
+          let item = courseClassMap.get(cId);
+          if (!item) {
+            item = { classNames: [], studentIds: new Set<string>() };
+            courseClassMap.set(cId, item);
+          }
+          item.classNames.push(cls.name);
+          if (Array.isArray(cls.studentIds)) {
+            cls.studentIds.forEach(sid => item!.studentIds.add(sid));
+          }
+        });
+      }
+    });
+
+    const metrics: Record<string, { studentCount: number; classNames: string[]; instructorNames: string[] }> = {};
     courses.forEach(course => {
-      const uniqueStudentIds = new Set<string>();
-      const associatedClassNames: string[] = [];
+      const clsData = courseClassMap.get(course.id);
+      const studentCount = clsData ? clsData.studentIds.size : 0;
+      const classNames = clsData ? clsData.classNames : [];
       
-      classes.forEach(cls => {
-        if (cls.courseIds.includes(course.id)) {
-          cls.studentIds.forEach(sid => uniqueStudentIds.add(sid));
-          associatedClassNames.push(cls.name);
-        }
-      });
-
       const instructorNames = (course.instructorIds || []).map(id => {
-        const inst = instructors.find(i => i.id === id);
-        return inst ? `${inst.firstName} ${inst.lastName}` : (isRTL ? 'كادر غير محدد' : 'Unknown Staff');
+        return instructorMap.get(id) || (isRTL ? 'كادر غير محدد' : 'Unknown Staff');
       });
-
-      const studentObjs = Array.from(uniqueStudentIds).map(id => students.find(s => s.id === id)).filter(Boolean) as Student[];
 
       metrics[course.id] = { 
-        studentCount: uniqueStudentIds.size, 
-        classNames: associatedClassNames,
-        instructorNames,
-        students: studentObjs
+        studentCount, 
+        classNames,
+        instructorNames
       };
     });
     return metrics;
-  }, [courses, classes, instructors, students, isRTL]);
+  }, [courses, classes, instructors, isRTL]);
 
   const handleOpenAdd = () => {
     setEditingCourse(null);
@@ -255,14 +275,56 @@ export const Courses = () => {
     return faculties.find(f => f.name === filterFaculty)?.programs.map(p => p.name).sort() || [];
   }, [filterFaculty, courses, faculties]);
 
-  const filteredCourses = courses.filter(c => {
-    const matchesSearch = c.name.toLowerCase().includes(searchTerm.toLowerCase()) || c.code.toLowerCase().includes(searchTerm.toLowerCase());
-    const matchesFaculty = filterFaculty === 'All' || c.faculty === filterFaculty || c.isGeneral;
-    const matchesProgram = filterProgram === 'All' || c.program === filterProgram || c.isGeneral;
-    const matchesYear = filterYear === 'All' || c.year.toString() === filterYear;
-    const matchesSemester = filterSemester === 'All' || c.semester.toString() === filterSemester;
-    return matchesSearch && matchesFaculty && matchesProgram && matchesYear && matchesSemester;
-  });
+  const filteredCourses = useMemo(() => {
+    const term = searchTerm.trim().toLowerCase();
+    return courses.filter(c => {
+      const matchesSearch = !term || (c.name && c.name.toLowerCase().includes(term)) || (c.code && c.code.toLowerCase().includes(term));
+      const matchesFaculty = filterFaculty === 'All' || c.faculty === filterFaculty || c.isGeneral;
+      const matchesProgram = filterProgram === 'All' || c.program === filterProgram || c.isGeneral;
+      const matchesYear = filterYear === 'All' || c.year?.toString() === filterYear;
+      const matchesSemester = filterSemester === 'All' || c.semester?.toString() === filterSemester;
+      return matchesSearch && matchesFaculty && matchesProgram && matchesYear && matchesSemester;
+    });
+  }, [courses, searchTerm, filterFaculty, filterProgram, filterYear, filterSemester]);
+
+  // Reset pagination to first page when search or any filters change
+  useEffect(() => {
+    setCurrentPage(1);
+  }, [searchTerm, filterFaculty, filterProgram, filterYear, filterSemester, itemsPerPage]);
+
+  const totalPages = Math.max(1, Math.ceil(filteredCourses.length / itemsPerPage));
+
+  // Safeguard: auto-correct currentPage if outside valid range
+  useEffect(() => {
+    if (currentPage > totalPages) {
+      setCurrentPage(totalPages);
+    }
+  }, [totalPages, currentPage]);
+
+  // Paginated window of courses for ultra-smooth UI rendering
+  const paginatedCourses = useMemo(() => {
+    const start = (currentPage - 1) * itemsPerPage;
+    return filteredCourses.slice(start, start + itemsPerPage);
+  }, [filteredCourses, currentPage, itemsPerPage]);
+
+  const startIndex = filteredCourses.length === 0 ? 0 : (currentPage - 1) * itemsPerPage + 1;
+  const endIndex = Math.min(filteredCourses.length, currentPage * itemsPerPage);
+
+  const pageNumbers = useMemo(() => {
+    const pages: (number | string)[] = [];
+    if (totalPages <= 7) {
+      for (let i = 1; i <= totalPages; i++) pages.push(i);
+    } else {
+      if (currentPage <= 4) {
+        pages.push(1, 2, 3, 4, 5, '...', totalPages);
+      } else if (currentPage >= totalPages - 3) {
+        pages.push(1, '...', totalPages - 4, totalPages - 3, totalPages - 2, totalPages - 1, totalPages);
+      } else {
+        pages.push(1, '...', currentPage - 1, currentPage, currentPage + 1, '...', totalPages);
+      }
+    }
+    return pages;
+  }, [totalPages, currentPage]);
 
   return (
     <div className={`space-y-6 pb-20 ${isRTL ? 'text-right font-cairo' : ''}`} dir={isRTL ? 'rtl' : 'ltr'}>
@@ -390,16 +452,24 @@ export const Courses = () => {
                onClick={() => setFilterSemester(filterSemester === sem ? 'All' : sem)}
                className={`w-10 h-10 rounded-xl text-[10px] font-black transition-all border ${filterSemester === sem ? 'bg-blue-600 border-blue-600 text-white shadow-lg' : 'bg-white dark:bg-slate-800 border-gray-200 dark:border-slate-700 text-gray-400'}`}
             >
-               {isRTL ? `ف${sem}` : `S${sem}`}
+                {isRTL ? `ف${sem}` : `S${sem}`}
             </button>
           ))}
+          
+          <div className="w-px h-10 bg-gray-200 dark:border-slate-700 mx-1 hidden sm:block"></div>
+
+          {/* Active Total Badge */}
+          <div className="flex items-center gap-1.5 px-3 py-2 bg-indigo-50/80 dark:bg-indigo-900/40 text-indigo-700 dark:text-indigo-300 rounded-xl border border-indigo-100 dark:border-indigo-800/60 shadow-sm text-[10px] font-black uppercase tracking-wider">
+            <BookOpen size={14} className="shrink-0" />
+            <span>{filteredCourses.length} {isSomali ? 'Koorso' : isRTL ? 'مقرر' : 'Courses'}</span>
+          </div>
         </div>
       </div>
 
-      {/* Catalog Grid */}
+      {/* Catalog Grid (Fast Paginated Render) */}
       <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-6 animate-in fade-in slide-in-from-bottom-2 duration-500">
-        {filteredCourses.map(course => {
-          const metrics = courseMetrics[course.id];
+        {paginatedCourses.map(course => {
+          const metrics = courseMetrics[course.id] || { studentCount: 0, classNames: [], instructorNames: [] };
           return (
             <div key={course.id} onClick={() => setViewingCourse(course)} className="bg-white dark:bg-slate-800 rounded-[2.5rem] p-8 border-t-8 border-t-indigo-600 shadow-sm group hover:shadow-2xl transition-all cursor-pointer relative overflow-hidden flex flex-col h-full min-h-[420px]">
                 <div className="flex justify-between items-start mb-6">
@@ -472,6 +542,111 @@ export const Courses = () => {
            </div>
         )}
       </div>
+
+      {/* Modern High-Performance Pagination Bar */}
+      {filteredCourses.length > 0 && (
+        <div className="bg-white dark:bg-slate-800 p-4 sm:p-5 rounded-[2rem] border border-gray-100 dark:border-slate-700 shadow-sm flex flex-col md:flex-row items-center justify-between gap-4 animate-in fade-in duration-300">
+          {/* Left: Range text & Items Per Page Selector */}
+          <div className="flex flex-wrap items-center justify-center sm:justify-start gap-3 sm:gap-4 text-xs font-semibold text-gray-500 dark:text-gray-400">
+            <span>
+              {isSomali 
+                ? `Muujinaya ${startIndex}–${endIndex} ee ${filteredCourses.length} koorso` 
+                : isRTL 
+                  ? `عرض ${startIndex}–${endIndex} من أصل ${filteredCourses.length} مقرر`
+                  : `Showing ${startIndex}–${endIndex} of ${filteredCourses.length} courses`}
+            </span>
+            <div className="flex items-center gap-2">
+              <span className="text-[10px] uppercase font-black text-gray-400 tracking-wider">
+                {isSomali ? 'Bog kasta:' : isRTL ? 'لكل صفحة:' : 'Per page:'}
+              </span>
+              <select
+                value={itemsPerPage}
+                onChange={(e) => setItemsPerPage(Number(e.target.value))}
+                className="bg-gray-50 dark:bg-slate-900 border border-gray-200 dark:border-slate-700 rounded-xl px-2.5 py-1 text-xs font-bold text-gray-700 dark:text-gray-200 focus:outline-none focus:ring-2 focus:ring-indigo-500/20 cursor-pointer shadow-inner"
+              >
+                <option value={6}>6</option>
+                <option value={9}>9</option>
+                <option value={12}>12</option>
+                <option value={18}>18</option>
+                <option value={24}>24</option>
+              </select>
+            </div>
+          </div>
+
+          {/* Right: Page Navigation Buttons */}
+          {totalPages > 1 && (
+            <div className="flex items-center gap-1 sm:gap-1.5 flex-wrap justify-center">
+              {/* First Page */}
+              <button
+                onClick={() => setCurrentPage(1)}
+                disabled={currentPage === 1}
+                title={isSomali ? 'Bogga Koowaad' : isRTL ? 'الصفحة الأولى' : 'First Page'}
+                className="w-9 h-9 flex items-center justify-center rounded-xl bg-gray-50 dark:bg-slate-900 text-gray-500 dark:text-gray-400 hover:bg-indigo-50 hover:text-indigo-600 dark:hover:bg-slate-700 disabled:opacity-30 disabled:pointer-events-none transition-all border border-gray-200/60 dark:border-slate-700 shadow-sm"
+              >
+                {isRTL ? <ChevronsRight size={15} /> : <ChevronsLeft size={15} />}
+              </button>
+
+              {/* Prev Page */}
+              <button
+                onClick={() => setCurrentPage(prev => Math.max(prev - 1, 1))}
+                disabled={currentPage === 1}
+                title={isSomali ? 'Kii Hore' : isRTL ? 'السابق' : 'Previous'}
+                className="w-9 h-9 flex items-center justify-center rounded-xl bg-gray-50 dark:bg-slate-900 text-gray-500 dark:text-gray-400 hover:bg-indigo-50 hover:text-indigo-600 dark:hover:bg-slate-700 disabled:opacity-30 disabled:pointer-events-none transition-all border border-gray-200/60 dark:border-slate-700 shadow-sm"
+              >
+                {isRTL ? <ChevronRight size={15} /> : <ChevronLeft size={15} />}
+              </button>
+
+              {/* Page Numbers */}
+              <div className="flex items-center gap-1">
+                {pageNumbers.map((page, idx) => {
+                  if (page === '...') {
+                    return (
+                      <span key={`dots-${idx}`} className="px-1.5 text-xs font-black text-gray-400">
+                        ...
+                      </span>
+                    );
+                  }
+                  const pageNum = Number(page);
+                  const isActive = pageNum === currentPage;
+                  return (
+                    <button
+                      key={pageNum}
+                      onClick={() => setCurrentPage(pageNum)}
+                      className={`w-9 h-9 rounded-xl text-xs font-black transition-all ${
+                        isActive
+                          ? 'bg-indigo-600 text-white shadow-lg shadow-indigo-600/30 scale-105'
+                          : 'bg-gray-50 dark:bg-slate-900 text-gray-600 dark:text-gray-300 hover:bg-indigo-50 hover:text-indigo-600 dark:hover:bg-slate-700 border border-gray-200/60 dark:border-slate-700'
+                      }`}
+                    >
+                      {pageNum}
+                    </button>
+                  );
+                })}
+              </div>
+
+              {/* Next Page */}
+              <button
+                onClick={() => setCurrentPage(prev => Math.min(prev + 1, totalPages))}
+                disabled={currentPage === totalPages}
+                title={isSomali ? 'Kan Xiga' : isRTL ? 'التالي' : 'Next'}
+                className="w-9 h-9 flex items-center justify-center rounded-xl bg-gray-50 dark:bg-slate-900 text-gray-500 dark:text-gray-400 hover:bg-indigo-50 hover:text-indigo-600 dark:hover:bg-slate-700 disabled:opacity-30 disabled:pointer-events-none transition-all border border-gray-200/60 dark:border-slate-700 shadow-sm"
+              >
+                {isRTL ? <ChevronLeft size={15} /> : <ChevronRight size={15} />}
+              </button>
+
+              {/* Last Page */}
+              <button
+                onClick={() => setCurrentPage(totalPages)}
+                disabled={currentPage === totalPages}
+                title={isSomali ? 'Bogga Ugu Dambeeya' : isRTL ? 'الصفحة الأخيرة' : 'Last Page'}
+                className="w-9 h-9 flex items-center justify-center rounded-xl bg-gray-50 dark:bg-slate-900 text-gray-500 dark:text-gray-400 hover:bg-indigo-50 hover:text-indigo-600 dark:hover:bg-slate-700 disabled:opacity-30 disabled:pointer-events-none transition-all border border-gray-200/60 dark:border-slate-700 shadow-sm"
+              >
+                {isRTL ? <ChevronsLeft size={15} /> : <ChevronsRight size={15} />}
+              </button>
+            </div>
+          )}
+        </div>
+      )}
 
       {/* Define Course Modal */}
       <Modal isOpen={isModalOpen} onClose={() => setIsModalOpen(false)} title={editingCourse ? t('modifyCatalogModule') : t('defineNewCourseEntry')} size="lg">

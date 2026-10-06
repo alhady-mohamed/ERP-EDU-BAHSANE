@@ -105,5 +105,9 @@ service cloud.firestore {
       allow read: if isSignedIn();
       allow create, update, delete: if isSignedIn() && isValidId(settingId);
     }
+    match /certificates/{certId} {
+      allow read: if isSignedIn();
+      allow create, update, delete: if isSignedIn() && isValidId(certId);
+    }
   }
 }

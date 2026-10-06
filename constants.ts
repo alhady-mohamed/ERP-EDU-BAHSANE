@@ -1,5 +1,5 @@
 
-import { Student, Instructor, Exam, AttendanceRecord, Transaction, Course, ExamResult, BehaviorRecord, Faculty, Room, Shift, SchoolClass, SystemUser, RoleDefinition, LeaveRequest, JobVacancy, AuditLog } from './types';
+import { Student, Instructor, Exam, AttendanceRecord, Transaction, Course, ExamResult, BehaviorRecord, Faculty, Room, Shift, SchoolClass, SystemUser, RoleDefinition, LeaveRequest, JobVacancy, AuditLog, Certificate } from './types';
 
 export const getInitialsAvatar = (name?: string) => {
   const cleanName = (name || '').trim();
@@ -29,6 +29,7 @@ export const SYSTEM_PAGES = [
   { id: 'exams', label: 'Exams', tabs: ['Registry', 'Schedule', 'Transcript History', 'Bulk Sync'] },
   { id: 'attendance', label: 'Attendance', tabs: ['Registry', 'Daily Presence', 'Batch Audit', 'Bulk Sync'] },
   { id: 'finance', label: 'Finance', tabs: ['Money Summary', 'Current Payments', 'Closing the Month', 'Find Trans History', 'Settings'] },
+  { id: 'credentials', label: 'Credentials & Certificates', tabs: ['Issued Registry', 'Issue Certificate', 'Design Studio', 'Verification Portal'] },
   { id: 'management', label: 'Management', tabs: ['System Users', 'Roles & Powers', 'History Actions', 'Security Audit'] },
 ];
 
@@ -47,7 +48,8 @@ export const INITIAL_ROLE_DEFINITIONS: RoleDefinition[] = [
       'students': ['Registry', 'New Admission', 'Bulk Admission'],
       'academics': ['Classes'],
       'attendance': ['Registry', 'Daily Presence', 'Batch Audit'],
-      'exams': ['Registry', 'Transcript History']
+      'exams': ['Registry', 'Transcript History'],
+      'credentials': ['Issued Registry', 'Issue Certificate', 'Design Studio', 'Verification Portal']
     }
   },
   { 
@@ -66,7 +68,8 @@ export const INITIAL_ROLE_DEFINITIONS: RoleDefinition[] = [
       'dashboard': ['Summary'],
       'academics': ['Faculties', 'Classes'],
       'courses': ['Catalog', 'New Module'],
-      'instructors': ['Registry']
+      'instructors': ['Registry'],
+      'credentials': ['Issued Registry', 'Verification Portal']
     }
   },
   {
@@ -420,4 +423,185 @@ export const INITIAL_AUDIT_LOGS: AuditLog[] = [
     status: 'Success'
   }
 ];
+
+export const INITIAL_CERTIFICATES: Certificate[] = [
+  {
+    id: 'cert-doc-001',
+    serialNumber: 'EDU-DOC-2026-0042',
+    certificateType: 'doctorate',
+    recipientType: 'student',
+    recipientId: '1',
+    recipientName: 'Dr. Marian Hassan Sheikh',
+    recipientEmail: 'marian.sheikh@university.edu',
+    recipientNationalId: 'SO-NID-982144',
+    titleOrDegree: 'Doctor of Philosophy (Ph.D.) in Computer Science',
+    majorOrField: 'Artificial Intelligence & Distributed Computational Architecture',
+    faculty: 'Engineering & Computing Sciences',
+    program: 'Computer Science',
+    honorsOrGrade: 'Summa Cum Laude (High Honors)',
+    dissertationOrThesis: 'Scalable Cryptographic Consensus Protocols for Resilient Distributed Public Infrastructure',
+    citation: 'By authority of the Senate and Faculty Council, having satisfied all institutional requirements, rigorous comprehensive examinations, and successfully defended the doctoral dissertation, this highest degree of Doctor of Philosophy is hereby conferred with all honors, rights, and privileges pertaining thereto.',
+    issueDate: '2026-08-15',
+    graduationDate: '2026-08-15',
+    institutionName: 'EduBahsane University & Academic Registry',
+    signatories: [
+      { name: 'Prof. Dr. Dahir Shire', title: 'President & Vice-Chancellor' },
+      { name: 'Prof. Marian Duale', title: 'Dean of Graduate Studies' },
+      { name: 'Dr. Ahmed Koshin', title: 'University Chief Registrar' }
+    ],
+    sealStyle: 'gold',
+    templateTheme: 'classic-gold',
+    verificationCode: 'VER-8821-DOC-92',
+    status: 'Valid',
+    createdAt: '2026-08-15 10:00:00',
+    createdBy: 'Chief Registrar'
+  },
+  {
+    id: 'cert-mas-002',
+    serialNumber: 'EDU-MAS-2026-0118',
+    certificateType: 'master',
+    recipientType: 'student',
+    recipientId: '2',
+    recipientName: 'Ahmed Jama Farah',
+    recipientEmail: 'ahmed.jama@university.edu',
+    recipientNationalId: 'SO-NID-671239',
+    titleOrDegree: 'Master of Science (M.Sc.) in Public Health',
+    majorOrField: 'Epidemiology, Health Informatics & Biostatistics',
+    faculty: 'Health Sciences & Medicine',
+    program: 'Public Health',
+    honorsOrGrade: 'First Class with Distinction',
+    dissertationOrThesis: 'Digital Surveillance Models in Mitigating Vector-Borne Outbreaks in Arid Climates',
+    citation: 'Having fulfilled all postgraduate curriculum curricula, practical clinical research methodologies, and defended the postgraduate thesis with exemplary merit, the University Senate hereby confers the degree of Master of Science with all rights and honors attached.',
+    issueDate: '2026-07-20',
+    graduationDate: '2026-07-20',
+    institutionName: 'EduBahsane University & Academic Registry',
+    signatories: [
+      { name: 'Prof. Dr. Dahir Shire', title: 'President & Vice-Chancellor' },
+      { name: 'Dr. Asha Mire Warsame', title: 'Dean of Health Sciences' },
+      { name: 'Dr. Ahmed Koshin', title: 'University Chief Registrar' }
+    ],
+    sealStyle: 'emerald',
+    templateTheme: 'academic-emerald',
+    verificationCode: 'VER-4409-MAS-33',
+    status: 'Valid',
+    createdAt: '2026-07-20 11:30:00',
+    createdBy: 'Chief Registrar'
+  },
+  {
+    id: 'cert-bac-003',
+    serialNumber: 'EDU-BAC-2026-1049',
+    certificateType: 'bachelor',
+    recipientType: 'student',
+    recipientId: '1',
+    recipientName: 'Fatima Abdi Mohamed',
+    recipientEmail: 'fatima.abdi@university.edu',
+    recipientNationalId: 'SO-NID-451992',
+    titleOrDegree: 'Bachelor of Science (B.Sc.) in Software Engineering',
+    majorOrField: 'Cloud Engineering & Enterprise Systems',
+    faculty: 'Engineering & Computing Sciences',
+    program: 'Software Engineering',
+    honorsOrGrade: 'First Class Honours (GPA: 3.94 / 4.00)',
+    citation: 'Having diligently completed the prescribed four-year institutional program of studies, acquired requisite credit units, and complied with the academic regulations of this university, the Degree of Bachelor of Science is hereby awarded with First Class Honours.',
+    issueDate: '2026-06-30',
+    graduationDate: '2026-06-30',
+    institutionName: 'EduBahsane University & Academic Registry',
+    signatories: [
+      { name: 'Prof. Dr. Dahir Shire', title: 'President & Vice-Chancellor' },
+      { name: 'Eng. Hassan Nur', title: 'Dean of Engineering' },
+      { name: 'Dr. Ahmed Koshin', title: 'University Chief Registrar' }
+    ],
+    sealStyle: 'royal-blue',
+    templateTheme: 'modern-executive',
+    verificationCode: 'VER-9182-BAC-11',
+    status: 'Valid',
+    createdAt: '2026-06-30 09:15:00',
+    createdBy: 'Chief Registrar'
+  },
+  {
+    id: 'cert-dip-004',
+    serialNumber: 'EDU-DIP-2026-0305',
+    certificateType: 'diploma',
+    recipientType: 'student',
+    recipientId: '2',
+    recipientName: 'Sahra Omar Nur',
+    recipientEmail: 'sahra.omar@university.edu',
+    recipientNationalId: 'SO-NID-339841',
+    titleOrDegree: 'Higher National Diploma in Network Security',
+    majorOrField: 'Cyber Defense & Enterprise Infrastructure',
+    faculty: 'Engineering & Computing Sciences',
+    program: 'Information Technology',
+    honorsOrGrade: 'Distinction',
+    citation: 'This Diploma certifies that the candidate has completed all required laboratory practical assessments, technical certifications, and theoretical coursework in Network Infrastructure & Cyber Security to the rigorous standards of this institution.',
+    issueDate: '2026-05-18',
+    graduationDate: '2026-05-18',
+    institutionName: 'EduBahsane University & Academic Registry',
+    signatories: [
+      { name: 'Prof. Dr. Dahir Shire', title: 'President & Vice-Chancellor' },
+      { name: 'Eng. Hassan Nur', title: 'Dean of Engineering' },
+      { name: 'Dr. Ahmed Koshin', title: 'University Chief Registrar' }
+    ],
+    sealStyle: 'royal-blue',
+    templateTheme: 'modern-executive',
+    verificationCode: 'VER-7261-DIP-84',
+    status: 'Valid',
+    createdAt: '2026-05-18 14:00:00',
+    createdBy: 'Chief Registrar'
+  },
+  {
+    id: 'cert-crs-005',
+    serialNumber: 'EDU-CRS-2026-0812',
+    certificateType: 'course',
+    recipientType: 'student',
+    recipientName: 'Mohamed Ali Warsame',
+    recipientEmail: 'mohamed.ali@university.edu',
+    recipientNationalId: 'SO-NID-119283',
+    titleOrDegree: 'Certificate of Modular Course Completion',
+    majorOrField: 'Advanced Full-Stack Engineering & Microservices Architecture',
+    faculty: 'Engineering & Computing Sciences',
+    program: 'Computer Science',
+    courseCode: 'CS-401',
+    honorsOrGrade: 'Grade: A+ (Outstanding Performance)',
+    citation: 'This modular academic credential certifies successful completion of intensive professional training, capstone project execution, and examination requirements in Advanced Full-Stack Systems & Distributed Computing.',
+    issueDate: '2026-04-12',
+    institutionName: 'EduBahsane University & Academic Registry',
+    signatories: [
+      { name: 'Eng. Hassan Nur', title: 'Dean of Engineering' },
+      { name: 'Prof. Marian Duale', title: 'Lead Course Proctor' }
+    ],
+    sealStyle: 'gold',
+    templateTheme: 'classic-gold',
+    verificationCode: 'VER-1123-CRS-55',
+    status: 'Valid',
+    createdAt: '2026-04-12 16:45:00',
+    createdBy: 'Chief Registrar'
+  },
+  {
+    id: 'cert-hon-006',
+    serialNumber: 'EDU-HON-2026-0019',
+    certificateType: 'honorary',
+    recipientType: 'instructor',
+    recipientId: 'inst-1',
+    recipientName: 'Prof. Eng. Mohamed Ali Koshin',
+    recipientEmail: 'koshin@university.edu',
+    recipientNationalId: 'SO-EMP-7801',
+    titleOrDegree: 'Honorary Award of Institutional Excellence (Shahaado Sharaf)',
+    majorOrField: 'Decade of Exemplary Pedagogical Service & Technological Innovation',
+    faculty: 'Faculty of Engineering & Telecommunications',
+    honorsOrGrade: 'Presidential Gold Citation for Academic Distinction',
+    citation: 'In recognition of outstanding dedication, ground-breaking research mentorship, visionary pedagogical leadership, and unwavering commitment to elevating academic excellence across the institution, this Certificate of Honor (Shahaado Sharaf) is solemnly presented.',
+    issueDate: '2026-09-01',
+    institutionName: 'EduBahsane University & Academic Registry',
+    signatories: [
+      { name: 'Prof. Dr. Dahir Shire', title: 'President & Vice-Chancellor' },
+      { name: 'Dr. Ahmed Koshin', title: 'University Chief Registrar' }
+    ],
+    sealStyle: 'crimson',
+    templateTheme: 'distinguished-crimson',
+    verificationCode: 'VER-9901-HON-07',
+    status: 'Valid',
+    createdAt: '2026-09-01 10:00:00',
+    createdBy: 'System Administrator'
+  }
+];
+
 
