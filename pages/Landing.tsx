@@ -344,7 +344,7 @@ export const Landing = ({ onLogin, onAcademics }: { onLogin: () => void, onAcade
                                     type="text"
                                     value={searchQuery}
                                     onChange={(e) => setSearchQuery(e.target.value)}
-                                    placeholder={theme.language === 'ar' ? 'أدخل الرقم الجامعي للطالب (مثال: RVU-2026-0842)...' : theme.language === 'so' ? 'Geli ID-ga ardayga (tusaale: RVU-2026-0842)...' : 'Enter Student ID (e.g. RVU-2026-0842)...'}
+                                    placeholder={theme.language === 'ar' ? 'أدخل الرقم الجامعي للطالب (مثال: STU-2026-0842)...' : theme.language === 'so' ? 'Geli ID-ga ardayga (tusaale: STU-2026-0842)...' : 'Enter Student ID (e.g. STU-2026-0842)...'}
                                     className="w-full bg-transparent px-3 py-2 text-xs sm:text-sm font-semibold text-slate-900 dark:text-white placeholder:text-slate-400 focus:outline-none"
                                     dir={isRTL ? 'rtl' : 'ltr'}
                                 />
