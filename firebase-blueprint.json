@@ -97,6 +97,7 @@
     "leaveRequests": { "schema": "any", "description": "Leave requests" },
     "jobVacancies": { "schema": "any", "description": "Job vacancies" },
     "financeSettings": { "schema": "any", "description": "Finance settings" },
-    "certificates": { "schema": "any", "description": "Stores academic credentials and certificates" }
+    "certificates": { "schema": "any", "description": "Stores academic credentials and certificates" },
+    "certificateTemplates": { "schema": "any", "description": "Reusable HTML and CSS certificate template designs with dynamic variables" }
   }
 }

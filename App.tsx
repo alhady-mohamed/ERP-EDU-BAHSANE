@@ -21,7 +21,8 @@ import {
   ChevronRight,
   Search,
   Briefcase,
-  Wallet
+  Wallet,
+  Award
 } from 'lucide-react';
 import { DataProvider, useData } from './services/dataService';
 import { getInitialsAvatar } from './constants';
@@ -42,12 +43,13 @@ import { Notifications } from './pages/Notifications';
 import { OfflineStatusBanner } from './components/OfflineStatusBanner';
 import { PWAInstallButton } from './components/PWAInstallButton';
 import { HR } from './pages/HR';
+import { Credentials } from './pages/Credentials';
 import { Button } from './components/ui';
 import { SplashScreen } from './components/SplashScreen';
 import { useInactivityTimeout } from './hooks/useInactivityTimeout';
 import { getUniversityDisplayName } from './types';
 
-type View = 'dashboard' | 'students' | 'instructors' | 'courses' | 'academics' | 'exams' | 'attendance' | 'finance' | 'settings' | 'management' | 'notifications' | 'hr';
+type View = 'dashboard' | 'students' | 'instructors' | 'courses' | 'academics' | 'exams' | 'attendance' | 'finance' | 'credentials' | 'settings' | 'management' | 'notifications' | 'hr';
 
 const LayoutContent = () => {
   const { 
@@ -81,7 +83,7 @@ const LayoutContent = () => {
   const [activeTab, setActiveTab] = useState<View | null>(null);
   
   const [currentView, setCurrentView] = useState<View>(() => {
-    const defaultPages: View[] = ['dashboard', 'students', 'instructors', 'courses', 'academics', 'exams', 'attendance', 'finance', 'hr', 'management'];
+    const defaultPages: View[] = ['dashboard', 'students', 'instructors', 'courses', 'academics', 'exams', 'attendance', 'finance', 'credentials', 'hr', 'management'];
     for (const page of defaultPages) {
         if (canAccessPage(page)) return page;
     }
@@ -94,7 +96,7 @@ const LayoutContent = () => {
   useEffect(() => {
     if (isAuthenticated && currentUser) {
         if (!canAccessPage(currentView) && currentView !== 'settings' && currentView !== 'notifications') {
-            const defaultPages: View[] = ['dashboard', 'students', 'instructors', 'courses', 'academics', 'exams', 'attendance', 'finance', 'hr', 'management'];
+            const defaultPages: View[] = ['dashboard', 'students', 'instructors', 'courses', 'academics', 'exams', 'attendance', 'finance', 'credentials', 'hr', 'management'];
             const firstAllowed = defaultPages.find(p => canAccessPage(p)) || 'settings';
             setCurrentView(firstAllowed);
             setActiveTab(null);
@@ -114,6 +116,7 @@ const LayoutContent = () => {
     { id: 'instructors', label: t('instructors'), icon: GraduationCap, category: t('academic') },
     { id: 'courses', label: t('courses'), icon: BookOpen, category: t('academic') },
     { id: 'academics', label: t('academics'), icon: Landmark, category: t('academic') },
+    { id: 'credentials', label: t('credentials'), icon: Award, category: t('academic') },
     { id: 'exams', label: t('exams'), icon: ClipboardCheck, category: t('operations') },
     { id: 'attendance', label: t('attendance'), icon: CalendarDays, category: t('operations') },
     { id: 'finance', label: t('finance'), icon: Wallet, category: t('operations') },
@@ -196,6 +199,7 @@ const LayoutContent = () => {
       case 'attendance': return <Attendance />;
       case 'finance': return <Finance />;
       case 'hr': return <HR />;
+      case 'credentials': return <Credentials />;
       case 'notifications': return <Notifications />;
       case 'management': return <Management />;
       case 'settings': return <Settings />;

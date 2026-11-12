@@ -193,8 +193,8 @@ function useFirestoreSingleton<T>(docPath: string, initialData: T) {
   return { data, update, isLoaded };
 }
 
-import { Student, Instructor, Exam, AttendanceRecord, Transaction, AppTheme, UserProfile, Course, ExamResult, BehaviorRecord, Faculty, Room, Shift, Program, SchoolClass, SystemUser, AuditLog, RoleDefinition, Notification, DeletionRequest, AccountingPeriod, LeaveRequest, JobVacancy, FinanceSettings, UniversityInfo } from '../types';
-import { INITIAL_STUDENTS, INITIAL_INSTRUCTORS, INITIAL_EXAMS, INITIAL_ATTENDANCE, INITIAL_TRANSACTIONS, INITIAL_COURSES, INITIAL_EXAM_RESULTS, INITIAL_BEHAVIOR_RECORDS, INITIAL_FACULTIES, INITIAL_ROOMS, INITIAL_SHIFTS, INITIAL_CLASSES, COLOR_PRESETS, INITIAL_SYSTEM_USERS, INITIAL_ROLE_DEFINITIONS, INITIAL_LEAVE_REQUESTS, INITIAL_JOB_VACANCIES, INITIAL_AUDIT_LOGS } from '../constants';
+import { Student, Instructor, Exam, AttendanceRecord, Transaction, AppTheme, UserProfile, Course, ExamResult, BehaviorRecord, Faculty, Room, Shift, Program, SchoolClass, SystemUser, AuditLog, RoleDefinition, Notification, DeletionRequest, AccountingPeriod, LeaveRequest, JobVacancy, FinanceSettings, UniversityInfo, Certificate, CertificateTemplate } from '../types';
+import { INITIAL_STUDENTS, INITIAL_INSTRUCTORS, INITIAL_EXAMS, INITIAL_ATTENDANCE, INITIAL_TRANSACTIONS, INITIAL_COURSES, INITIAL_EXAM_RESULTS, INITIAL_BEHAVIOR_RECORDS, INITIAL_FACULTIES, INITIAL_ROOMS, INITIAL_SHIFTS, INITIAL_CLASSES, COLOR_PRESETS, INITIAL_SYSTEM_USERS, INITIAL_ROLE_DEFINITIONS, INITIAL_LEAVE_REQUESTS, INITIAL_JOB_VACANCIES, INITIAL_AUDIT_LOGS, INITIAL_CERTIFICATES, INITIAL_CERTIFICATE_TEMPLATES } from '../constants';
 
 // Translation Dictionary
 const TRANSLATIONS = {
@@ -209,6 +209,8 @@ const TRANSLATIONS = {
     finance: 'Finance',
     management: 'Management',
     hr: 'Human Resources',
+    credentials: 'Credentials & Certificates',
+    credentialsSub: 'Academic Degrees, Diplomas, Course Records & Honorary Awards',
     settings: 'Settings',
     overview: 'Overview',
     academic: 'Academic',
@@ -1245,6 +1247,8 @@ const TRANSLATIONS = {
     finance: 'Maaliyadda',
     management: 'Maamulka',
     hr: 'Shaqaalaha',
+    credentials: 'Shahaadooyinka & Shahaado Sharaf',
+    credentialsSub: 'Maamulka & Diyaarinta Shahaadooyinka Ardayda, Macallimiinta & Shahaado Sharafyada',
     settings: 'Nidaamka',
     overview: 'Guudmarka',
     academic: 'Waxbarashada',
@@ -2280,6 +2284,8 @@ const TRANSLATIONS = {
     finance: 'المالية',
     management: 'الإدارة',
     hr: 'الموارد البشرية',
+    credentials: 'الشهادات والوثائق الأكاديمية',
+    credentialsSub: 'إدارة وإعداد الشهادات والدرجات الأكاديمية وشهادات التقدير والشرف',
     settings: 'الإعدادات',
     overview: 'نظرة عامة',
     academic: 'أكاديمي',
@@ -4128,6 +4134,8 @@ interface DataContextType {
   deletionRequests: DeletionRequest[];
   leaveRequests: LeaveRequest[];
   jobVacancies: JobVacancy[];
+  certificates: Certificate[];
+  certificateTemplates: CertificateTemplate[];
   financeSettings: FinanceSettings;
   isLandingPageEnabled: boolean;
   setLandingPageEnabled: (enabled: boolean) => void;
@@ -4235,6 +4243,17 @@ interface DataContextType {
   addJobVacancy: (jv: JobVacancy) => void;
   updateJobVacancy: (jv: JobVacancy) => void;
   deleteJobVacancy: (id: string) => void;
+
+  // Credentials & Certificates Actions
+  addCertificate: (cert: Certificate) => void;
+  updateCertificate: (cert: Certificate) => void;
+  deleteCertificate: (id: string) => void;
+  revokeCertificate: (id: string, reason: string) => void;
+
+  // Certificate Templates Actions
+  addCertificateTemplate: (template: CertificateTemplate) => void;
+  updateCertificateTemplate: (template: CertificateTemplate) => void;
+  deleteCertificateTemplate: (id: string) => void;
 
   setThemeMode: (mode: 'light' | 'dark' | 'system') => void;
   setPrimaryColor: (color: string) => void;
@@ -4437,6 +4456,8 @@ export const DataProvider: React.FC<{ children: ReactNode }> = ({ children }) =>
 
   const { data: jobVacancies, add: addjobVacanciesDb, update: updatejobVacanciesDb, remove: removejobVacanciesDb, setData: setJobVacancies } = useFirestoreSync<any>('jobVacancies', INITIAL_JOB_VACANCIES);
   const { data: deletionRequests, add: adddeletionRequestsDb, update: updatedeletionRequestsDb, remove: removedeletionRequestsDb, setData: setDeletionRequests } = useFirestoreSync<any>('deletionRequests', []);
+  const { data: certificates, add: addCertificateDb, update: updateCertificateDb, remove: removeCertificateDb, setData: setCertificates } = useFirestoreSync<Certificate>('certificates', INITIAL_CERTIFICATES);
+  const { data: certificateTemplates, add: addCertificateTemplateDb, update: updateCertificateTemplateDb, remove: removeCertificateTemplateDb, setData: setCertificateTemplates } = useFirestoreSync<CertificateTemplate>('certificateTemplates', INITIAL_CERTIFICATE_TEMPLATES);
 
   // User Profile is strictly scoped to the active session user (currentUser),
   // NEVER shared globally across different users via Firestore singleton!
@@ -4856,17 +4877,18 @@ export const DataProvider: React.FC<{ children: ReactNode }> = ({ children }) =>
     const cleanPage = (pageId || '').toLowerCase().trim();
     const cleanTab = (tabId || '').toLowerCase().trim();
 
-    // Critical system safeguard: System Administrators can always access Management -> Roles & Powers to prevent lockouts
-    if ((role.name === 'Admin' || role.name === 'System Administrator') && cleanPage === 'management' && (cleanTab === 'roles & powers' || cleanTab === 'roles' || cleanTab === 'system users' || cleanTab === 'users')) {
+    // Critical system safeguard: System Administrators always have full access to all tabs
+    if (role.name === 'Admin' || role.name === 'System Administrator') {
+      return true;
+    }
+
+    // Credentials access for Registrar
+    if (cleanPage === 'credentials' && (role.name === 'Registrar' || role.name === 'Chief Registrar')) {
       return true;
     }
 
     const matchingPageKey = Object.keys(role.capabilities || {}).find(k => k.toLowerCase().trim() === cleanPage);
     if (!matchingPageKey) {
-      // If role is Admin and capabilities not set or empty, allow all by default
-      if ((role.name === 'Admin' || role.name === 'System Administrator') && (!role.capabilities || Object.keys(role.capabilities).length === 0)) {
-        return true;
-      }
       return false;
     }
 
@@ -4956,16 +4978,18 @@ export const DataProvider: React.FC<{ children: ReactNode }> = ({ children }) =>
 
     const cleanPage = (pageId || '').toLowerCase().trim();
 
-    // Critical system safeguard: Admin can always access management so they never get locked out
-    if ((role.name === 'Admin' || role.name === 'System Administrator') && cleanPage === 'management') {
+    // Critical system safeguard: Admin has full access to all system modules
+    if (role.name === 'Admin' || role.name === 'System Administrator') {
+      return true;
+    }
+
+    // Registrar access to credentials
+    if (cleanPage === 'credentials' && (role.name === 'Registrar' || role.name === 'Chief Registrar')) {
       return true;
     }
 
     const matchingPageKey = Object.keys(role.capabilities || {}).find(k => k.toLowerCase().trim() === cleanPage);
     if (!matchingPageKey) {
-      if ((role.name === 'Admin' || role.name === 'System Administrator') && (!role.capabilities || Object.keys(role.capabilities).length === 0)) {
-        return true;
-      }
       return false;
     }
 
@@ -5179,6 +5203,7 @@ export const DataProvider: React.FC<{ children: ReactNode }> = ({ children }) =>
     if (req.entityType === 'Class') deleteClass(req.entityId);
     if (req.entityType === 'SystemUser') deleteSystemUser(req.entityId);
     if (req.entityType === 'RoleDefinition') deleteRoleDefinition(req.entityId);
+    if (req.entityType === 'Certificate') deleteCertificate(req.entityId);
     logAction('DELETE', req.entityType, `APPROVED: ${req.entityName}`, 'Audit -> Approvals');
   };
   const rejectDeletionRequest = (id: string) => { const req = deletionRequests.find(r => r.id === id); if (req) updatedeletionRequestsDb({ ...req, status: 'Rejected' });; };
@@ -5191,6 +5216,54 @@ export const DataProvider: React.FC<{ children: ReactNode }> = ({ children }) =>
   const addJobVacancy = (jv: JobVacancy) => { addjobVacanciesDb(jv); logAction('CREATE', 'JobVacancy', `Posted: ${jv.title}`, 'HR -> Recruitment'); };
   const updateJobVacancy = (jv: JobVacancy) => { updatejobVacanciesDb(jv); logAction('UPDATE', 'JobVacancy', `Updated: ${jv.title}`, 'HR -> Recruitment'); };
   const deleteJobVacancy = (id: string) => { removejobVacanciesDb(id); logAction('DELETE', 'JobVacancy', `Removed vacancy ${id}`, 'HR -> Recruitment'); };
+
+  // Credentials & Certificates Actions
+  const addCertificate = (cert: Certificate) => {
+    addCertificateDb(cert);
+    logAction('CREATE', 'Certificate', `Issued official certificate ${cert.serialNumber} for ${cert.recipientName} (${cert.titleOrDegree})`, 'Credentials -> Registry');
+  };
+
+  const updateCertificate = (cert: Certificate) => {
+    updateCertificateDb(cert);
+    logAction('UPDATE', 'Certificate', `Modified certificate credential ${cert.serialNumber} for ${cert.recipientName}`, 'Credentials -> Registry');
+  };
+
+  const deleteCertificate = (id: string) => {
+    const cert = certificates.find(c => c.id === id);
+    removeCertificateDb(id);
+    logAction('DELETE', 'Certificate', `Purged certificate record ${cert?.serialNumber || id}`, 'Credentials -> Registry');
+  };
+
+  const revokeCertificate = (id: string, reason: string) => {
+    const cert = certificates.find(c => c.id === id);
+    if (cert) {
+      const updated: Certificate = {
+        ...cert,
+        status: 'Revoked',
+        revocationReason: reason,
+        revokedAt: new Date().toISOString().split('T')[0]
+      };
+      updateCertificateDb(updated);
+      logAction('SECURITY_EVENT', 'Certificate', `REVOKED credential ${cert.serialNumber} (${cert.recipientName}). Reason: ${reason}`, 'Credentials -> Registry');
+    }
+  };
+
+  // Certificate Templates Actions
+  const addCertificateTemplate = (template: CertificateTemplate) => {
+    addCertificateTemplateDb(template);
+    logAction('CREATE', 'CertificateTemplate', `Created custom certificate layout template "${template.name}" (${template.category})`, 'Credentials -> Templates');
+  };
+
+  const updateCertificateTemplate = (template: CertificateTemplate) => {
+    updateCertificateTemplateDb(template);
+    logAction('UPDATE', 'CertificateTemplate', `Updated certificate layout template "${template.name}"`, 'Credentials -> Templates');
+  };
+
+  const deleteCertificateTemplate = (id: string) => {
+    const tpl = certificateTemplates.find(t => t.id === id);
+    removeCertificateTemplateDb(id);
+    logAction('DELETE', 'CertificateTemplate', `Deleted certificate template "${tpl?.name || id}"`, 'Credentials -> Templates');
+  };
 
   const setThemeMode = (mode: 'light' | 'dark' | 'system') => {
     const userId = currentUser?.id || currentUser?.username;
@@ -5325,7 +5398,7 @@ export const DataProvider: React.FC<{ children: ReactNode }> = ({ children }) =>
   return (
     <DataContext.Provider value={{
       students, instructors, courses, exams, examResults, attendance, behaviorRecords, transactions, accountingPeriods, faculties, rooms, shifts, classes, systemUsers, roleDefinitions, auditLogs: normalizedAuditLogs, notifications, deletionRequests, 
-      leaveRequests, jobVacancies, financeSettings, isLandingPageEnabled, setLandingPageEnabled: setIsLandingPageEnabled,
+      leaveRequests, jobVacancies, certificates, financeSettings, isLandingPageEnabled, setLandingPageEnabled: setIsLandingPageEnabled,
       universityInfo, setUniversityInfo,
       theme, userProfile, currentUser, isAuthenticated, isDatabaseReady, dbSyncProgress, dbSyncStage, dbSlowConnection,
       login, logout, canAccessTab, canAccessPage, canPerformAction, getTabPermissions, hasPower, logAction, t,
@@ -5347,6 +5420,8 @@ export const DataProvider: React.FC<{ children: ReactNode }> = ({ children }) =>
       requestDeletion, approveDeletionRequest, rejectDeletionRequest,
       addLeaveRequest, updateLeaveRequest, deleteLeaveRequest,
       addJobVacancy, updateJobVacancy, deleteJobVacancy,
+      addCertificate, updateCertificate, deleteCertificate, revokeCertificate,
+      certificateTemplates, addCertificateTemplate, updateCertificateTemplate, deleteCertificateTemplate,
       setThemeMode, setPrimaryColor, setSystemLanguage, updateUserProfile
     }}>
       {children}

@@ -319,9 +319,9 @@ export const Landing = ({ onLogin, onAcademics }: { onLogin: () => void, onAcade
                     </div>
                     
                     {/* Dominant Animated Headline */}
-                    <h1 className="text-4xl sm:text-6xl md:text-7xl lg:text-8xl font-black tracking-tight leading-[1.08] mb-6 max-w-5xl text-slate-900 dark:text-white animate-in fade-in slide-in-from-bottom-5 duration-700" style={{ textWrap: 'balance' }}>
+                    <h1 className="text-3xl sm:text-5xl md:text-6xl lg:text-7xl font-black tracking-tight leading-[1.12] mb-6 max-w-4xl text-slate-900 dark:text-white animate-in fade-in slide-in-from-bottom-5 duration-700 drop-shadow-xs" style={{ textWrap: 'balance' }}>
                         {pt.hero.titleMain}{' '}
-                        <span className="relative inline-block text-transparent bg-clip-text underline decoration-wavy decoration-2 underline-offset-8" style={{ backgroundImage: `linear-gradient(135deg, ${theme.primaryColor}, #9333ea, #06b6d4)` }}>
+                        <span className="relative inline-block text-transparent bg-clip-text pb-1" style={{ backgroundImage: `linear-gradient(135deg, ${theme.primaryColor}, #8b5cf6, #06b6d4)` }}>
                             {pt.hero.titleHighlight}
                         </span>
                     </h1>

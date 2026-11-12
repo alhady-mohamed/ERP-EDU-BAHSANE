@@ -439,10 +439,24 @@ export interface Certificate {
   status: CertificateStatus; // 'Valid' | 'Pending' | 'Revoked'
   revocationReason?: string;
   revokedAt?: string;
+  templateId?: string;
   
   // Timestamps
   createdAt: string;
   createdBy: string;
+  updatedAt?: string;
+}
+
+export interface CertificateTemplate {
+  id: string;
+  name: string; // e.g. "Classical Ivy-League Gold", "Modern Executive Diploma"
+  description: string;
+  category: CertificateType | 'general';
+  htmlContent: string; // HTML structure with {{variable}} placeholders
+  cssStyles: string; // Accompanying CSS styles
+  isDefault?: boolean;
+  paperOrientation: 'landscape' | 'portrait';
+  createdAt: string;
   updatedAt?: string;
 }
 

@@ -1,5 +1,5 @@
 
-import { Student, Instructor, Exam, AttendanceRecord, Transaction, Course, ExamResult, BehaviorRecord, Faculty, Room, Shift, SchoolClass, SystemUser, RoleDefinition, LeaveRequest, JobVacancy, AuditLog, Certificate } from './types';
+import { Student, Instructor, Exam, AttendanceRecord, Transaction, Course, ExamResult, BehaviorRecord, Faculty, Room, Shift, SchoolClass, SystemUser, RoleDefinition, LeaveRequest, JobVacancy, AuditLog, Certificate, CertificateTemplate } from './types';
 
 export const getInitialsAvatar = (name?: string) => {
   const cleanName = (name || '').trim();
@@ -603,5 +603,458 @@ export const INITIAL_CERTIFICATES: Certificate[] = [
     createdBy: 'System Administrator'
   }
 ];
+
+export const INITIAL_CERTIFICATE_TEMPLATES: CertificateTemplate[] = [
+  {
+    id: 'tpl-diploma-gold',
+    name: 'Classical Ivy-League Diploma',
+    description: 'Traditional academic diploma with double 24K gold guilloche borders, formal serif script, and embossed seal.',
+    category: 'diploma',
+    paperOrientation: 'landscape',
+    isDefault: true,
+    createdAt: '2026-09-01 09:00:00',
+    cssStyles: `
+.cert-container {
+  background: #FCFBF7;
+  padding: 40px;
+  border: 12px double #B48228;
+  font-family: 'Times New Roman', Georgia, serif;
+  color: #1e293b;
+  text-align: center;
+  position: relative;
+  box-shadow: 0 10px 30px rgba(0,0,0,0.1);
+}
+.cert-header {
+  font-size: 26px;
+  font-weight: 900;
+  letter-spacing: 4px;
+  color: #1e3a8a;
+  text-transform: uppercase;
+  margin-bottom: 4px;
+}
+.cert-sub {
+  font-size: 11px;
+  letter-spacing: 2px;
+  color: #64748b;
+  text-transform: uppercase;
+  margin-bottom: 20px;
+}
+.cert-title {
+  font-size: 18px;
+  font-weight: bold;
+  color: #b45309;
+  letter-spacing: 2px;
+  text-transform: uppercase;
+  margin: 15px 0;
+}
+.cert-recipient {
+  font-size: 34px;
+  font-weight: 900;
+  color: #0f172a;
+  border-bottom: 2px solid #d97706;
+  display: inline-block;
+  padding: 0 30px 6px;
+  margin: 15px 0;
+  text-transform: uppercase;
+}
+.cert-degree {
+  font-size: 20px;
+  font-weight: bold;
+  color: #1e3a8a;
+  margin: 8px 0;
+}
+.cert-details {
+  font-size: 13px;
+  color: #475569;
+  margin-bottom: 12px;
+}
+.cert-citation {
+  font-size: 12px;
+  font-style: italic;
+  color: #64748b;
+  max-width: 650px;
+  margin: 0 auto 30px;
+  line-height: 1.6;
+}
+.cert-footer {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-end;
+  margin-top: 25px;
+  padding-top: 15px;
+  border-top: 1px solid #cbd5e1;
+}
+.cert-sig-line {
+  border-bottom: 1px solid #94a3b8;
+  width: 160px;
+  margin: 0 auto 5px;
+  font-style: italic;
+  font-size: 11px;
+}
+.cert-sig-name {
+  font-size: 11px;
+  font-weight: bold;
+  color: #1e293b;
+}
+.cert-sig-title {
+  font-size: 9px;
+  color: #64748b;
+  text-transform: uppercase;
+}
+.cert-seal {
+  width: 70px;
+  height: 70px;
+  background: radial-gradient(circle, #fde68a, #d97706);
+  border-radius: 50%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 9px;
+  font-weight: 900;
+  color: #78350f;
+  border: 2px dashed #92400e;
+  box-shadow: 0 4px 10px rgba(217, 119, 6, 0.3);
+}
+.cert-meta {
+  font-family: monospace;
+  font-size: 9px;
+  color: #94a3b8;
+  margin-top: 15px;
+  display: flex;
+  justify-content: space-between;
+}
+`,
+    htmlContent: `
+<div class="cert-container">
+  <div class="cert-header">{{institution_name}}</div>
+  <div class="cert-sub">Institutional Senate & Academic Registry</div>
+
+  <div class="cert-title">Higher Academic Diploma</div>
+
+  <p style="font-size: 12px; font-style: italic; color: #64748b; margin: 5px 0;">
+    By authority of the University Academic Council, be it known that
+  </p>
+
+  <div class="cert-recipient">{{recipient_name}}</div>
+
+  <p style="font-size: 12px; color: #475569; margin: 4px 0;">
+    has successfully completed all required curricula, assessments, and standards for the award of
+  </p>
+
+  <div class="cert-degree">{{degree_title}}</div>
+  <div class="cert-details">{{major_field}} • {{faculty_name}}</div>
+  <div style="font-size: 12px; font-weight: bold; color: #b45309; margin: 6px 0;">{{honors_grade}}</div>
+
+  <div class="cert-citation">{{citation}}</div>
+
+  <div class="cert-footer">
+    <div style="text-align: center;">
+      <div class="cert-sig-line">{{signatory_1_name}}</div>
+      <div class="cert-sig-name">{{signatory_1_name}}</div>
+      <div class="cert-sig-title">{{signatory_1_title}}</div>
+    </div>
+
+    <div style="display: flex; align-items: center; gap: 15px;">
+      <div class="cert-seal">OFFICIAL<br/>SEAL</div>
+      <div style="width: 60px; height: 60px;">{{qr_code}}</div>
+    </div>
+
+    <div style="text-align: center;">
+      <div class="cert-sig-line">{{signatory_2_name}}</div>
+      <div class="cert-sig-name">{{signatory_2_name}}</div>
+      <div class="cert-sig-title">{{signatory_2_title}}</div>
+    </div>
+  </div>
+
+  <div class="cert-meta">
+    <span>SERIAL: {{serial_number}}</span>
+    <span>VERIFICATION CODE: {{verification_code}}</span>
+    <span>DATE: {{issue_date}}</span>
+  </div>
+</div>
+`
+  },
+  {
+    id: 'tpl-course-executive',
+    name: 'Executive Course Completion',
+    description: 'Modern, crisp certificate layout designed for modular masteries, intensive training bootcamps, and professional short courses.',
+    category: 'course',
+    paperOrientation: 'landscape',
+    isDefault: false,
+    createdAt: '2026-09-05 11:30:00',
+    cssStyles: `
+.course-card {
+  background: linear-gradient(135deg, #ffffff 0%, #f8fafc 100%);
+  padding: 40px;
+  border: 4px solid #1e40af;
+  border-radius: 16px;
+  font-family: system-ui, -apple-system, sans-serif;
+  color: #0f172a;
+  text-align: center;
+  position: relative;
+  box-shadow: 0 10px 25px rgba(30, 64, 175, 0.08);
+}
+.course-brand {
+  font-size: 20px;
+  font-weight: 900;
+  color: #1e40af;
+  letter-spacing: 3px;
+  text-transform: uppercase;
+}
+.course-badge {
+  display: inline-block;
+  padding: 4px 16px;
+  background: #eff6ff;
+  color: #2563eb;
+  border: 1px solid #bfdbfe;
+  border-radius: 9999px;
+  font-size: 11px;
+  font-weight: 800;
+  letter-spacing: 1.5px;
+  text-transform: uppercase;
+  margin: 15px 0 10px;
+}
+.course-user {
+  font-size: 32px;
+  font-weight: 900;
+  color: #0f172a;
+  margin: 10px 0;
+}
+.course-name {
+  font-size: 22px;
+  font-weight: 800;
+  color: #1d4ed8;
+  margin: 8px 0;
+}
+.course-desc {
+  font-size: 12px;
+  color: #475569;
+  max-width: 600px;
+  margin: 10px auto 25px;
+  line-height: 1.6;
+}
+.course-footer {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-top: 25px;
+  padding-top: 20px;
+  border-top: 1px solid #e2e8f0;
+}
+`,
+    htmlContent: `
+<div class="course-card">
+  <div class="course-brand">{{institution_name}}</div>
+  <div style="font-size: 10px; color: #64748b; letter-spacing: 1px; text-transform: uppercase;">Professional Academy & Modular Certification</div>
+
+  <div class="course-badge">Certificate of Modular Course Completion</div>
+
+  <p style="font-size: 12px; color: #64748b; margin: 6px 0;">This official credential verifies that</p>
+  <div class="course-user">{{recipient_name}}</div>
+  <p style="font-size: 12px; color: #64748b; margin: 4px 0;">has successfully met all instructional milestones, practical labs, and examination criteria for</p>
+
+  <div class="course-name">{{degree_title}}</div>
+  <div style="font-size: 12px; font-weight: bold; color: #059669;">{{honors_grade}}</div>
+
+  <div class="course-desc">{{citation}}</div>
+
+  <div class="course-footer">
+    <div style="text-align: left;">
+      <div style="font-size: 11px; font-weight: 800; color: #0f172a;">{{signatory_1_name}}</div>
+      <div style="font-size: 9px; color: #64748b; text-transform: uppercase;">{{signatory_1_title}}</div>
+      <div style="font-size: 9px; font-family: monospace; color: #94a3b8; margin-top: 4px;">DATE: {{issue_date}}</div>
+    </div>
+
+    <div style="display: flex; align-items: center; gap: 12px;">
+      <div style="width: 55px; height: 55px;">{{qr_code}}</div>
+      <div style="text-align: left; font-family: monospace; font-size: 9px; color: #64748b;">
+        <div><strong>SERIAL:</strong> {{serial_number}}</div>
+        <div><strong>HASH:</strong> {{verification_code}}</div>
+      </div>
+    </div>
+  </div>
+</div>
+`
+  },
+  {
+    id: 'tpl-doctoral-laurel',
+    name: 'Doctoral Senate Parchment (Ph.D.)',
+    description: 'Regal classical parchment for Doctor of Philosophy degrees, featuring Latin academic headings, dissertation block, and high honors citation.',
+    category: 'doctorate',
+    paperOrientation: 'landscape',
+    isDefault: false,
+    createdAt: '2026-09-10 14:00:00',
+    cssStyles: `
+.doc-parchment {
+  background: #FEFDF9;
+  padding: 45px;
+  border: 14px solid #78350f;
+  outline: 2px solid #b45309;
+  font-family: 'Georgia', serif;
+  color: #1e1b4b;
+  text-align: center;
+  position: relative;
+}
+.doc-uni {
+  font-size: 28px;
+  font-weight: 900;
+  letter-spacing: 5px;
+  color: #78350f;
+  text-transform: uppercase;
+}
+.doc-degree-banner {
+  font-size: 20px;
+  font-weight: 900;
+  letter-spacing: 3px;
+  color: #92400e;
+  text-transform: uppercase;
+  margin: 18px 0;
+}
+.doc-candidate {
+  font-size: 36px;
+  font-weight: 900;
+  color: #0f172a;
+  border-bottom: 3px solid #b45309;
+  display: inline-block;
+  padding: 0 40px 8px;
+  margin: 15px 0;
+  text-transform: uppercase;
+}
+.doc-dissertation {
+  font-size: 13px;
+  font-style: italic;
+  color: #4b5563;
+  margin: 8px auto;
+  max-width: 600px;
+}
+`,
+    htmlContent: `
+<div class="doc-parchment">
+  <div class="doc-uni">{{institution_name}}</div>
+  <div style="font-size: 11px; letter-spacing: 3px; text-transform: uppercase; color: #92400e; margin-top: 4px;">CONSEIL ACADÉMIQUE ET SÉNAT UNIVERSITAIRE</div>
+
+  <div class="doc-degree-banner">DEGREE OF DOCTOR OF PHILOSOPHY (PH.D.)</div>
+
+  <p style="font-size: 13px; font-style: italic; color: #4b5563; margin: 10px 0;">
+    The Senate of the University, upon the recommendation of the Faculty of Graduate Studies, hereby confers upon
+  </p>
+
+  <div class="doc-candidate">{{recipient_name}}</div>
+
+  <div style="font-size: 22px; font-weight: bold; color: #1e3a8a; margin: 10px 0;">{{degree_title}}</div>
+  <div style="font-size: 13px; font-weight: 600; color: #475569;">{{major_field}} • {{faculty_name}}</div>
+  <div style="font-size: 13px; font-weight: bold; color: #b45309; margin: 8px 0;">✧ {{honors_grade}} ✧</div>
+
+  <div class="doc-dissertation">Dissertation Defense: "{{dissertation_thesis}}"</div>
+  <div style="font-size: 12px; color: #64748b; max-width: 650px; margin: 10px auto; line-height: 1.5;">{{citation}}</div>
+
+  <div style="display: flex; justify-content: space-between; align-items: flex-end; margin-top: 30px; padding-top: 15px; border-top: 1px solid #cbd5e1;">
+    <div style="text-align: center;">
+      <div style="border-bottom: 1px solid #94a3b8; width: 170px; margin: 0 auto 5px; font-style: italic; font-size: 11px;">{{signatory_1_name}}</div>
+      <div style="font-size: 11px; font-weight: bold;">{{signatory_1_name}}</div>
+      <div style="font-size: 9px; color: #64748b; text-transform: uppercase;">{{signatory_1_title}}</div>
+    </div>
+
+    <div style="display: flex; align-items: center; gap: 15px;">
+      <div style="width: 70px; height: 70px; border-radius: 50%; background: #d97706; color: white; display: flex; align-items: center; justify-content: center; font-size: 8px; font-weight: 900; text-align: center; border: 2px solid #b45309;">
+        PRESIDENTIAL<br/>GOLD SEAL
+      </div>
+      <div style="width: 60px; height: 60px;">{{qr_code}}</div>
+    </div>
+
+    <div style="text-align: center;">
+      <div style="border-bottom: 1px solid #94a3b8; width: 170px; margin: 0 auto 5px; font-style: italic; font-size: 11px;">{{signatory_2_name}}</div>
+      <div style="font-size: 11px; font-weight: bold;">{{signatory_2_name}}</div>
+      <div style="font-size: 9px; color: #64748b; text-transform: uppercase;">{{signatory_2_title}}</div>
+    </div>
+  </div>
+
+  <div style="font-family: monospace; font-size: 9px; color: #94a3b8; margin-top: 15px; display: flex; justify-content: space-between;">
+    <span>SERIAL: {{serial_number}}</span>
+    <span>CRYPTOGRAPHIC HASH: {{verification_code}}</span>
+    <span>CONFERRED: {{issue_date}}</span>
+  </div>
+</div>
+`
+  },
+  {
+    id: 'tpl-honorary-crimson',
+    name: 'Presidential Honorary Award (Shahaado Sharaf)',
+    description: 'Regal crimson and gilded insignia for faculty honors, lifetime service awards, and institutional certificates of appreciation.',
+    category: 'honorary',
+    paperOrientation: 'landscape',
+    isDefault: false,
+    createdAt: '2026-09-15 16:00:00',
+    cssStyles: `
+.hon-frame {
+  background: #FFFDFD;
+  padding: 40px;
+  border: 10px solid #991b1b;
+  outline: 2px solid #dc2626;
+  font-family: 'Georgia', serif;
+  color: #1f2937;
+  text-align: center;
+  position: relative;
+}
+.hon-gold {
+  color: #b45309;
+  font-weight: bold;
+}
+`,
+    htmlContent: `
+<div class="hon-frame">
+  <div style="font-size: 24px; font-weight: 900; letter-spacing: 4px; color: #991b1b; text-transform: uppercase;">{{institution_name}}</div>
+  <div style="font-size: 10px; letter-spacing: 2px; text-transform: uppercase; color: #b45309; margin-top: 4px;">Office of the President & Board of Trustees</div>
+
+  <div style="font-size: 18px; font-weight: 900; letter-spacing: 2px; color: #991b1b; text-transform: uppercase; margin: 18px 0;">
+    CERTIFICATE OF HONORARY EXCELLENCE (SHAHAADO SHARAF)
+  </div>
+
+  <p style="font-size: 13px; font-style: italic; color: #4b5563; margin: 8px 0;">
+    Presented with the highest gratitude and esteem to
+  </p>
+
+  <div style="font-size: 34px; font-weight: 900; color: #0f172a; border-bottom: 2px solid #991b1b; display: inline-block; padding: 0 30px 6px; margin: 12px 0;">
+    {{recipient_name}}
+  </div>
+
+  <div style="font-size: 18px; font-weight: bold; color: #991b1b; margin: 8px 0;">{{degree_title}}</div>
+  <div class="hon-gold" style="font-size: 12px; margin-bottom: 15px;">✧ {{honors_grade}} ✧</div>
+
+  <div style="font-size: 12px; color: #4b5563; max-width: 650px; margin: 0 auto 25px; line-height: 1.6;">
+    {{citation}}
+  </div>
+
+  <div style="display: flex; justify-content: space-between; align-items: center; margin-top: 25px; padding-top: 15px; border-top: 1px solid #fee2e2;">
+    <div style="text-align: center;">
+      <div style="border-bottom: 1px solid #991b1b; width: 160px; margin: 0 auto 4px; font-style: italic; font-size: 11px;">{{signatory_1_name}}</div>
+      <div style="font-size: 11px; font-weight: bold;">{{signatory_1_name}}</div>
+      <div style="font-size: 9px; color: #64748b;">{{signatory_1_title}}</div>
+    </div>
+
+    <div style="display: flex; align-items: center; gap: 15px;">
+      <div style="width: 65px; height: 65px; border-radius: 50%; background: #991b1b; color: #fef08a; display: flex; align-items: center; justify-content: center; font-size: 8px; font-weight: 900; text-align: center;">
+        HONORARY<br/>MEDAL
+      </div>
+      <div style="width: 55px; height: 55px;">{{qr_code}}</div>
+    </div>
+
+    <div style="text-align: center;">
+      <div style="border-bottom: 1px solid #991b1b; width: 160px; margin: 0 auto 4px; font-style: italic; font-size: 11px;">{{signatory_2_name}}</div>
+      <div style="font-size: 11px; font-weight: bold;">{{signatory_2_name}}</div>
+      <div style="font-size: 9px; color: #64748b;">{{signatory_2_title}}</div>
+    </div>
+  </div>
+
+  <div style="font-family: monospace; font-size: 9px; color: #94a3b8; margin-top: 15px; display: flex; justify-content: space-between;">
+    <span>SERIAL: {{serial_number}}</span>
+    <span>CODE: {{verification_code}}</span>
+    <span>DATE: {{issue_date}}</span>
+  </div>
+</div>
+`
+  }
+];
+
 
 
