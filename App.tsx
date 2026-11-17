@@ -42,7 +42,7 @@ import { Management } from './pages/Management';
 import { Landing } from './pages/Landing';
 import { PublicAcademics } from './pages/PublicAcademics';
 import { Notifications } from './pages/Notifications';
-import { OfflineStatusBanner } from './components/OfflineStatusBanner';
+import { OfflineStatusBanner, OfflineHeaderPill } from './components/OfflineStatusBanner';
 import { PWAInstallButton } from './components/PWAInstallButton';
 import { LanguageSelector } from './components/LanguageSelector';
 import { ThemeDropdown } from './components/ThemeDropdown';
@@ -113,6 +113,7 @@ const LayoutContent = () => {
   const [sidebarSearch, setSidebarSearch] = useState('');
   const [collapsedCategories, setCollapsedCategories] = useState<Record<string, boolean>>({});
   const [isUserMenuOpen, setIsUserMenuOpen] = useState(false);
+  const [isOfflinePanelMinimized, setIsOfflinePanelMinimized] = useState(false);
   const userMenuRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
@@ -242,7 +243,11 @@ const LayoutContent = () => {
 
   return (
     <>
-      <OfflineStatusBanner lang={theme.language} />
+      <OfflineStatusBanner
+        lang={theme.language}
+        isMinimized={isOfflinePanelMinimized}
+        onMinimizedChange={setIsOfflinePanelMinimized}
+      />
       {showSplash && <SplashScreen onComplete={() => setShowSplash(false)} />}
       <div className="flex h-screen bg-gray-50 dark:bg-slate-900 overflow-hidden animate-in fade-in duration-500" dir={isRTL ? 'rtl' : 'ltr'}>
         {isMobileMenuOpen && <div className="fixed inset-0 z-40 bg-black/50 lg:hidden" onClick={() => setIsMobileMenuOpen(false)} />}
@@ -453,6 +458,12 @@ const LayoutContent = () => {
                 </span>
               </div>
             </div>
+
+            <OfflineHeaderPill
+              lang={theme.language}
+              isMinimized={isOfflinePanelMinimized}
+              onToggle={() => setIsOfflinePanelMinimized(prev => !prev)}
+            />
           </div>
 
           {/* Right Zone: Unified Utility Controls & Account Dropdown */}
