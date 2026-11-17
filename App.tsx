@@ -44,6 +44,8 @@ import { PublicAcademics } from './pages/PublicAcademics';
 import { Notifications } from './pages/Notifications';
 import { OfflineStatusBanner } from './components/OfflineStatusBanner';
 import { PWAInstallButton } from './components/PWAInstallButton';
+import { LanguageSelector } from './components/LanguageSelector';
+import { ThemeDropdown } from './components/ThemeDropdown';
 import { HR } from './pages/HR';
 import { Credentials } from './pages/Credentials';
 import { Button } from './components/ui';
@@ -418,53 +420,91 @@ const LayoutContent = () => {
       
       {/* Main Content Area */}
       <div className="flex-1 flex flex-col min-w-0 overflow-hidden bg-gray-50/50 dark:bg-slate-900/50 relative transition-all duration-300">
-        <header className="h-20 sm:h-24 bg-white/80 dark:bg-slate-800/80 backdrop-blur-md border-b border-gray-200 dark:border-slate-700 flex items-center justify-between px-4 sm:px-8 shrink-0 sticky top-0 z-30">
-          <div className="flex items-center gap-3 sm:gap-6">
-            <button onClick={() => setIsMobileMenuOpen(true)} className="lg:hidden p-2 rounded-xl bg-gray-50 text-gray-600 dark:text-gray-300 hover:bg-gray-100 dark:hover:bg-slate-700"><Menu size={24} /></button>
-            <div className="flex flex-col">
-               <div className="flex items-center gap-2 sm:gap-3">
-                 <h2 className="text-xl sm:text-2xl font-black text-gray-900 dark:text-white uppercase tracking-tighter leading-none">
-                   {/* Fallback translation logic for dynamic page names */}
-                   {displayedView === 'academics' ? t('academics') : displayedView === 'hr' ? t('hr') : t(displayedView) || displayedView.replace('-', ' ')}
-                 </h2>
-                 <span className="hidden sm:inline-flex px-2.5 py-1 rounded-lg bg-gray-100 dark:bg-slate-700 text-[10px] font-black uppercase text-gray-500 tracking-wider">v2.5.0</span>
-               </div>
-               <p className="hidden sm:block text-[10px] font-black text-indigo-600 uppercase tracking-[0.2em] mt-1.5 opacity-80">
-                 {t('securedSession')} • {userProfile.role}
-               </p>
+        <header className="w-full h-20 sm:h-24 bg-white/90 dark:bg-slate-900/85 backdrop-blur-xl border-b border-slate-200/80 dark:border-slate-800/80 shadow-[0_1px_3px_0_rgba(15,23,42,0.04)] flex items-center justify-between px-4 sm:px-6 lg:px-8 shrink-0 sticky top-0 z-30">
+          {/* Left Zone: Mobile Drawer Toggle & Desktop Session Context */}
+          <div className="flex items-center gap-3">
+            <button
+              type="button"
+              onClick={() => setIsMobileMenuOpen(true)}
+              aria-label="Open navigation menu"
+              className="lg:hidden w-10 h-10 rounded-xl bg-slate-100/90 dark:bg-slate-800 border border-slate-200/70 dark:border-slate-700/70 text-slate-600 dark:text-slate-300 flex items-center justify-center hover:bg-slate-200/80 dark:hover:bg-slate-700 transition-colors cursor-pointer"
+            >
+              <Menu size={20} />
+            </button>
+
+            <div className="hidden lg:flex items-center gap-3 px-3.5 py-1.5 rounded-2xl bg-slate-100/70 dark:bg-slate-800/70 border border-slate-200/70 dark:border-slate-700/70">
+              <div className="flex items-center gap-2">
+                <span className="relative flex h-2 w-2">
+                  <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-emerald-400 opacity-75"></span>
+                  <span className="relative inline-flex rounded-full h-2 w-2 bg-emerald-500"></span>
+                </span>
+                <span className="text-[11px] font-bold uppercase tracking-wider text-slate-700 dark:text-slate-200">
+                  {t('securedSession')}
+                </span>
+              </div>
+              <span className="w-px h-3.5 bg-slate-300 dark:bg-slate-600"></span>
+              <div className="flex items-center gap-1.5 text-[11px] font-semibold text-slate-500 dark:text-slate-400 tabular-nums">
+                <CalendarDays size={13} className="text-[var(--color-primary)] dark:text-indigo-400 shrink-0" />
+                <span>
+                  {new Date().toLocaleDateString(
+                    theme.language === 'ar' ? 'ar-SA' : theme.language === 'so' ? 'so-SO' : 'en-US',
+                    { weekday: 'short', month: 'short', day: 'numeric', year: 'numeric' }
+                  )}
+                </span>
+              </div>
             </div>
           </div>
-          <div className="flex items-center space-x-3 sm:space-x-6">
+
+          {/* Right Zone: Unified Utility Controls & Account Dropdown */}
+          <div className="flex items-center gap-2.5 sm:gap-3">
              <PWAInstallButton lang={theme.language} />
-             <button onClick={() => {
-                 setActiveTab('notifications');
-                 startTransition(() => {
+
+             {/* Unified Control Pill Dock */}
+             <div className="flex items-center gap-1.5 p-1 rounded-2xl bg-slate-100/85 dark:bg-slate-800/85 border border-slate-200/70 dark:border-slate-700/70">
+               <LanguageSelector />
+               <ThemeDropdown />
+               <button
+                 type="button"
+                 onClick={() => {
+                   setActiveTab('notifications');
+                   startTransition(() => {
                      setCurrentView('notifications');
                      setActiveTab(null);
-                 });
-             }} className="relative p-3 text-gray-500 hover:bg-gray-100 dark:hover:bg-slate-700 rounded-2xl transition-all group" title={t('systemAlerts')}>
-                <Bell size={24} className="group-hover:rotate-12 transition-transform" />
-                {unreadNotifications > 0 && <div className="absolute top-2.5 right-2.5 w-3 h-3 bg-rose-500 rounded-full border-2 border-white dark:border-slate-800 animate-pulse"></div>}
-             </button>
-             <div className="h-10 w-px bg-gray-200 dark:border-slate-700 mx-1"></div>
+                   });
+                 }}
+                 className="relative w-9 h-9 rounded-xl bg-white/90 hover:bg-white dark:bg-slate-800/90 dark:hover:bg-slate-700 border border-slate-200/80 dark:border-slate-700/80 text-slate-600 dark:text-slate-300 hover:text-[var(--color-primary)] hover:border-[var(--color-primary)]/50 transition-all shadow-2xs flex items-center justify-center cursor-pointer group"
+                 title={t('systemAlerts')}
+                 aria-label={t('systemAlerts')}
+               >
+                 <Bell size={16} className="group-hover:rotate-12 transition-transform" />
+                 {unreadNotifications > 0 && (
+                   <span className="absolute -top-1 -right-1 min-w-[16px] h-4 px-1 rounded-full bg-rose-500 text-white text-[9px] font-black flex items-center justify-center border border-white dark:border-slate-800 shadow-sm">
+                     {unreadNotifications > 9 ? '9+' : unreadNotifications}
+                   </span>
+                 )}
+               </button>
+             </div>
+
+             <div className="h-7 w-px bg-slate-200 dark:bg-slate-700/80 mx-0.5 hidden sm:block"></div>
+
              <div ref={userMenuRef} className="relative">
                <button
                  type="button"
                  onClick={() => setIsUserMenuOpen(prev => !prev)}
                  aria-expanded={isUserMenuOpen}
                  aria-haspopup="menu"
-                 className="flex items-center gap-3 sm:gap-3.5 pl-2 pr-2 sm:pr-3 py-1.5 rounded-2xl hover:bg-gray-100/80 dark:hover:bg-slate-700/60 transition-all cursor-pointer group focus:outline-none focus:ring-2 focus:ring-[var(--color-primary)]/20"
+                 className="h-11 flex items-center gap-2.5 sm:gap-3 px-2 rounded-2xl border border-transparent hover:border-slate-200/80 dark:hover:border-slate-700/80 hover:bg-slate-100/70 dark:hover:bg-slate-800/70 transition-all cursor-pointer group focus:outline-none focus:ring-2 focus:ring-[var(--color-primary)]/20"
                  title={t('identitySettings')}
                >
                  <div className={`text-${isRTL ? 'left' : 'right'} hidden md:block`}>
-                    <p className="text-sm font-black text-gray-900 dark:text-white leading-tight">{userProfile.name}</p>
-                    <p className="text-[10px] text-gray-500 dark:text-gray-400 font-bold uppercase tracking-[0.16em] mt-1 flex items-center justify-end gap-1.5">
+                    <p className="text-xs font-black text-slate-900 dark:text-white leading-tight">{userProfile.name}</p>
+                    <p className="text-[10px] text-slate-500 dark:text-slate-400 font-bold uppercase tracking-[0.14em] mt-0.5 flex items-center justify-end gap-1.5">
                       <span className="w-1.5 h-1.5 rounded-full bg-emerald-500"></span>
                       <span>{currentUser?.role || userProfile.role}</span>
                     </p>
                  </div>
                  <div className="relative shrink-0">
-                   <div className="w-10 h-10 sm:w-11 sm:h-11 rounded-2xl bg-gray-100 dark:bg-slate-700 overflow-hidden border-2 border-[var(--color-primary)] group-hover:ring-4 group-hover:ring-[var(--color-primary)]/10 transition-all shadow-sm">
+                   <div className="w-9 h-9 rounded-xl bg-slate-100 dark:bg-slate-700 overflow-hidden border-2 border-[var(--color-primary)] group-hover:ring-4 group-hover:ring-[var(--color-primary)]/10 transition-all shadow-xs">
                       <img 
                         src={(userProfile.avatarUrl && !userProfile.avatarUrl.includes('picsum.photos')) ? userProfile.avatarUrl : getInitialsAvatar(userProfile.name)} 
                         alt={userProfile.name} 
@@ -472,7 +512,7 @@ const LayoutContent = () => {
                       />
                    </div>
                  </div>
-                 <ChevronDown size={17} className={`text-gray-400 group-hover:text-gray-600 dark:group-hover:text-gray-200 transition-transform duration-200 hidden sm:block ${isUserMenuOpen ? 'rotate-180 text-[var(--color-primary)]' : ''}`} />
+                 <ChevronDown size={15} className={`text-slate-400 group-hover:text-slate-600 dark:group-hover:text-slate-200 transition-transform duration-200 hidden sm:block ${isUserMenuOpen ? 'rotate-180 text-[var(--color-primary)]' : ''}`} />
                </button>
 
                {isUserMenuOpen && (

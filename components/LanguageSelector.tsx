@@ -41,12 +41,13 @@ export const LanguageSelector: React.FC<LanguageSelectorProps> = ({ compact = fa
       <button
         type="button"
         onClick={() => setIsOpen(!isOpen)}
-        className="flex items-center gap-1 px-2.5 py-1.5 text-xs font-semibold text-slate-700 dark:text-slate-200 bg-slate-100 hover:bg-slate-200/80 dark:bg-slate-800 dark:hover:bg-slate-700 rounded-xl border border-slate-200/70 dark:border-slate-700/70 transition-all shadow-2xs hover:border-indigo-400 dark:hover:border-indigo-500 focus:outline-none"
+        className="h-9 flex items-center gap-1.5 px-2.5 text-xs font-semibold text-slate-700 dark:text-slate-200 bg-white/90 hover:bg-white dark:bg-slate-800/90 dark:hover:bg-slate-700 rounded-xl border border-slate-200/80 dark:border-slate-700/80 transition-all shadow-2xs hover:border-[var(--color-primary)]/50 focus:outline-none cursor-pointer"
         title={`Language: ${currentLang.nativeName} (${currentLang.name})`}
         aria-label="Language Selector"
       >
-        <Globe size={15} className="text-indigo-600 dark:text-indigo-400 shrink-0" />
-        <ChevronDown size={11} className={`text-slate-400 transition-transform duration-200 ${isOpen ? 'rotate-180' : ''}`} />
+        <Globe size={15} className="text-[var(--color-primary)] dark:text-indigo-400 shrink-0" />
+        <span className="hidden xl:inline text-[11px] font-bold uppercase tracking-wider">{currentLang.code}</span>
+        <ChevronDown size={12} className={`text-slate-400 transition-transform duration-200 ${isOpen ? 'rotate-180' : ''}`} />
       </button>
 
       {isOpen && (
