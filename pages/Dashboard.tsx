@@ -150,22 +150,67 @@ export const Dashboard = () => {
   return (
     <div className="space-y-8 animate-in fade-in duration-500">
       {/* Executive Summary Header */}
-      <div className="bg-white dark:bg-slate-800 p-8 rounded-[2.5rem] border border-gray-100 dark:border-slate-700 shadow-sm flex flex-col md:flex-row justify-between items-start md:items-center gap-6 relative overflow-hidden">
-        <div className="flex items-center gap-6 relative z-10">
-          <div className="p-4 bg-gradient-to-br from-indigo-600 to-indigo-700 text-white rounded-[1.5rem] shadow-xl shadow-indigo-600/20 shrink-0">
-            <LayoutDashboard size={36} />
+      <div className="bg-white dark:bg-slate-800/95 rounded-[2rem] border border-slate-200/80 dark:border-slate-700/80 shadow-sm relative overflow-hidden">
+        {/* Subtle top accent bar */}
+        <div className="h-1 w-full bg-gradient-to-r from-[var(--color-primary)] via-indigo-500 to-sky-500 opacity-90" />
+
+        <div className="p-6 sm:p-7 flex flex-col lg:flex-row justify-between items-start lg:items-center gap-6 relative z-10">
+          {/* Left Identity Block */}
+          <div className="flex items-center gap-4 sm:gap-5 min-w-0">
+            <div className="w-14 h-14 sm:w-16 sm:h-16 rounded-2xl bg-gradient-to-br from-[var(--color-primary)] to-indigo-600 text-white shadow-lg shadow-[var(--color-primary)]/25 ring-1 ring-white/15 flex items-center justify-center shrink-0">
+              <LayoutDashboard size={28} />
+            </div>
+            <div className="min-w-0">
+              <div className="inline-flex items-center gap-1.5 text-[10px] font-black uppercase tracking-[0.18em] text-[var(--color-primary)] dark:text-indigo-400 mb-1">
+                <span className="w-1.5 h-1.5 rounded-full bg-emerald-500 animate-pulse" />
+                <span>{theme.language === 'so' ? 'Xogta Maamulka ee Tooska ah' : isRTL ? 'ملخص الأداء المؤسسي' : 'Live Institutional Telemetry'}</span>
+              </div>
+              <h2 className="text-xl sm:text-2xl font-black text-slate-900 dark:text-white tracking-tight leading-tight truncate">
+                {t('executiveSummary')}
+              </h2>
+              <p className="text-xs sm:text-sm text-slate-500 dark:text-slate-400 font-medium mt-1 line-clamp-2">
+                {t('institutionalMetrics')}
+              </p>
+            </div>
           </div>
-          <div>
-            <h2 className="text-2xl sm:text-3xl font-black text-gray-900 dark:text-white tracking-tight">
-              {t('executiveSummary')}
-            </h2>
-            <p className="text-xs sm:text-sm text-gray-500 dark:text-gray-400 font-medium mt-1">
-              {t('institutionalMetrics')}
-            </p>
+
+          {/* Right Live Quick-Summary Strip */}
+          <div className="grid grid-cols-3 gap-2.5 w-full lg:w-auto lg:min-w-[400px] p-2 rounded-2xl bg-slate-50/90 dark:bg-slate-900/60 border border-slate-200/70 dark:border-slate-700/70 shrink-0">
+            <div className="px-3 py-2.5 rounded-xl bg-white dark:bg-slate-800/90 border border-slate-200/60 dark:border-slate-700/60 shadow-2xs">
+              <div className="flex items-center gap-1.5 text-[10px] font-bold uppercase tracking-wider text-slate-400">
+                <BookOpen size={12} className="text-indigo-500 shrink-0" />
+                <span className="truncate">{t('activeCourses')}</span>
+              </div>
+              <p className="text-lg font-black text-slate-900 dark:text-white tabular-nums mt-1 leading-none">
+                {courses.length}
+              </p>
+            </div>
+
+            <div className="px-3 py-2.5 rounded-xl bg-white dark:bg-slate-800/90 border border-slate-200/60 dark:border-slate-700/60 shadow-2xs">
+              <div className="flex items-center gap-1.5 text-[10px] font-bold uppercase tracking-wider text-slate-400">
+                <Layers size={12} className="text-purple-500 shrink-0" />
+                <span className="truncate">{theme.language === 'so' ? 'Fasallada' : isRTL ? 'الفصول' : 'Classes'}</span>
+              </div>
+              <p className="text-lg font-black text-slate-900 dark:text-white tabular-nums mt-1 leading-none">
+                {classes.length}
+              </p>
+            </div>
+
+            <div className="px-3 py-2.5 rounded-xl bg-emerald-50/70 dark:bg-emerald-950/30 border border-emerald-200/60 dark:border-emerald-800/40 shadow-2xs">
+              <div className="flex items-center gap-1.5 text-[10px] font-bold uppercase tracking-wider text-emerald-700 dark:text-emerald-400">
+                <CheckCircle2 size={12} className="text-emerald-500 shrink-0" />
+                <span className="truncate">{t('systemHealth')}</span>
+              </div>
+              <p className="text-lg font-black text-emerald-700 dark:text-emerald-300 tabular-nums mt-1 leading-none">
+                99.9%
+              </p>
+            </div>
           </div>
         </div>
-        <div className={`absolute top-0 ${isRTL ? 'left-0' : 'right-0'} p-6 opacity-5 pointer-events-none transition-transform group-hover:scale-110`}>
-          <Activity size={170} />
+
+        {/* Subtle Watermark */}
+        <div className={`absolute bottom-0 ${isRTL ? 'left-0' : 'right-0'} p-4 opacity-[0.03] pointer-events-none`}>
+          <Activity size={160} />
         </div>
       </div>
 
