@@ -123,24 +123,30 @@
   animation: pulseSubtle 4s ease-in-out infinite;
 }
 
-.menu-scrollbar {
+.menu-scrollbar,
+.custom-scrollbar {
   scrollbar-width: thin;
-  scrollbar-color: rgba(148, 163, 184, 0.4) transparent;
+  scrollbar-color: rgba(148, 163, 184, 0.32) transparent;
 }
 
-.menu-scrollbar::-webkit-scrollbar {
+.menu-scrollbar::-webkit-scrollbar,
+.custom-scrollbar::-webkit-scrollbar {
   width: 5px;
+  height: 5px;
 }
 
-.menu-scrollbar::-webkit-scrollbar-track {
+.menu-scrollbar::-webkit-scrollbar-track,
+.custom-scrollbar::-webkit-scrollbar-track {
   background: transparent;
 }
 
-.menu-scrollbar::-webkit-scrollbar-thumb {
-  background: rgba(148, 163, 184, 0.4);
+.menu-scrollbar::-webkit-scrollbar-thumb,
+.custom-scrollbar::-webkit-scrollbar-thumb {
+  background: rgba(148, 163, 184, 0.32);
   border-radius: 9999px;
 }
 
-.menu-scrollbar::-webkit-scrollbar-thumb:hover {
-  background: rgba(148, 163, 184, 0.7);
+.menu-scrollbar::-webkit-scrollbar-thumb:hover,
+.custom-scrollbar::-webkit-scrollbar-thumb:hover {
+  background: rgba(148, 163, 184, 0.55);
 }
