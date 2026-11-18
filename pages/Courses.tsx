@@ -8,7 +8,7 @@ import {
   Award, MapPin, Monitor, Upload, Database, ShieldCheck, Check, AlertCircle, Settings2, 
   ShieldAlert, FileSpreadsheet, CheckCircle, Calendar, Timer, User, Info, FileDown,
   ArrowRight, Zap, GraduationCap, ArrowUpRight, BarChart3, Clock,
-  TableProperties, CheckCircle2, ChevronLeft, ChevronRight, ChevronsLeft, ChevronsRight, X
+  TableProperties, CheckCircle2, ChevronLeft, ChevronRight, ChevronsLeft, ChevronsRight, X, List, Eye
 } from 'lucide-react';
 import { jsPDF } from 'jspdf';
 import autoTable from 'jspdf-autotable';
@@ -35,7 +35,8 @@ export const Courses = () => {
   const [filterYear, setFilterYear] = useState('All');
   const [filterSemester, setFilterSemester] = useState('All');
 
-  // Pagination State (High-Performance pagination to resolve page heaviness)
+  // View & Pagination State (High-Performance pagination to resolve page heaviness)
+  const [viewMode, setViewMode] = useState<'card' | 'table'>('card');
   const [currentPage, setCurrentPage] = useState(1);
   const [itemsPerPage, setItemsPerPage] = useState(9); // 3x3 layout default
 
@@ -491,89 +492,242 @@ export const Courses = () => {
           <div className="w-px h-10 bg-gray-200 dark:border-slate-700 mx-1 hidden sm:block"></div>
 
           {/* Active Total Badge */}
-          <div className="flex items-center gap-1.5 px-3 py-2 bg-indigo-50/80 dark:bg-indigo-900/40 text-indigo-700 dark:text-indigo-300 rounded-xl border border-indigo-100 dark:border-indigo-800/60 shadow-sm text-[10px] font-black uppercase tracking-wider">
+          <div className="flex items-center gap-1.5 px-3 py-2 bg-indigo-50/80 dark:bg-indigo-900/40 text-indigo-700 dark:text-indigo-300 rounded-xl border border-indigo-100 dark:border-indigo-800/60 shadow-sm text-[10px] font-black uppercase tracking-wider shrink-0">
             <BookOpen size={14} className="shrink-0" />
             <span>{filteredCourses.length} {isSomali ? 'Koorso' : isRTL ? 'مقرر' : 'Courses'}</span>
+          </div>
+
+          <div className="w-px h-10 bg-gray-200 dark:border-slate-700 mx-1 hidden sm:block"></div>
+
+          {/* Card / Table List View Toggle */}
+          <div
+            role="group"
+            aria-label={isSomali ? 'Qaabka Muuqaalka' : isRTL ? 'نمط العرض' : 'View Mode'}
+            className="inline-flex items-center p-1 rounded-xl bg-white dark:bg-slate-800 border border-slate-200/80 dark:border-slate-700/80 shadow-2xs shrink-0"
+          >
+            <button
+              type="button"
+              onClick={() => setViewMode('card')}
+              aria-pressed={viewMode === 'card'}
+              className={`flex items-center gap-1.5 px-3 h-8 rounded-lg text-[10px] font-black uppercase tracking-wider transition-all whitespace-nowrap shrink-0 cursor-pointer ${
+                viewMode === 'card'
+                  ? 'bg-[var(--color-primary)] text-white shadow-sm'
+                  : 'text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-700/70'
+              }`}
+            >
+              <LayoutGrid size={14} />
+              <span>{isSomali ? 'Muuqaal Kaar' : isRTL ? 'عرض البطاقات' : theme.language === 'am' ? 'የካርድ እይታ' : 'Card View'}</span>
+            </button>
+            <button
+              type="button"
+              onClick={() => setViewMode('table')}
+              aria-pressed={viewMode === 'table'}
+              className={`flex items-center gap-1.5 px-3 h-8 rounded-lg text-[10px] font-black uppercase tracking-wider transition-all whitespace-nowrap shrink-0 cursor-pointer ${
+                viewMode === 'table'
+                  ? 'bg-[var(--color-primary)] text-white shadow-sm'
+                  : 'text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-700/70'
+              }`}
+            >
+              <List size={14} />
+              <span>{isSomali ? 'Liiska Shaxda' : isRTL ? 'عرض الجدول' : theme.language === 'am' ? 'የሰንጠረዥ ዝርዝር' : 'Table List'}</span>
+            </button>
           </div>
         </div>
       </div>
 
-      {/* Catalog Grid (Fast Paginated Render) */}
-      <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-6 animate-in fade-in slide-in-from-bottom-2 duration-500">
-        {paginatedCourses.map(course => {
-          const metrics = courseMetrics[course.id] || { studentCount: 0, classNames: [], instructorNames: [] };
-          return (
-            <div key={course.id} onClick={() => setViewingCourse(course)} className="bg-white dark:bg-slate-800 rounded-[2.5rem] p-8 border-t-8 border-t-indigo-600 shadow-sm group hover:shadow-2xl transition-all cursor-pointer relative overflow-hidden flex flex-col h-full min-h-[420px]">
-                <div className="flex justify-between items-start mb-6">
-                    <div className="p-4 bg-indigo-50 dark:bg-indigo-900/30 text-indigo-600 rounded-[1.5rem] shadow-inner group-hover:scale-110 transition-transform">
-                      <BookOpen size={28} />
-                    </div>
-                    <div className={`flex flex-col ${isRTL ? 'items-start' : 'items-end'}`}>
-                      <span className="text-[11px] font-mono font-black text-indigo-500 bg-indigo-50 dark:bg-indigo-900/30 px-3 py-1 rounded-xl border border-indigo-100 dark:border-indigo-800 uppercase tracking-tighter">
-                        {course.code}
-                      </span>
-                      <span className="text-[9px] font-black text-gray-400 mt-1 uppercase tracking-widest">{course.credits} {t('creditsUnit')}</span>
-                    </div>
-                </div>
-                
-                <h3 className="text-xl font-black text-gray-900 dark:text-white leading-tight mb-4 group-hover:text-indigo-600 transition-colors">
-                  {course.name}
-                </h3>
-                
-                <div className="space-y-4 mb-8 flex-1">
-                   <div className="flex items-center gap-3">
-                      <div className="p-2 bg-slate-50 dark:bg-slate-900 rounded-xl text-slate-400"><Building2 size={16}/></div>
-                      <div>
-                         <p className="text-[9px] font-black text-gray-400 uppercase tracking-widest">{t('placementDomain')}</p>
-                         <p className="text-xs font-bold text-gray-700 dark:text-gray-300">
-                           {course.isGeneral ? (
-                             <span className="text-indigo-600 bg-indigo-50 dark:bg-indigo-900/30 px-2 py-0.5 rounded-md">{t('generalInstitutional')}</span>
-                           ) : (
-                             `${course.faculty} • ${course.program}`
-                           )}
-                         </p>
+      {/* Catalog Grid or Table List (Fast Paginated Render) */}
+      {viewMode === 'card' ? (
+        <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-6 animate-in fade-in slide-in-from-bottom-2 duration-500">
+          {paginatedCourses.map(course => {
+            const metrics = courseMetrics[course.id] || { studentCount: 0, classNames: [], instructorNames: [] };
+            return (
+              <div key={course.id} onClick={() => setViewingCourse(course)} className="bg-white dark:bg-slate-800 rounded-[2.5rem] p-8 border-t-8 border-t-indigo-600 shadow-sm group hover:shadow-2xl transition-all cursor-pointer relative overflow-hidden flex flex-col h-full min-h-[420px]">
+                  <div className="flex justify-between items-start mb-6">
+                      <div className="p-4 bg-indigo-50 dark:bg-indigo-900/30 text-indigo-600 rounded-[1.5rem] shadow-inner group-hover:scale-110 transition-transform">
+                        <BookOpen size={28} />
                       </div>
-                   </div>
-                   <div className="flex items-center gap-3">
-                      <div className="p-2 bg-slate-50 dark:bg-slate-900 rounded-xl text-slate-400"><User size={16}/></div>
-                      <div>
-                         <p className="text-[9px] font-black text-gray-400 uppercase tracking-widest">{t('assignedStaff')}</p>
-                         <p className="text-xs font-bold text-gray-700 dark:text-gray-300">{metrics.instructorNames.length > 0 ? metrics.instructorNames.join(isRTL ? '، ' : ', ') : t('pendingAssignment')}</p>
+                      <div className={`flex flex-col ${isRTL ? 'items-start' : 'items-end'}`}>
+                        <span className="text-[11px] font-mono font-black text-indigo-500 bg-indigo-50 dark:bg-indigo-900/30 px-3 py-1 rounded-xl border border-indigo-100 dark:border-indigo-800 uppercase tracking-tighter">
+                          {course.code}
+                        </span>
+                        <span className="text-[9px] font-black text-gray-400 mt-1 uppercase tracking-widest">{course.credits} {t('creditsUnit')}</span>
                       </div>
-                   </div>
-                   <div className="flex items-center gap-3">
-                      <div className="p-2 bg-slate-50 dark:bg-slate-900 rounded-xl text-slate-400"><Layers size={16}/></div>
-                      <div>
-                         <p className="text-[9px] font-black text-gray-400 uppercase tracking-widest">{t('modularLevel')}</p>
-                         <p className="text-xs font-bold text-gray-700 dark:text-gray-300">{t('year')} {course.year} • {t('semester')} {course.semester}</p>
-                      </div>
-                   </div>
-                </div>
-
-                <div className="flex justify-between items-center pt-6 border-t border-gray-50 dark:border-slate-700">
-                  <div className="flex items-center gap-2">
-                    <Users size={16} className="text-emerald-500" />
-                    <span className="text-xs font-black text-emerald-600 uppercase tracking-widest">{metrics.studentCount} {t('activeCensus')}</span>
                   </div>
-                  <div className="flex gap-2 opacity-0 group-hover:opacity-100 transition-all translate-y-2 group-hover:translate-y-0">
-                    <button onClick={(e) => handleOpenEdit(e, course)} className="p-2.5 text-gray-400 hover:text-indigo-600 hover:bg-indigo-50 dark:hover:bg-slate-700 rounded-xl transition-all" aria-label="Edit course"><Pencil size={18}/></button>
-                    <button onClick={(e) => handleDeleteRequest(e, course)} className="p-2.5 text-gray-400 hover:text-rose-600 hover:bg-rose-50 dark:hover:bg-slate-700 rounded-xl transition-all" aria-label="Delete course"><Trash2 size={18}/></button>
+                  
+                  <h3 className="text-xl font-black text-gray-900 dark:text-white leading-tight mb-4 group-hover:text-indigo-600 transition-colors">
+                    {course.name}
+                  </h3>
+                  
+                  <div className="space-y-4 mb-8 flex-1">
+                     <div className="flex items-center gap-3">
+                        <div className="p-2 bg-slate-50 dark:bg-slate-900 rounded-xl text-slate-400"><Building2 size={16}/></div>
+                        <div>
+                           <p className="text-[9px] font-black text-gray-400 uppercase tracking-widest">{t('placementDomain')}</p>
+                           <p className="text-xs font-bold text-gray-700 dark:text-gray-300">
+                             {course.isGeneral ? (
+                               <span className="text-indigo-600 bg-indigo-50 dark:bg-indigo-900/30 px-2 py-0.5 rounded-md">{t('generalInstitutional')}</span>
+                             ) : (
+                               `${course.faculty} • ${course.program}`
+                             )}
+                           </p>
+                        </div>
+                     </div>
+                     <div className="flex items-center gap-3">
+                        <div className="p-2 bg-slate-50 dark:bg-slate-900 rounded-xl text-slate-400"><User size={16}/></div>
+                        <div>
+                           <p className="text-[9px] font-black text-gray-400 uppercase tracking-widest">{t('assignedStaff')}</p>
+                           <p className="text-xs font-bold text-gray-700 dark:text-gray-300">{metrics.instructorNames.length > 0 ? metrics.instructorNames.join(isRTL ? '، ' : ', ') : t('pendingAssignment')}</p>
+                        </div>
+                     </div>
+                     <div className="flex items-center gap-3">
+                        <div className="p-2 bg-slate-50 dark:bg-slate-900 rounded-xl text-slate-400"><Layers size={16}/></div>
+                        <div>
+                           <p className="text-[9px] font-black text-gray-400 uppercase tracking-widest">{t('modularLevel')}</p>
+                           <p className="text-xs font-bold text-gray-700 dark:text-gray-300">{t('year')} {course.year} • {t('semester')} {course.semester}</p>
+                        </div>
+                     </div>
                   </div>
-                </div>
 
-                <div className={`absolute top-0 ${isRTL ? 'left-0' : 'right-0'} p-8 opacity-5 pointer-events-none group-hover:scale-125 transition-transform`}>
-                   <Monitor size={150} />
-                </div>
-            </div>
-          );
-        })}
-        {filteredCourses.length === 0 && (
-           <div className="col-span-full py-32 text-center bg-white dark:bg-slate-800 rounded-[3rem] border border-gray-100 dark:border-slate-700 shadow-sm opacity-50">
-              <FilterX size={48} className="mx-auto mb-4 text-gray-300" />
-              <p className="text-lg font-bold">{t('noCoursesMatch')}</p>
-           </div>
-        )}
-      </div>
+                  <div className="flex justify-between items-center pt-6 border-t border-gray-50 dark:border-slate-700">
+                    <div className="flex items-center gap-2">
+                      <Users size={16} className="text-emerald-500" />
+                      <span className="text-xs font-black text-emerald-600 uppercase tracking-widest">{metrics.studentCount} {t('activeCensus')}</span>
+                    </div>
+                    <div className="flex gap-2 opacity-0 group-hover:opacity-100 transition-all translate-y-2 group-hover:translate-y-0">
+                      <button onClick={(e) => handleOpenEdit(e, course)} className="p-2.5 text-gray-400 hover:text-indigo-600 hover:bg-indigo-50 dark:hover:bg-slate-700 rounded-xl transition-all" aria-label="Edit course"><Pencil size={18}/></button>
+                      <button onClick={(e) => handleDeleteRequest(e, course)} className="p-2.5 text-gray-400 hover:text-rose-600 hover:bg-rose-50 dark:hover:bg-slate-700 rounded-xl transition-all" aria-label="Delete course"><Trash2 size={18}/></button>
+                    </div>
+                  </div>
+
+                  <div className={`absolute top-0 ${isRTL ? 'left-0' : 'right-0'} p-8 opacity-5 pointer-events-none group-hover:scale-125 transition-transform`}>
+                     <Monitor size={150} />
+                  </div>
+              </div>
+            );
+          })}
+          {filteredCourses.length === 0 && (
+             <div className="col-span-full py-32 text-center bg-white dark:bg-slate-800 rounded-[3rem] border border-gray-100 dark:border-slate-700 shadow-sm opacity-50">
+                <FilterX size={48} className="mx-auto mb-4 text-gray-300" />
+                <p className="text-lg font-bold">{t('noCoursesMatch')}</p>
+             </div>
+          )}
+        </div>
+      ) : (
+        <div className="bg-white dark:bg-slate-800 rounded-[2rem] shadow-sm border border-slate-200/80 dark:border-slate-700/80 overflow-hidden animate-in fade-in duration-300">
+          <div className="overflow-x-auto">
+            <table className={`w-full ${isRTL ? 'text-right' : 'text-left'}`}>
+              <thead className="bg-slate-50/80 dark:bg-slate-900/40 text-slate-500 dark:text-slate-400 font-black text-[10px] uppercase tracking-[0.16em] border-b border-slate-100 dark:border-slate-700/80">
+                <tr>
+                  <th className="px-6 py-4">{t('registryCode')}</th>
+                  <th className="px-6 py-4">{t('modularTitle')}</th>
+                  <th className="px-6 py-4">{t('placementDomain')}</th>
+                  <th className="px-6 py-4 text-center">{t('modularLevel')}</th>
+                  <th className="px-6 py-4">{t('assignedStaff')}</th>
+                  <th className="px-6 py-4 text-center">{t('activeCensus')}</th>
+                  <th className={`px-6 py-4 ${isRTL ? 'text-left' : 'text-right'}`}>{t('adminActions')}</th>
+                </tr>
+              </thead>
+              <tbody className="divide-y divide-slate-100 dark:divide-slate-700/70">
+                {paginatedCourses.map(course => {
+                  const metrics = courseMetrics[course.id] || { studentCount: 0, classNames: [], instructorNames: [] };
+                  return (
+                    <tr
+                      key={course.id}
+                      onClick={() => setViewingCourse(course)}
+                      className="hover:bg-slate-50/70 dark:hover:bg-slate-700/20 group transition-colors cursor-pointer"
+                    >
+                      <td className="px-6 py-4">
+                        <div className="flex flex-col items-start gap-1">
+                          <span className="text-[11px] font-mono font-black text-indigo-600 dark:text-indigo-300 bg-indigo-50 dark:bg-indigo-900/30 px-2.5 py-1 rounded-lg border border-indigo-100 dark:border-indigo-800/60 uppercase">
+                            {course.code}
+                          </span>
+                          <span className="text-[10px] font-bold text-slate-400 tabular-nums">
+                            {course.credits} {t('creditsUnit')}
+                          </span>
+                        </div>
+                      </td>
+                      <td className="px-6 py-4">
+                        <div className="flex items-center gap-3">
+                          <div className="p-2 bg-indigo-50 dark:bg-indigo-900/30 text-indigo-600 dark:text-indigo-400 rounded-xl shrink-0">
+                            <BookOpen size={16} />
+                          </div>
+                          <span className="font-black text-sm text-slate-900 dark:text-white group-hover:text-indigo-600 dark:group-hover:text-indigo-400 transition-colors">
+                            {course.name}
+                          </span>
+                        </div>
+                      </td>
+                      <td className="px-6 py-4">
+                        {course.isGeneral ? (
+                          <span className="inline-flex px-2.5 py-1 rounded-lg text-[10px] font-black uppercase bg-indigo-50 dark:bg-indigo-900/30 text-indigo-600 dark:text-indigo-300">
+                            {t('generalInstitutional')}
+                          </span>
+                        ) : (
+                          <div>
+                            <p className="text-xs font-bold text-slate-700 dark:text-slate-200">{course.faculty}</p>
+                            <p className="text-[11px] font-medium text-slate-400 mt-0.5">{course.program}</p>
+                          </div>
+                        )}
+                      </td>
+                      <td className="px-6 py-4 text-center">
+                        <span className="inline-flex px-2.5 py-1 rounded-lg text-[10px] font-black uppercase bg-slate-100 dark:bg-slate-700/70 text-slate-700 dark:text-slate-200 tabular-nums">
+                          {isRTL ? `س${course.year} • ف${course.semester}` : `Y${course.year} • S${course.semester}`}
+                        </span>
+                      </td>
+                      <td className="px-6 py-4">
+                        <p className="text-xs font-semibold text-slate-700 dark:text-slate-300 max-w-[200px] truncate">
+                          {metrics.instructorNames.length > 0 ? metrics.instructorNames.join(isRTL ? '، ' : ', ') : t('pendingAssignment')}
+                        </p>
+                      </td>
+                      <td className="px-6 py-4 text-center">
+                        <span className="inline-flex items-center gap-1.5 text-xs font-black text-emerald-600 dark:text-emerald-400 tabular-nums">
+                          <Users size={14} />
+                          {metrics.studentCount}
+                        </span>
+                      </td>
+                      <td className="px-6 py-4" onClick={e => e.stopPropagation()}>
+                        <div className={`flex ${isRTL ? 'justify-start' : 'justify-end'} gap-1`}>
+                          <button
+                            type="button"
+                            onClick={() => setViewingCourse(course)}
+                            className="p-2 text-slate-400 hover:text-indigo-600 hover:bg-indigo-50 dark:hover:bg-slate-700 rounded-xl transition-all cursor-pointer"
+                            aria-label="View course"
+                          >
+                            <Eye size={16} />
+                          </button>
+                          <button
+                            type="button"
+                            onClick={(e) => handleOpenEdit(e, course)}
+                            className="p-2 text-slate-400 hover:text-blue-600 hover:bg-blue-50 dark:hover:bg-slate-700 rounded-xl transition-all cursor-pointer"
+                            aria-label="Edit course"
+                          >
+                            <Pencil size={16} />
+                          </button>
+                          <button
+                            type="button"
+                            onClick={(e) => handleDeleteRequest(e, course)}
+                            className="p-2 text-slate-400 hover:text-rose-600 hover:bg-rose-50 dark:hover:bg-slate-700 rounded-xl transition-all cursor-pointer"
+                            aria-label="Delete course"
+                          >
+                            <Trash2 size={16} />
+                          </button>
+                        </div>
+                      </td>
+                    </tr>
+                  );
+                })}
+                {filteredCourses.length === 0 && (
+                  <tr>
+                    <td colSpan={7} className="py-20 text-center">
+                      <FilterX size={40} className="mx-auto mb-3 text-slate-300 dark:text-slate-600" />
+                      <p className="text-sm font-bold text-slate-600 dark:text-slate-300">{t('noCoursesMatch')}</p>
+                    </td>
+                  </tr>
+                )}
+              </tbody>
+            </table>
+          </div>
+        </div>
+      )}
 
       {/* Modern High-Performance Pagination Bar */}
       {filteredCourses.length > 0 && (

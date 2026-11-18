@@ -12,15 +12,13 @@ import {
   Eye,
   EyeOff,
   CheckCircle2,
-  Building2,
-  FileCheck,
-  Headphones,
-  Sparkles
+  Headphones
 } from 'lucide-react';
 import { LanguageSelector } from '../components/LanguageSelector';
 import { ThemeDropdown } from '../components/ThemeDropdown';
 import { PWAInstallButton } from '../components/PWAInstallButton';
 import { getUniversityDisplayName } from '../types';
+import campusHeroImg from '../src/assets/images/university_campus_hero_1795034785966.jpg';
 
 interface LoginProps {
   onBack?: () => void;
@@ -222,31 +220,26 @@ export const Login: React.FC<LoginProps> = ({ onBack }) => {
 
   return (
     <div 
-      className={`min-h-screen w-full relative flex flex-col justify-between overflow-x-hidden bg-slate-50 dark:bg-slate-950 text-slate-800 dark:text-slate-100 transition-colors duration-300 ${isRTL ? 'font-arabic' : 'font-sans'}`}
+      className={`min-h-screen w-full relative flex flex-col justify-between overflow-x-hidden bg-slate-950 text-slate-100 transition-colors duration-300 ${isRTL ? 'font-arabic' : 'font-sans'}`}
       dir={isRTL ? 'rtl' : 'ltr'}
     >
-      {/* Dynamic Background Mesh */}
-      <div className="fixed inset-0 pointer-events-none overflow-hidden z-0">
-        <div 
-          className="absolute top-[-15%] left-[-10%] w-[55vw] h-[55vw] rounded-full blur-[130px] opacity-40 dark:opacity-100 animate-pulse"
-          style={{ backgroundColor: `${theme.primaryColor}18` }}
+      {/* Full-Screen Motion Video Background */}
+      <div className="fixed inset-0 pointer-events-none overflow-hidden z-0 bg-slate-950">
+        <video
+          autoPlay
+          loop
+          muted
+          playsInline
+          aria-hidden="true"
+          className="w-full h-full object-cover scale-[1.01]"
+          src="/assets/aistudio/motionsites-background-9c9750ac_751b87b1.mp4"
         />
-        <div 
-          className="absolute bottom-[-15%] right-[-10%] w-[50vw] h-[50vw] rounded-full blur-[140px] opacity-35 dark:opacity-100 animate-pulse delay-1000" 
-          style={{ backgroundColor: `${theme.primaryColor}15` }}
-        />
-        <div 
-          className="absolute top-[40%] right-[20%] w-[25vw] h-[25vw] rounded-full blur-[90px] opacity-30 dark:opacity-100" 
-          style={{ backgroundColor: `${theme.primaryColor}10` }}
-        />
-        
-        {/* Architectural Grid Overlay */}
-        <div 
-          className="absolute inset-0 opacity-[0.04] dark:opacity-[0.05]"
-          style={{
-            backgroundImage: `radial-gradient(circle at 1px 1px, currentColor 1px, transparent 0)`,
-            backgroundSize: '36px 36px'
-          }}
+        {/* Atmospheric Vignette & Brand Accent Scrim for Crisp Text Legibility */}
+        <div className="absolute inset-0 bg-slate-950/40" />
+        <div className="absolute inset-0 bg-gradient-to-br from-slate-950/65 via-slate-950/25 to-slate-950/75" />
+        <div
+          className="absolute top-1/2 left-1/4 -translate-x-1/2 -translate-y-1/2 w-[55vw] h-[55vw] rounded-full blur-[140px] opacity-25"
+          style={{ backgroundColor: theme.primaryColor }}
         />
       </div>
 
@@ -294,148 +287,138 @@ export const Login: React.FC<LoginProps> = ({ onBack }) => {
       </header>
 
       {/* Main Content Area */}
-      <main className="relative z-10 flex-1 flex flex-col items-center justify-center p-4 sm:p-6 lg:p-8">
-        
-        {/* Ambient Center Glow */}
-        <div 
-          className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-[380px] sm:w-[580px] h-[380px] sm:h-[580px] rounded-full blur-[110px] pointer-events-none -z-10 animate-pulse duration-1000 opacity-60 dark:opacity-100" 
-          style={{ background: `radial-gradient(circle, ${theme.primaryColor}25 0%, transparent 70%)` }}
-        />
+      <main className="relative z-10 flex-1 flex items-center justify-center px-4 py-8 sm:px-6 lg:px-10">
+        <div className="w-full max-w-5xl mx-auto rounded-[28px] overflow-hidden border border-white/20 dark:border-slate-800 shadow-2xl shadow-black/60 backdrop-blur-xl bg-slate-950/60 grid grid-cols-1 lg:grid-cols-12 items-stretch">
+          {/* Left Pane: Seamless Institutional Showcase & Campus Backdrop */}
+          <div className="lg:col-span-6 relative min-h-[260px] lg:min-h-[560px] flex flex-col justify-between p-6 sm:p-8 lg:p-10 overflow-hidden bg-slate-900 text-start">
+            {/* Edge-to-Edge Campus Photography */}
+            <img
+              src={campusHeroImg}
+              alt={institutionName}
+              className="absolute inset-0 w-full h-full object-cover scale-[1.01] transition-transform duration-700 hover:scale-105"
+            />
+            {/* Multi-Stop Editorial Scrim for Crisp Typography */}
+            <div className="absolute inset-0 bg-gradient-to-b from-slate-950/80 via-slate-950/40 to-slate-950/95 pointer-events-none" />
+            <div
+              className="absolute inset-0 opacity-20 mix-blend-soft-light pointer-events-none"
+              style={{ backgroundColor: theme.primaryColor }}
+            />
 
-        {/* Decorative Constellation Stars (Exact match to portal reference) */}
-        <div 
-          className="absolute top-12 right-[8%] sm:right-[15%] pointer-events-none animate-pulse duration-700 opacity-50 dark:opacity-80"
-          style={{ color: `${theme.primaryColor}55` }}
-        >
-          <svg className="w-16 h-16 sm:w-22 sm:h-22" viewBox="0 0 24 24" fill="currentColor">
-            <path d="M12 0L14.8 9.2L24 12L14.8 14.8L12 24L9.2 14.8L0 12L9.2 9.2L12 0Z" />
-          </svg>
-        </div>
-        <div 
-          className="absolute top-6 right-[5%] sm:right-[11%] pointer-events-none opacity-60 dark:opacity-80"
-          style={{ color: `${theme.primaryColor}66` }}
-        >
-          <svg className="w-7 h-7 animate-ping" style={{ animationDuration: '4s' }} viewBox="0 0 24 24" fill="currentColor">
-            <path d="M12 0L14.8 9.2L24 12L14.8 14.8L12 24L9.2 14.8L0 12L9.2 9.2L12 0Z" />
-          </svg>
-        </div>
-
-        {/* Left Side Ambient Sparkle & Depth */}
-        <div 
-          className="absolute bottom-20 left-[7%] sm:left-[14%] pointer-events-none animate-pulse delay-500 opacity-40 dark:opacity-70"
-          style={{ color: `${theme.primaryColor}40` }}
-        >
-          <svg className="w-12 h-12 sm:w-16 sm:h-16" viewBox="0 0 24 24" fill="currentColor">
-            <path d="M12 0L14.8 9.2L24 12L14.8 14.8L12 24L9.2 14.8L0 12L9.2 9.2L12 0Z" />
-          </svg>
-        </div>
-        <div 
-          className="absolute bottom-36 left-[5%] sm:left-[10%] pointer-events-none opacity-50 dark:opacity-75"
-          style={{ color: `${theme.primaryColor}44` }}
-        >
-          <svg className="w-6 h-6 animate-pulse delay-1000" viewBox="0 0 24 24" fill="currentColor">
-            <path d="M12 0L14.8 9.2L24 12L14.8 14.8L12 24L9.2 14.8L0 12L9.2 9.2L12 0Z" />
-          </svg>
-        </div>
-
-        {/* Ambient Subtle Twinkling Dust */}
-        <div 
-          className="absolute top-1/4 left-[22%] w-2 h-2 rounded-full blur-[1px] animate-ping opacity-60 dark:opacity-100" 
-          style={{ animationDuration: '4.5s', backgroundColor: theme.primaryColor }} 
-        />
-        <div 
-          className="absolute top-2/3 right-[24%] w-2.5 h-2.5 rounded-full blur-[1px] animate-pulse delay-700 opacity-60 dark:opacity-100" 
-          style={{ backgroundColor: theme.primaryColor }} 
-        />
-        <div 
-          className="absolute top-1/3 right-[28%] w-1.5 h-1.5 rounded-full animate-ping opacity-60 dark:opacity-100" 
-          style={{ animationDuration: '6s', backgroundColor: theme.primaryColor }} 
-        />
-
-        {/* Content Container */}
-        <div className="w-full max-w-4xl mx-auto flex flex-col items-center space-y-7 sm:space-y-8 relative z-10">
-          
-          {/* Top Header Section: Institutional Brand & Welcome (Headers Sare) */}
-          <div className="text-center flex flex-col items-center space-y-3 max-w-xl px-4">
-            {/* University Emblem Icon with Glow (Circle Shape) */}
-            <div className="relative group">
-              <div 
-                className="absolute -inset-1.5 rounded-full blur-md opacity-40 dark:opacity-50 group-hover:opacity-85 transition-opacity duration-500 animate-pulse" 
-                style={{ backgroundColor: theme.primaryColor }}
-              />
-              <div 
-                className="relative w-16 h-16 rounded-full flex items-center justify-center shadow-xl border border-white/20 overflow-hidden"
-                style={{ backgroundColor: theme.primaryColor, boxShadow: `0 10px 25px -4px ${theme.primaryColor}66` }}
+            {/* Top: Institutional Identity Lockup */}
+            <div className="relative z-10 flex items-center gap-3.5">
+              <div
+                className="w-12 h-12 sm:w-14 sm:h-14 rounded-2xl flex items-center justify-center shadow-xl border border-white/25 overflow-hidden shrink-0"
+                style={{
+                  backgroundColor: theme.primaryColor,
+                  boxShadow: `0 10px 24px -6px ${theme.primaryColor}85`
+                }}
               >
                 {institutionLogo ? (
-                  <img src={institutionLogo} alt={institutionName} className="w-full h-full rounded-full object-cover" />
+                  <img src={institutionLogo} alt={institutionName} className="w-full h-full object-cover" />
                 ) : (
-                  <GraduationCap size={32} className="text-white" />
+                  <GraduationCap size={26} className="text-white" />
                 )}
+              </div>
+
+              <div className="min-w-0 space-y-0.5">
+                <span className="inline-flex items-center gap-1.5 text-[10px] sm:text-[11px] font-bold uppercase tracking-[0.16em] text-sky-300">
+                  <ShieldCheck size={12} className="shrink-0" />
+                  <span className="truncate">{curr.portalBadge}</span>
+                </span>
+                <h1 className="text-xl sm:text-2xl lg:text-[1.7rem] font-black tracking-tight text-white leading-tight drop-shadow-xs">
+                  {institutionName}
+                </h1>
               </div>
             </div>
 
-            {/* University Brand Title & Subtitle */}
-            <div className="space-y-1">
-              <h1 className="text-3xl sm:text-4xl font-black tracking-tight text-slate-900 dark:text-white flex items-center justify-center gap-2">
-                <span>{institutionName}</span>
-              </h1>
-              <p className="text-xs sm:text-xs font-bold uppercase tracking-widest flex items-center justify-center gap-1.5" style={{ color: theme.primaryColor }}>
-                <Sparkles size={12} className="shrink-0" style={{ color: theme.primaryColor }} />
-                <span>{curr.subTitle}</span>
-                <Sparkles size={12} className="shrink-0" style={{ color: theme.primaryColor }} />
-              </p>
-            </div>
-          </div>
-
-          {/* Middle Section: Centered Secure Login Card with Ambient Aura (Qaybta Login ee Dhexe) */}
-          <div className="w-full max-w-md mx-auto relative group">
-            {/* Card Ambient Glow Aura */}
-            <div 
-              className="absolute -inset-1 rounded-[38px] blur-xl opacity-40 dark:opacity-60 group-hover:opacity-80 transition-opacity duration-500 -z-10" 
-              style={{ background: `radial-gradient(ellipse at center, ${theme.primaryColor}40 0%, transparent 75%)` }}
-            />
-
-            <div className="relative rounded-[32px] sm:rounded-[36px] bg-white/95 dark:bg-slate-900/90 border border-slate-200/90 dark:border-slate-800 p-6 sm:p-8 shadow-2xl shadow-slate-200/60 dark:shadow-slate-950/80 backdrop-blur-xl transition-colors">
-              
-              {/* Card Header: Clean & Centered with Edge-to-Edge Divider & Multi-Theme Background (White, Black, System) */}
-              <div className="-mx-6 sm:-mx-8 -mt-6 sm:-mt-8 px-6 sm:px-8 pt-6 sm:pt-7 pb-5 mb-6 border-b border-slate-200/80 dark:border-slate-800/90 bg-slate-100/70 dark:bg-slate-950/60 rounded-t-[31px] sm:rounded-t-[35px] text-center space-y-1 transition-colors duration-300">
-                <h2 className="text-xl sm:text-2xl font-bold text-slate-900 dark:text-white tracking-tight transition-colors">
-                  {curr.signInTitle}
-                </h2>
-                <p className="text-xs text-slate-600 dark:text-slate-300 font-medium leading-relaxed max-w-xs mx-auto transition-colors">
-                  {curr.signInDesc}
+            {/* Bottom: Institutional Title, Summary & Verified Session Strip */}
+            <div className="relative z-10 mt-10 lg:mt-auto space-y-4">
+              <div className="space-y-1.5">
+                <p className="text-sm sm:text-base font-bold text-white leading-snug">
+                  {curr.portalTitle}
+                </p>
+                <p className="text-xs sm:text-[13px] text-slate-200/90 leading-relaxed max-w-md">
+                  {curr.institutionDesc}
                 </p>
               </div>
 
-              {/* Error Message */}
+              <div className="pt-3.5 border-t border-white/15 flex flex-wrap items-center gap-x-3 gap-y-1.5 text-[11px] sm:text-xs text-slate-200 font-medium tabular-nums">
+                <span className="inline-flex items-center gap-1.5">
+                  <span className="w-2 h-2 rounded-full shrink-0" style={{ backgroundColor: theme.primaryColor }} />
+                  <span>
+                    {curr.academicYear}: <strong className="text-white">2025/2026</strong>
+                  </span>
+                </span>
+                <span className="text-white/30">·</span>
+                <span>{curr.semester}</span>
+                <span className="text-white/30">·</span>
+                <span className="inline-flex items-center gap-1 text-emerald-300 font-semibold">
+                  <CheckCircle2 size={13} className="shrink-0" />
+                  <span>HEC Verified</span>
+                </span>
+              </div>
+            </div>
+          </div>
+
+          {/* Right Pane: Seamlessly Joined Portal Authentication Form */}
+          <div className="lg:col-span-6 bg-white/95 dark:bg-slate-900/95 backdrop-blur-xl flex flex-col justify-between border-t lg:border-t-0 lg:border-s border-white/15 dark:border-slate-800 transition-colors">
+            {/* Crisp 1px-level Top Brand Accent */}
+            <div
+              className="h-1 w-full shrink-0"
+              style={{ background: `linear-gradient(90deg, ${theme.primaryColor}, #4f46e5, #0ea5e9)` }}
+            />
+
+            {/* Card Header */}
+            <div className="px-6 sm:px-8 pt-6 pb-5 border-b border-slate-100 dark:border-slate-800/90 bg-slate-50/70 dark:bg-slate-950/50">
+              <div className="flex items-center justify-between gap-2 mb-2">
+                <span className="inline-flex items-center gap-1.5 text-[10px] font-black uppercase tracking-[0.14em] text-slate-500 dark:text-slate-400">
+                  <Lock size={12} style={{ color: theme.primaryColor }} />
+                  <span>{curr.gatewayBadge}</span>
+                </span>
+                <span className="inline-flex items-center gap-1 text-[10px] font-bold text-emerald-600 dark:text-emerald-400">
+                  <span className="w-1.5 h-1.5 rounded-full bg-emerald-500" />
+                  <span>SSL</span>
+                </span>
+              </div>
+              <h2 className="text-xl sm:text-2xl font-black text-slate-900 dark:text-white tracking-tight">
+                {curr.signInTitle}
+              </h2>
+              <p className="text-xs text-slate-500 dark:text-slate-400 font-medium leading-relaxed mt-1">
+                {curr.signInDesc}
+              </p>
+            </div>
+
+            {/* Card Body */}
+            <div className="p-6 sm:p-8 flex-1 flex flex-col justify-center">
+              {/* Error Banner */}
               {error && (
-                <div className="mb-5 p-3.5 rounded-2xl bg-rose-50 dark:bg-rose-500/10 border border-rose-200 dark:border-rose-500/20 text-rose-700 dark:text-rose-300 text-xs flex items-start gap-2.5 animate-in fade-in duration-200">
+                <div
+                  role="alert"
+                  className="mb-5 p-3.5 rounded-xl bg-rose-50 dark:bg-rose-500/10 border border-rose-200 dark:border-rose-500/25 text-rose-700 dark:text-rose-300 text-xs flex items-start gap-2.5 animate-in fade-in duration-200"
+                >
                   <AlertCircle size={16} className="text-rose-500 dark:text-rose-400 shrink-0 mt-0.5" />
                   <p className="font-semibold leading-relaxed">{error}</p>
                 </div>
               )}
 
-              {/* Login Form */}
               <form onSubmit={handleSubmit} className="space-y-4 text-start">
-                
                 {/* Username Input */}
                 <div className="space-y-1.5">
-                  <label htmlFor="username-input" className="block text-xs font-semibold text-slate-700 dark:text-slate-200">
+                  <label htmlFor="username-input" className="block text-xs font-bold text-slate-700 dark:text-slate-200">
                     {lang === 'so' ? (
                       <>
                         <span>Magaca Isticmaalaha</span>
-                        <span className="hidden sm:inline"> (Username)</span>
+                        <span className="hidden sm:inline text-slate-400 font-semibold"> (Username)</span>
                       </>
                     ) : (
                       curr.usernameLabel
                     )}
                   </label>
-                  <div className="relative">
-                    <div className="absolute inset-y-0 start-0 ps-3.5 flex items-center pointer-events-none text-slate-400 dark:text-slate-500">
+                  <div className="relative group">
+                    <div className="absolute inset-y-0 start-0 ps-3.5 flex items-center pointer-events-none text-slate-400 group-focus-within:text-slate-700 dark:group-focus-within:text-slate-200 transition-colors">
                       <User size={16} />
                     </div>
-                    <input 
+                    <input
                       id="username-input"
                       type="text"
                       required
@@ -443,19 +426,19 @@ export const Login: React.FC<LoginProps> = ({ onBack }) => {
                       placeholder={curr.usernamePlaceholder}
                       value={username}
                       onChange={e => setUsername(e.target.value)}
-                      className="w-full ps-10 pe-4 py-2.5 rounded-xl bg-slate-50 dark:bg-slate-950/90 border border-slate-200 dark:border-slate-700/80 text-slate-900 dark:text-white placeholder-slate-400 dark:placeholder-slate-500 text-sm font-medium focus:outline-none focus:ring-2 focus:ring-primary focus:border-primary focus:bg-white dark:focus:bg-slate-950 transition-all"
+                      className="w-full h-11 ps-10 pe-4 rounded-xl bg-slate-50/80 dark:bg-slate-950/90 border border-slate-200 dark:border-slate-700/90 text-slate-900 dark:text-white placeholder-slate-400 dark:placeholder-slate-500 text-sm font-medium focus:outline-none focus:ring-2 focus:ring-indigo-500/20 focus:border-[var(--color-primary)] focus:bg-white dark:focus:bg-slate-950 transition-all"
                     />
                   </div>
                 </div>
 
-                {/* Password Input with Show/Hide Toggle */}
+                {/* Password Input */}
                 <div className="space-y-1.5">
-                  <div className="flex items-center justify-between">
-                    <label htmlFor="password-input" className="block text-xs font-semibold text-slate-700 dark:text-slate-200">
+                  <div className="flex items-center justify-between gap-2">
+                    <label htmlFor="password-input" className="block text-xs font-bold text-slate-700 dark:text-slate-200">
                       {lang === 'so' ? (
                         <>
                           <span>Furaha Sirta ah</span>
-                          <span className="hidden sm:inline"> (Password)</span>
+                          <span className="hidden sm:inline text-slate-400 font-semibold"> (Password)</span>
                         </>
                       ) : (
                         curr.passwordLabel
@@ -470,11 +453,11 @@ export const Login: React.FC<LoginProps> = ({ onBack }) => {
                       {curr.forgotPass}
                     </button>
                   </div>
-                  <div className="relative">
-                    <div className="absolute inset-y-0 start-0 ps-3.5 flex items-center pointer-events-none text-slate-400 dark:text-slate-500">
+                  <div className="relative group">
+                    <div className="absolute inset-y-0 start-0 ps-3.5 flex items-center pointer-events-none text-slate-400 group-focus-within:text-slate-700 dark:group-focus-within:text-slate-200 transition-colors">
                       <Lock size={16} />
                     </div>
-                    <input 
+                    <input
                       id="password-input"
                       type={showPassword ? 'text' : 'password'}
                       required
@@ -482,14 +465,14 @@ export const Login: React.FC<LoginProps> = ({ onBack }) => {
                       placeholder={curr.passwordPlaceholder}
                       value={password}
                       onChange={e => setPassword(e.target.value)}
-                      className="w-full ps-10 pe-11 py-2.5 rounded-xl bg-slate-50 dark:bg-slate-950/90 border border-slate-200 dark:border-slate-700/80 text-slate-900 dark:text-white placeholder-slate-400 dark:placeholder-slate-500 text-sm font-medium focus:outline-none focus:ring-2 focus:ring-primary focus:border-primary focus:bg-white dark:focus:bg-slate-950 transition-all"
+                      className="w-full h-11 ps-10 pe-11 rounded-xl bg-slate-50/80 dark:bg-slate-950/90 border border-slate-200 dark:border-slate-700/90 text-slate-900 dark:text-white placeholder-slate-400 dark:placeholder-slate-500 text-sm font-medium focus:outline-none focus:ring-2 focus:ring-indigo-500/20 focus:border-[var(--color-primary)] focus:bg-white dark:focus:bg-slate-950 transition-all"
                     />
                     <button
                       type="button"
                       onClick={() => setShowPassword(!showPassword)}
-                      className="absolute inset-y-0 end-0 pe-3.5 flex items-center text-slate-400 hover:text-slate-600 dark:hover:text-slate-200 transition-colors focus:outline-none cursor-pointer"
+                      className="absolute inset-y-0 end-0 pe-3.5 flex items-center text-slate-400 hover:text-slate-700 dark:hover:text-slate-200 transition-colors focus:outline-none cursor-pointer"
                       title={showPassword ? curr.hidePass : curr.showPass}
-                      aria-label="Toggle password visibility"
+                      aria-label={showPassword ? curr.hidePass : curr.showPass}
                     >
                       {showPassword ? <EyeOff size={16} /> : <Eye size={16} />}
                     </button>
@@ -497,9 +480,9 @@ export const Login: React.FC<LoginProps> = ({ onBack }) => {
                 </div>
 
                 {/* Remember Me */}
-                <div className="flex items-center justify-between pt-1">
-                  <label className="flex items-center gap-2 cursor-pointer select-none text-xs text-slate-600 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white transition-colors">
-                    <input 
+                <div className="flex items-center justify-between pt-0.5">
+                  <label className="flex items-center gap-2 cursor-pointer select-none text-xs font-medium text-slate-600 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white transition-colors">
+                    <input
                       type="checkbox"
                       checked={rememberMe}
                       onChange={e => setRememberMe(e.target.checked)}
@@ -514,10 +497,10 @@ export const Login: React.FC<LoginProps> = ({ onBack }) => {
                 <button
                   type="submit"
                   disabled={isLoading}
-                  className="w-full h-12 mt-3 rounded-2xl active:scale-[0.99] text-white font-bold text-xs sm:text-[13px] uppercase tracking-wider transition-all flex items-center justify-center gap-2 disabled:opacity-50 disabled:cursor-not-allowed group cursor-pointer hover:opacity-95"
-                  style={{ 
+                  className="w-full h-11 mt-2 rounded-xl active:scale-[0.99] text-white font-bold text-xs uppercase tracking-wider transition-all flex items-center justify-center gap-2 disabled:opacity-50 disabled:cursor-not-allowed group cursor-pointer hover:brightness-105"
+                  style={{
                     backgroundColor: theme.primaryColor,
-                    boxShadow: `0 10px 25px -4px ${theme.primaryColor}66`
+                    boxShadow: `0 10px 22px -6px ${theme.primaryColor}66`
                   }}
                 >
                   {isLoading ? (
@@ -533,60 +516,16 @@ export const Login: React.FC<LoginProps> = ({ onBack }) => {
                   )}
                 </button>
               </form>
+            </div>
 
-              {/* Bottom Notice: Edge-to-Edge Divider with Multi-Theme Background and High-Contrast Visible Text */}
-              <div className="-mx-6 sm:-mx-8 -mb-6 sm:-mb-8 px-6 sm:px-8 py-4 mt-8 sm:mt-10 border-t border-slate-200/80 dark:border-slate-800/90 bg-slate-100/80 dark:bg-slate-950/70 rounded-b-[31px] sm:rounded-b-[35px] flex items-center justify-center gap-2 text-center transition-colors duration-300">
-                <ShieldCheck size={15} className="shrink-0 text-emerald-600 dark:text-emerald-400" />
-                <p className="text-xs font-semibold tracking-wide text-slate-700 dark:text-slate-200 transition-colors">
-                  {curr.restrictedNotice}
-                </p>
-              </div>
+            {/* Card Footer Notice */}
+            <div className="px-6 sm:px-8 py-3.5 border-t border-slate-100 dark:border-slate-800/90 bg-slate-50/70 dark:bg-slate-950/60 flex items-center justify-center gap-2 text-center">
+              <ShieldCheck size={14} className="shrink-0 text-emerald-600 dark:text-emerald-400" />
+              <p className="text-[11px] font-semibold tracking-wide text-slate-600 dark:text-slate-300">
+                {curr.restrictedNotice}
+              </p>
             </div>
           </div>
-
-          {/* Bottom Section: Trust & Operations Pillars (Cards Hoose) */}
-          <div className="w-full max-w-3xl mx-auto space-y-3 sm:space-y-4">
-            <div className="hidden lg:grid lg:grid-cols-3 gap-3.5">
-              <div className="hidden lg:block p-4 rounded-2xl bg-white/80 dark:bg-slate-900/60 border border-slate-200/80 dark:border-slate-800/80 backdrop-blur-sm shadow-2xs space-y-1.5 text-center sm:text-start transition-colors">
-                <div className="w-8 h-8 mx-auto sm:mx-0 rounded-xl flex items-center justify-center" style={{ backgroundColor: `${theme.primaryColor}18`, color: theme.primaryColor }}>
-                  <FileCheck size={16} />
-                </div>
-                <h3 className="text-xs font-bold text-slate-800 dark:text-slate-200">{curr.feature1Title}</h3>
-                <p className="text-[11px] text-slate-500 dark:text-slate-400 leading-normal">{curr.feature1Desc}</p>
-              </div>
-
-              <div className="hidden lg:block p-4 rounded-2xl bg-white/80 dark:bg-slate-900/60 border border-slate-200/80 dark:border-slate-800/80 backdrop-blur-sm shadow-2xs space-y-1.5 text-center sm:text-start transition-colors">
-                <div className="w-8 h-8 mx-auto sm:mx-0 rounded-xl bg-sky-500/15 flex items-center justify-center text-sky-600 dark:text-sky-400">
-                  <Building2 size={16} />
-                </div>
-                <h3 className="text-xs font-bold text-slate-800 dark:text-slate-200">{curr.feature2Title}</h3>
-                <p className="text-[11px] text-slate-500 dark:text-slate-400 leading-normal">{curr.feature2Desc}</p>
-              </div>
-
-              <div className="hidden lg:block p-4 rounded-2xl bg-white/80 dark:bg-slate-900/60 border border-slate-200/80 dark:border-slate-800/80 backdrop-blur-sm shadow-2xs space-y-1.5 text-center sm:text-start transition-colors">
-                <div className="w-8 h-8 mx-auto sm:mx-0 rounded-xl bg-emerald-500/15 flex items-center justify-center text-emerald-600 dark:text-emerald-400">
-                  <ShieldCheck size={16} />
-                </div>
-                <h3 className="text-xs font-bold text-slate-800 dark:text-slate-200">{curr.feature3Title}</h3>
-                <p className="text-[11px] text-slate-500 dark:text-slate-400 leading-normal">{curr.feature3Desc}</p>
-              </div>
-            </div>
-
-            {/* Academic Session Meta Bar */}
-            <div className="flex flex-wrap items-center justify-center gap-3 sm:gap-4 pt-1 text-xs text-slate-500 dark:text-slate-400 font-medium">
-              <span className="flex items-center gap-1.5">
-                <span className="w-2 h-2 rounded-full" style={{ backgroundColor: theme.primaryColor }} />
-                <span>{curr.academicYear}: <strong className="text-slate-700 dark:text-slate-300">2025/2026</strong></span>
-              </span>
-              <span>·</span>
-              <span>{curr.semester}</span>
-              <span>·</span>
-              <span className="text-emerald-600 dark:text-emerald-400 font-semibold flex items-center gap-1">
-                <CheckCircle2 size={13} /> HEC & ISO Verified
-              </span>
-            </div>
-          </div>
-
         </div>
       </main>
 

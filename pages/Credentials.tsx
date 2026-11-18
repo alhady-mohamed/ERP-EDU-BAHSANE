@@ -38,7 +38,9 @@ import {
   Stamp,
   Users,
   Layout,
-  X
+  X,
+  LayoutGrid,
+  List
 } from 'lucide-react';
 import QRCode from 'qrcode';
 import { jsPDF } from 'jspdf';
@@ -83,7 +85,8 @@ export const Credentials = () => {
   const [filterStatus, setFilterStatus] = useState<string>('All');
   const [filterFaculty, setFilterFaculty] = useState<string>('All');
 
-  // Pagination for Registry
+  // View & Pagination for Registry
+  const [viewMode, setViewMode] = useState<'card' | 'table'>('card');
   const [currentPage, setCurrentPage] = useState(1);
   const itemsPerPage = 9;
 
@@ -758,166 +761,346 @@ export const Credentials = () => {
                   <span>{isSomali ? 'Nadiifi' : 'Reset'}</span>
                 </button>
               )}
+
+              {/* Card / Table List View Toggle */}
+              <div
+                role="group"
+                aria-label={isSomali ? 'Qaabka Muuqaalka' : isRTL ? 'نمط العرض' : 'View Mode'}
+                className="inline-flex items-center p-1 rounded-xl bg-slate-50 dark:bg-slate-900/60 border border-slate-200/90 dark:border-slate-700 shrink-0"
+              >
+                <button
+                  type="button"
+                  onClick={() => setViewMode('card')}
+                  aria-pressed={viewMode === 'card'}
+                  className={`flex items-center gap-1.5 px-3 h-8 rounded-lg text-[10px] font-black uppercase tracking-wider transition-all whitespace-nowrap shrink-0 cursor-pointer ${
+                    viewMode === 'card'
+                      ? 'bg-[var(--color-primary)] text-white shadow-sm'
+                      : 'text-slate-600 dark:text-slate-300 hover:bg-white dark:hover:bg-slate-800'
+                  }`}
+                >
+                  <LayoutGrid size={14} />
+                  <span>{isSomali ? 'Muuqaal Kaar' : isRTL ? 'عرض البطاقات' : theme.language === 'am' ? 'የካርድ እይታ' : 'Card View'}</span>
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setViewMode('table')}
+                  aria-pressed={viewMode === 'table'}
+                  className={`flex items-center gap-1.5 px-3 h-8 rounded-lg text-[10px] font-black uppercase tracking-wider transition-all whitespace-nowrap shrink-0 cursor-pointer ${
+                    viewMode === 'table'
+                      ? 'bg-[var(--color-primary)] text-white shadow-sm'
+                      : 'text-slate-600 dark:text-slate-300 hover:bg-white dark:hover:bg-slate-800'
+                  }`}
+                >
+                  <List size={14} />
+                  <span>{isSomali ? 'Liiska Shaxda' : isRTL ? 'عرض الجدول' : theme.language === 'am' ? 'የሰንጠረዥ ዝርዝር' : 'Table List'}</span>
+                </button>
+              </div>
             </div>
           </div>
 
-          {/* Cards Grid of Certificates */}
-          <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-5">
-            {paginatedCertificates.map(cert => (
-              <div
-                key={cert.id}
-                onClick={() => {
-                  setSelectedCertificate(cert);
-                  setIsViewModalOpen(true);
-                }}
-                className="bg-white dark:bg-slate-800/95 rounded-[1.5rem] border border-slate-200/80 dark:border-slate-700/80 shadow-sm hover:shadow-lg hover:-translate-y-0.5 transition-all duration-200 flex flex-col justify-between group relative overflow-hidden cursor-pointer"
-              >
-                {/* Sleek Category Accent Bar */}
-                <div className={`h-1 w-full bg-gradient-to-r ${getCardAccentBar(cert.certificateType)} opacity-90`} />
+          {/* Cards Grid or Table List of Certificates */}
+          {viewMode === 'card' ? (
+            <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-5">
+              {paginatedCertificates.map(cert => (
+                <div
+                  key={cert.id}
+                  onClick={() => {
+                    setSelectedCertificate(cert);
+                    setIsViewModalOpen(true);
+                  }}
+                  className="bg-white dark:bg-slate-800/95 rounded-[1.5rem] border border-slate-200/80 dark:border-slate-700/80 shadow-sm hover:shadow-lg hover:-translate-y-0.5 transition-all duration-200 flex flex-col justify-between group relative overflow-hidden cursor-pointer"
+                >
+                  {/* Sleek Category Accent Bar */}
+                  <div className={`h-1 w-full bg-gradient-to-r ${getCardAccentBar(cert.certificateType)} opacity-90`} />
 
-                {/* Card Content Body */}
-                <div className="p-5 sm:p-6 flex-1 flex flex-col">
-                  {/* Top status & type banner */}
-                  <div className="flex items-center justify-between gap-2 mb-4">
-                    <span className={`text-[10px] font-black uppercase tracking-wider px-2.5 py-1 rounded-lg border truncate ${getBadgeStyle(cert.certificateType)}`}>
-                      {getTypeLabel(cert.certificateType)}
-                    </span>
+                  {/* Card Content Body */}
+                  <div className="p-5 sm:p-6 flex-1 flex flex-col">
+                    {/* Top status & type banner */}
+                    <div className="flex items-center justify-between gap-2 mb-4">
+                      <span className={`text-[10px] font-black uppercase tracking-wider px-2.5 py-1 rounded-lg border truncate ${getBadgeStyle(cert.certificateType)}`}>
+                        {getTypeLabel(cert.certificateType)}
+                      </span>
 
-                    <span className={`text-[10px] font-black uppercase px-2.5 py-1 rounded-lg border flex items-center gap-1 shrink-0 ${
-                      cert.status === 'Valid'
-                        ? 'bg-emerald-50 dark:bg-emerald-950/40 text-emerald-700 dark:text-emerald-300 border-emerald-200/70 dark:border-emerald-800/40'
-                        : 'bg-rose-50 dark:bg-rose-950/40 text-rose-700 dark:text-rose-300 border-rose-200/70 dark:border-rose-800/40'
-                    }`}>
-                      {cert.status === 'Valid' ? <CheckCircle2 size={11} /> : <XCircle size={11} />}
-                      <span>{cert.status}</span>
-                    </span>
-                  </div>
-
-                  {/* Serial Number Pill */}
-                  <div className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-indigo-50/70 dark:bg-indigo-950/30 border border-indigo-200/60 dark:border-indigo-800/40 font-mono text-[11px] font-bold text-[var(--color-primary)] dark:text-indigo-300 w-fit mb-2.5">
-                    <Hash size={12} className="shrink-0" />
-                    <span>{cert.serialNumber}</span>
-                  </div>
-
-                  {/* Recipient Name & Degree */}
-                  <h3 className="text-lg font-black text-slate-900 dark:text-white leading-snug mb-1 group-hover:text-[var(--color-primary)] dark:group-hover:text-indigo-400 transition-colors">
-                    {cert.recipientName}
-                  </h3>
-                  <p className="text-xs font-bold text-slate-600 dark:text-slate-300 line-clamp-2 mb-4">
-                    {cert.titleOrDegree}
-                  </p>
-
-                  {/* Structured Academic Metadata Strip */}
-                  <div className="mt-auto bg-slate-50/80 dark:bg-slate-900/50 rounded-xl p-3 border border-slate-200/60 dark:border-slate-700/60 space-y-1.5 text-[11px]">
-                    {cert.majorOrField && (
-                      <p className="line-clamp-1 text-slate-500 dark:text-slate-400">
-                        <span className="font-black text-slate-700 dark:text-slate-200">{isSomali ? 'Takhasus:' : 'Major:'}</span> {cert.majorOrField}
-                      </p>
-                    )}
-                    {cert.honorsOrGrade && (
-                      <p className="line-clamp-1 font-bold text-amber-600 dark:text-amber-400">
-                        ✧ {cert.honorsOrGrade}
-                      </p>
-                    )}
-                    <div className="flex items-center justify-between gap-2 pt-0.5 text-[10px] font-bold text-slate-400 uppercase tracking-wider tabular-nums">
-                      <span>{isSomali ? 'Taariikhda:' : 'Issued:'} {cert.issueDate}</span>
-                      <span className="px-1.5 py-0.5 rounded bg-white dark:bg-slate-800 border border-slate-200/70 dark:border-slate-700 text-slate-500 dark:text-slate-300">
-                        {cert.recipientType}
+                      <span className={`text-[10px] font-black uppercase px-2.5 py-1 rounded-lg border flex items-center gap-1 shrink-0 ${
+                        cert.status === 'Valid'
+                          ? 'bg-emerald-50 dark:bg-emerald-950/40 text-emerald-700 dark:text-emerald-300 border-emerald-200/70 dark:border-emerald-800/40'
+                          : 'bg-rose-50 dark:bg-rose-950/40 text-rose-700 dark:text-rose-300 border-rose-200/70 dark:border-rose-800/40'
+                      }`}>
+                        {cert.status === 'Valid' ? <CheckCircle2 size={11} /> : <XCircle size={11} />}
+                        <span>{cert.status}</span>
                       </span>
                     </div>
+
+                    {/* Serial Number Pill */}
+                    <div className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-indigo-50/70 dark:bg-indigo-950/30 border border-indigo-200/60 dark:border-indigo-800/40 font-mono text-[11px] font-bold text-[var(--color-primary)] dark:text-indigo-300 w-fit mb-2.5">
+                      <Hash size={12} className="shrink-0" />
+                      <span>{cert.serialNumber}</span>
+                    </div>
+
+                    {/* Recipient Name & Degree */}
+                    <h3 className="text-lg font-black text-slate-900 dark:text-white leading-snug mb-1 group-hover:text-[var(--color-primary)] dark:group-hover:text-indigo-400 transition-colors">
+                      {cert.recipientName}
+                    </h3>
+                    <p className="text-xs font-bold text-slate-600 dark:text-slate-300 line-clamp-2 mb-4">
+                      {cert.titleOrDegree}
+                    </p>
+
+                    {/* Structured Academic Metadata Strip */}
+                    <div className="mt-auto bg-slate-50/80 dark:bg-slate-900/50 rounded-xl p-3 border border-slate-200/60 dark:border-slate-700/60 space-y-1.5 text-[11px]">
+                      {cert.majorOrField && (
+                        <p className="line-clamp-1 text-slate-500 dark:text-slate-400">
+                          <span className="font-black text-slate-700 dark:text-slate-200">{isSomali ? 'Takhasus:' : 'Major:'}</span> {cert.majorOrField}
+                        </p>
+                      )}
+                      {cert.honorsOrGrade && (
+                        <p className="line-clamp-1 font-bold text-amber-600 dark:text-amber-400">
+                          ✧ {cert.honorsOrGrade}
+                        </p>
+                      )}
+                      <div className="flex items-center justify-between gap-2 pt-0.5 text-[10px] font-bold text-slate-400 uppercase tracking-wider tabular-nums">
+                        <span>{isSomali ? 'Taariikhda:' : 'Issued:'} {cert.issueDate}</span>
+                        <span className="px-1.5 py-0.5 rounded bg-white dark:bg-slate-800 border border-slate-200/70 dark:border-slate-700 text-slate-500 dark:text-slate-300">
+                          {cert.recipientType}
+                        </span>
+                      </div>
+                    </div>
                   </div>
-                </div>
 
-                {/* Card Actions Footer */}
-                <div className="px-5 py-3.5 bg-slate-50/60 dark:bg-slate-900/40 border-t border-slate-100 dark:border-slate-700/70 flex items-center justify-between gap-2">
-                  <button
-                    type="button"
-                    onClick={(e) => {
-                      e.stopPropagation();
-                      setSelectedCertificate(cert);
-                      setIsViewModalOpen(true);
-                    }}
-                    className="flex-1 h-9 px-3 rounded-xl bg-indigo-50 dark:bg-indigo-950/40 border border-indigo-200/70 dark:border-indigo-800/50 text-[var(--color-primary)] dark:text-indigo-300 font-black text-xs hover:bg-indigo-100 dark:hover:bg-indigo-900/50 transition-colors flex items-center justify-center gap-1.5 cursor-pointer"
-                  >
-                    <Eye size={14} />
-                    <span>{isSomali ? 'Eeg & Daabaco' : 'View Diploma'}</span>
-                  </button>
-
-                  <button
-                    type="button"
-                    onClick={(e) => {
-                      e.stopPropagation();
-                      handleExportPDF(cert);
-                    }}
-                    title={isSomali ? "Dhoofi PDF" : "Download PDF"}
-                    className="w-9 h-9 rounded-xl bg-white dark:bg-slate-800 border border-slate-200/80 dark:border-slate-700 text-slate-600 dark:text-slate-300 hover:text-[var(--color-primary)] hover:border-indigo-300 dark:hover:border-indigo-700 transition-colors flex items-center justify-center shrink-0 cursor-pointer"
-                  >
-                    <Download size={15} />
-                  </button>
-
-                  {cert.status === 'Valid' ? (
+                  {/* Card Actions Footer */}
+                  <div className="px-5 py-3.5 bg-slate-50/60 dark:bg-slate-900/40 border-t border-slate-100 dark:border-slate-700/70 flex items-center justify-between gap-2">
                     <button
                       type="button"
                       onClick={(e) => {
                         e.stopPropagation();
-                        setCertToRevoke(cert);
-                        setRevokeReason('');
-                        setIsRevokeModalOpen(true);
+                        setSelectedCertificate(cert);
+                        setIsViewModalOpen(true);
                       }}
-                      title={isSomali ? "Baabi'i Shahaadada" : "Revoke Credential"}
+                      className="flex-1 h-9 px-3 rounded-xl bg-indigo-50 dark:bg-indigo-950/40 border border-indigo-200/70 dark:border-indigo-800/50 text-[var(--color-primary)] dark:text-indigo-300 font-black text-xs hover:bg-indigo-100 dark:hover:bg-indigo-900/50 transition-colors flex items-center justify-center gap-1.5 cursor-pointer"
+                    >
+                      <Eye size={14} />
+                      <span>{isSomali ? 'Eeg & Daabaco' : 'View Diploma'}</span>
+                    </button>
+
+                    <button
+                      type="button"
+                      onClick={(e) => {
+                        e.stopPropagation();
+                        handleExportPDF(cert);
+                      }}
+                      title={isSomali ? "Dhoofi PDF" : "Download PDF"}
+                      className="w-9 h-9 rounded-xl bg-white dark:bg-slate-800 border border-slate-200/80 dark:border-slate-700 text-slate-600 dark:text-slate-300 hover:text-[var(--color-primary)] hover:border-indigo-300 dark:hover:border-indigo-700 transition-colors flex items-center justify-center shrink-0 cursor-pointer"
+                    >
+                      <Download size={15} />
+                    </button>
+
+                    {cert.status === 'Valid' ? (
+                      <button
+                        type="button"
+                        onClick={(e) => {
+                          e.stopPropagation();
+                          setCertToRevoke(cert);
+                          setRevokeReason('');
+                          setIsRevokeModalOpen(true);
+                        }}
+                        title={isSomali ? "Baabi'i Shahaadada" : "Revoke Credential"}
+                        className="w-9 h-9 rounded-xl bg-white dark:bg-slate-800 border border-slate-200/80 dark:border-slate-700 text-slate-400 hover:text-rose-600 hover:border-rose-300 dark:hover:border-rose-700 transition-colors flex items-center justify-center shrink-0 cursor-pointer"
+                      >
+                        <XCircle size={15} />
+                      </button>
+                    ) : (
+                      <button
+                        type="button"
+                        onClick={(e) => {
+                          e.stopPropagation();
+                          updateCertificate({ ...cert, status: 'Valid', revocationReason: undefined });
+                        }}
+                        title={isSomali ? "Dib u celi (Restore to Valid)" : "Restore Credential"}
+                        className="w-9 h-9 rounded-xl bg-white dark:bg-slate-800 border border-slate-200/80 dark:border-slate-700 text-emerald-600 hover:bg-emerald-50 hover:border-emerald-300 transition-colors flex items-center justify-center shrink-0 cursor-pointer"
+                      >
+                        <RotateCcw size={15} />
+                      </button>
+                    )}
+
+                    <button
+                      type="button"
+                      onClick={(e) => {
+                        e.stopPropagation();
+                        if (confirm(isSomali ? 'Ma hubtaa inaad tirtirto diiwaankan?' : 'Delete this certificate record?')) {
+                          deleteCertificate(cert.id);
+                        }
+                      }}
+                      title={isSomali ? "Tirtir Diiwaanka" : "Delete Record"}
                       className="w-9 h-9 rounded-xl bg-white dark:bg-slate-800 border border-slate-200/80 dark:border-slate-700 text-slate-400 hover:text-rose-600 hover:border-rose-300 dark:hover:border-rose-700 transition-colors flex items-center justify-center shrink-0 cursor-pointer"
                     >
-                      <XCircle size={15} />
+                      <Trash2 size={15} />
                     </button>
-                  ) : (
-                    <button
-                      type="button"
-                      onClick={(e) => {
-                        e.stopPropagation();
-                        updateCertificate({ ...cert, status: 'Valid', revocationReason: undefined });
-                      }}
-                      title={isSomali ? "Dib u celi (Restore to Valid)" : "Restore Credential"}
-                      className="w-9 h-9 rounded-xl bg-white dark:bg-slate-800 border border-slate-200/80 dark:border-slate-700 text-emerald-600 hover:bg-emerald-50 hover:border-emerald-300 transition-colors flex items-center justify-center shrink-0 cursor-pointer"
-                    >
-                      <RotateCcw size={15} />
-                    </button>
-                  )}
+                  </div>
+                </div>
+              ))}
 
+              {filteredCertificates.length === 0 && (
+                <div className="col-span-full py-16 px-6 text-center bg-white dark:bg-slate-800/95 rounded-[2rem] border border-slate-200/80 dark:border-slate-700/80 shadow-sm">
+                  <div className="w-16 h-16 rounded-2xl bg-slate-50 dark:bg-slate-900/60 border border-slate-200/70 dark:border-slate-700/70 flex items-center justify-center mx-auto mb-4">
+                    <Award size={32} className="text-slate-300 dark:text-slate-600" />
+                  </div>
+                  <p className="text-base font-black text-slate-800 dark:text-white">
+                    {isSomali ? 'Wax shahaado ah oo ku habboon lama helin' : 'No credentials match your active filters'}
+                  </p>
                   <button
                     type="button"
-                    onClick={(e) => {
-                      e.stopPropagation();
-                      if (confirm(isSomali ? 'Ma hubtaa inaad tirtirto diiwaankan?' : 'Delete this certificate record?')) {
-                        deleteCertificate(cert.id);
-                      }
-                    }}
-                    title={isSomali ? "Tirtir Diiwaanka" : "Delete Record"}
-                    className="w-9 h-9 rounded-xl bg-white dark:bg-slate-800 border border-slate-200/80 dark:border-slate-700 text-slate-400 hover:text-rose-600 hover:border-rose-300 dark:hover:border-rose-700 transition-colors flex items-center justify-center shrink-0 cursor-pointer"
+                    onClick={() => { setSearchTerm(''); setFilterType('All'); setFilterRecipientType('All'); setFilterStatus('All'); }}
+                    className="mt-4 h-9 px-4 rounded-xl bg-indigo-50 dark:bg-indigo-950/40 border border-indigo-200/70 dark:border-indigo-800/50 text-xs font-black uppercase tracking-wider text-[var(--color-primary)] dark:text-indigo-300 hover:bg-indigo-100 transition-colors cursor-pointer"
                   >
-                    <Trash2 size={15} />
+                    {isSomali ? 'Dib u celi shaandhada' : 'Reset filters'}
                   </button>
                 </div>
+              )}
+            </div>
+          ) : (
+            <div className="bg-white dark:bg-slate-800/95 rounded-2xl border border-slate-200/80 dark:border-slate-700/80 shadow-sm overflow-hidden animate-in fade-in duration-300">
+              <div className="overflow-x-auto">
+                <table className={`w-full ${isRTL ? 'text-right' : 'text-left'}`}>
+                  <thead className="bg-slate-50/80 dark:bg-slate-900/40 text-slate-500 dark:text-slate-400 font-black text-[10px] uppercase tracking-[0.16em] border-b border-slate-100 dark:border-slate-700/80">
+                    <tr>
+                      <th className="px-6 py-4">{isSomali ? 'Lambarka Taxanaha' : isRTL ? 'الرقم التسلسلي' : 'Serial Number'}</th>
+                      <th className="px-6 py-4">{isSomali ? 'Qofka Qaadanaya' : isRTL ? 'المستفيد' : 'Recipient'}</th>
+                      <th className="px-6 py-4">{isSomali ? 'Cinwaanka Shahaadada' : isRTL ? 'عنوان الشهادة' : 'Credential Title'}</th>
+                      <th className="px-6 py-4">{isSomali ? 'Nooca' : isRTL ? 'النوع' : 'Type'}</th>
+                      <th className="px-6 py-4 text-center">{isSomali ? 'Taariikhda' : isRTL ? 'التاريخ' : 'Issued'}</th>
+                      <th className="px-6 py-4 text-center">{t('status')}</th>
+                      <th className={`px-6 py-4 ${isRTL ? 'text-left' : 'text-right'}`}>{t('adminActions')}</th>
+                    </tr>
+                  </thead>
+                  <tbody className="divide-y divide-slate-100 dark:divide-slate-700/70">
+                    {paginatedCertificates.map(cert => (
+                      <tr
+                        key={cert.id}
+                        onClick={() => {
+                          setSelectedCertificate(cert);
+                          setIsViewModalOpen(true);
+                        }}
+                        className="hover:bg-slate-50/70 dark:hover:bg-slate-700/20 group transition-colors cursor-pointer"
+                      >
+                        <td className="px-6 py-4">
+                          <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-indigo-50/70 dark:bg-indigo-950/30 border border-indigo-200/60 dark:border-indigo-800/40 font-mono text-[11px] font-bold text-[var(--color-primary)] dark:text-indigo-300 tabular-nums">
+                            <Hash size={12} className="shrink-0" />
+                            {cert.serialNumber}
+                          </span>
+                        </td>
+                        <td className="px-6 py-4">
+                          <p className="font-black text-sm text-slate-900 dark:text-white group-hover:text-[var(--color-primary)] dark:group-hover:text-indigo-400 transition-colors">
+                            {cert.recipientName}
+                          </p>
+                          <p className="text-[10px] font-bold uppercase tracking-wider text-slate-400 mt-0.5">
+                            {cert.recipientType}
+                          </p>
+                        </td>
+                        <td className="px-6 py-4">
+                          <p className="text-xs font-bold text-slate-700 dark:text-slate-200 max-w-[260px] truncate">{cert.titleOrDegree}</p>
+                          {cert.majorOrField && (
+                            <p className="text-[11px] font-medium text-slate-400 truncate max-w-[260px] mt-0.5">{cert.majorOrField}</p>
+                          )}
+                        </td>
+                        <td className="px-6 py-4">
+                          <span className={`text-[10px] font-black uppercase tracking-wider px-2.5 py-1 rounded-lg border inline-block ${getBadgeStyle(cert.certificateType)}`}>
+                            {getTypeLabel(cert.certificateType)}
+                          </span>
+                        </td>
+                        <td className="px-6 py-4 text-center">
+                          <span className="text-xs font-bold text-slate-600 dark:text-slate-300 tabular-nums">{cert.issueDate}</span>
+                        </td>
+                        <td className="px-6 py-4 text-center">
+                          <span className={`text-[10px] font-black uppercase px-2.5 py-1 rounded-lg border inline-flex items-center gap-1 ${
+                            cert.status === 'Valid'
+                              ? 'bg-emerald-50 dark:bg-emerald-950/40 text-emerald-700 dark:text-emerald-300 border-emerald-200/70 dark:border-emerald-800/40'
+                              : 'bg-rose-50 dark:bg-rose-950/40 text-rose-700 dark:text-rose-300 border-rose-200/70 dark:border-rose-800/40'
+                          }`}>
+                            {cert.status === 'Valid' ? <CheckCircle2 size={11} /> : <XCircle size={11} />}
+                            <span>{cert.status}</span>
+                          </span>
+                        </td>
+                        <td className="px-6 py-4" onClick={e => e.stopPropagation()}>
+                          <div className={`flex ${isRTL ? 'justify-start' : 'justify-end'} gap-1`}>
+                            <button
+                              type="button"
+                              onClick={() => {
+                                setSelectedCertificate(cert);
+                                setIsViewModalOpen(true);
+                              }}
+                              title={isSomali ? 'Eeg & Daabaco' : 'View Diploma'}
+                              className="p-2 text-slate-400 hover:text-[var(--color-primary)] hover:bg-indigo-50 dark:hover:bg-slate-700 rounded-xl transition-all cursor-pointer"
+                            >
+                              <Eye size={16} />
+                            </button>
+                            <button
+                              type="button"
+                              onClick={() => handleExportPDF(cert)}
+                              title={isSomali ? "Dhoofi PDF" : "Download PDF"}
+                              className="p-2 text-slate-400 hover:text-indigo-600 hover:bg-indigo-50 dark:hover:bg-slate-700 rounded-xl transition-all cursor-pointer"
+                            >
+                              <Download size={16} />
+                            </button>
+                            {cert.status === 'Valid' ? (
+                              <button
+                                type="button"
+                                onClick={() => {
+                                  setCertToRevoke(cert);
+                                  setRevokeReason('');
+                                  setIsRevokeModalOpen(true);
+                                }}
+                                title={isSomali ? "Baabi'i Shahaadada" : "Revoke Credential"}
+                                className="p-2 text-slate-400 hover:text-rose-600 hover:bg-rose-50 dark:hover:bg-slate-700 rounded-xl transition-all cursor-pointer"
+                              >
+                                <XCircle size={16} />
+                              </button>
+                            ) : (
+                              <button
+                                type="button"
+                                onClick={() => updateCertificate({ ...cert, status: 'Valid', revocationReason: undefined })}
+                                title={isSomali ? "Dib u celi (Restore to Valid)" : "Restore Credential"}
+                                className="p-2 text-emerald-600 hover:bg-emerald-50 dark:hover:bg-slate-700 rounded-xl transition-all cursor-pointer"
+                              >
+                                <RotateCcw size={16} />
+                              </button>
+                            )}
+                            <button
+                              type="button"
+                              onClick={() => {
+                                if (confirm(isSomali ? 'Ma hubtaa inaad tirtirto diiwaankan?' : 'Delete this certificate record?')) {
+                                  deleteCertificate(cert.id);
+                                }
+                              }}
+                              title={isSomali ? "Tirtir Diiwaanka" : "Delete Record"}
+                              className="p-2 text-slate-400 hover:text-rose-600 hover:bg-rose-50 dark:hover:bg-slate-700 rounded-xl transition-all cursor-pointer"
+                            >
+                              <Trash2 size={16} />
+                            </button>
+                          </div>
+                        </td>
+                      </tr>
+                    ))}
+                    {filteredCertificates.length === 0 && (
+                      <tr>
+                        <td colSpan={7} className="py-16 text-center">
+                          <Award size={36} className="mx-auto mb-3 text-slate-300 dark:text-slate-600" />
+                          <p className="text-sm font-black text-slate-700 dark:text-slate-200">
+                            {isSomali ? 'Wax shahaado ah oo ku habboon lama helin' : 'No credentials match your active filters'}
+                          </p>
+                          <button
+                            type="button"
+                            onClick={() => { setSearchTerm(''); setFilterType('All'); setFilterRecipientType('All'); setFilterStatus('All'); }}
+                            className="mt-3 text-xs font-black uppercase tracking-wider text-[var(--color-primary)] dark:text-indigo-400 hover:underline cursor-pointer"
+                          >
+                            {isSomali ? 'Dib u celi shaandhada' : 'Reset filters'}
+                          </button>
+                        </td>
+                      </tr>
+                    )}
+                  </tbody>
+                </table>
               </div>
-            ))}
-
-            {filteredCertificates.length === 0 && (
-              <div className="col-span-full py-16 px-6 text-center bg-white dark:bg-slate-800/95 rounded-[2rem] border border-slate-200/80 dark:border-slate-700/80 shadow-sm">
-                <div className="w-16 h-16 rounded-2xl bg-slate-50 dark:bg-slate-900/60 border border-slate-200/70 dark:border-slate-700/70 flex items-center justify-center mx-auto mb-4">
-                  <Award size={32} className="text-slate-300 dark:text-slate-600" />
-                </div>
-                <p className="text-base font-black text-slate-800 dark:text-white">
-                  {isSomali ? 'Wax shahaado ah oo ku habboon lama helin' : 'No credentials match your active filters'}
-                </p>
-                <button
-                  type="button"
-                  onClick={() => { setSearchTerm(''); setFilterType('All'); setFilterRecipientType('All'); setFilterStatus('All'); }}
-                  className="mt-4 h-9 px-4 rounded-xl bg-indigo-50 dark:bg-indigo-950/40 border border-indigo-200/70 dark:border-indigo-800/50 text-xs font-black uppercase tracking-wider text-[var(--color-primary)] dark:text-indigo-300 hover:bg-indigo-100 transition-colors cursor-pointer"
-                >
-                  {isSomali ? 'Dib u celi shaandhada' : 'Reset filters'}
-                </button>
-              </div>
-            )}
-          </div>
+            </div>
+          )}
 
           {/* Pagination Controls */}
           {totalPages > 1 && (

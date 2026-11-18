@@ -40,7 +40,9 @@ import {
   GraduationCap,
   FileDown,
   DollarSign,
-  X
+  X,
+  List,
+  Eye
 } from 'lucide-react';
 import { jsPDF } from 'jspdf';
 import autoTable from 'jspdf-autotable';
@@ -63,7 +65,8 @@ export const Instructors = () => {
   const [isProfileExportOpen, setIsProfileExportOpen] = useState(false);
   const [isAllExportOpen, setIsAllExportOpen] = useState(false);
 
-  // Pagination State
+  // View & Pagination State
+  const [viewMode, setViewMode] = useState<'card' | 'table'>('card');
   const [currentPage, setCurrentPage] = useState(1);
   const itemsPerPage = 9;
   
@@ -517,87 +520,236 @@ export const Instructors = () => {
               {allSubjects.map(sub => <option key={sub} value={sub}>{sub}</option>)}
             </select>
          </div>
-         <div className="flex items-center gap-3 text-[10px] font-black uppercase tracking-widest text-gray-400 bg-white/50 dark:bg-slate-800/50 px-6 py-2.5 rounded-xl border border-dashed border-gray-200 dark:border-slate-700 ltr:ml-auto rtl:mr-auto">
-            <Users size={16} className="text-blue-500" />
-            <span>{t('activeRegistryCount')}: {filteredList.length}</span>
+         <div className="flex flex-wrap items-center gap-2.5 ltr:ml-auto rtl:mr-auto">
+            <div className="flex items-center gap-3 text-[10px] font-black uppercase tracking-widest text-gray-400 bg-white/50 dark:bg-slate-800/50 px-4 py-2.5 rounded-xl border border-dashed border-gray-200 dark:border-slate-700">
+               <Users size={16} className="text-blue-500" />
+               <span>{t('activeRegistryCount')}: {filteredList.length}</span>
+            </div>
+
+            <div
+              role="group"
+              aria-label={theme.language === 'so' ? 'Qaabka Muuqaalka' : isRTL ? 'نمط العرض' : 'View Mode'}
+              className="inline-flex items-center p-1 rounded-xl bg-white dark:bg-slate-800 border border-slate-200/80 dark:border-slate-700/80 shadow-2xs shrink-0"
+            >
+               <button
+                 type="button"
+                 onClick={() => setViewMode('card')}
+                 aria-pressed={viewMode === 'card'}
+                 className={`flex items-center gap-1.5 px-3 h-8 rounded-lg text-[10px] font-black uppercase tracking-wider transition-all whitespace-nowrap shrink-0 cursor-pointer ${
+                   viewMode === 'card'
+                     ? 'bg-[var(--color-primary)] text-white shadow-sm'
+                     : 'text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-700/70'
+                 }`}
+               >
+                 <LayoutGrid size={14} />
+                 <span>{theme.language === 'so' ? 'Muuqaal Kaar' : isRTL ? 'عرض البطاقات' : theme.language === 'am' ? 'የካርድ እይታ' : 'Card View'}</span>
+               </button>
+               <button
+                 type="button"
+                 onClick={() => setViewMode('table')}
+                 aria-pressed={viewMode === 'table'}
+                 className={`flex items-center gap-1.5 px-3 h-8 rounded-lg text-[10px] font-black uppercase tracking-wider transition-all whitespace-nowrap shrink-0 cursor-pointer ${
+                   viewMode === 'table'
+                     ? 'bg-[var(--color-primary)] text-white shadow-sm'
+                     : 'text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-700/70'
+                 }`}
+               >
+                 <List size={14} />
+                 <span>{theme.language === 'so' ? 'Liiska Shaxda' : isRTL ? 'عرض الجدول' : theme.language === 'am' ? 'የሰንጠረዥ ዝርዝር' : 'Table List'}</span>
+               </button>
+            </div>
          </div>
       </div>
 
-      {/* Registry Grid */}
-      <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-6 animate-in fade-in slide-in-from-bottom-2 duration-500">
-        {paginatedList.map(inst => (
-          <div key={inst.id} onClick={() => setViewingInstructor(inst)} className="bg-white dark:bg-slate-800 rounded-[2.5rem] p-8 border border-gray-100 dark:border-slate-700 shadow-sm group hover:shadow-2xl transition-all cursor-pointer relative overflow-hidden flex flex-col h-full border-t-8 border-t-indigo-600">
-             <div className="flex justify-between items-start mb-6">
-                <div className="flex items-center gap-4">
-                   <div className="w-16 h-16 rounded-[1.5rem] bg-indigo-50 dark:bg-indigo-900/30 text-indigo-600 flex items-center justify-center font-black text-2xl group-hover:bg-indigo-600 group-hover:text-white transition-all shadow-inner border border-white dark:border-slate-800 overflow-hidden shrink-0">
-                      {inst.avatarUrl ? (
-                         <img src={inst.avatarUrl} alt={`${inst.firstName} ${inst.lastName}`} className="w-full h-full object-cover" />
-                      ) : (
-                         <span>{inst.firstName?.[0] || 'I'}{inst.lastName?.[0] || ''}</span>
-                      )}
-                   </div>
-                   <div>
-                      <h3 className="text-xl font-black text-gray-900 dark:text-white leading-tight group-hover:text-indigo-600 transition-colors">
-                        {getInstructorDisplayName(inst)}
-                      </h3>
-                      <p className="text-[10px] font-mono font-black text-indigo-500 bg-indigo-50 dark:bg-indigo-900/30 px-2 py-0.5 rounded-lg border border-indigo-100 mt-1 uppercase inline-block">
-                        {t('staffId')}: {inst.id.slice(0,5).toUpperCase()}
-                      </p>
-                   </div>
-                </div>
-                <span className={`px-4 py-1.5 rounded-xl text-[9px] font-black uppercase tracking-widest border transition-all ${inst.status === 'Active' ? 'bg-emerald-50 text-emerald-600 border-emerald-100 dark:bg-emerald-950/40 dark:border-emerald-800' : 'bg-rose-50 text-rose-600 border-rose-100 dark:bg-rose-950/40 dark:border-rose-800'}`}>
-                  {getStatusLabel(inst.status)}
-                </span>
-             </div>
+      {/* Registry Grid / Table List */}
+      {viewMode === 'card' ? (
+        <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-6 animate-in fade-in slide-in-from-bottom-2 duration-500">
+          {paginatedList.map(inst => (
+            <div key={inst.id} onClick={() => setViewingInstructor(inst)} className="bg-white dark:bg-slate-800 rounded-[2.5rem] p-8 border border-gray-100 dark:border-slate-700 shadow-sm group hover:shadow-2xl transition-all cursor-pointer relative overflow-hidden flex flex-col h-full border-t-8 border-t-indigo-600">
+               <div className="flex justify-between items-start mb-6">
+                  <div className="flex items-center gap-4">
+                     <div className="w-16 h-16 rounded-[1.5rem] bg-indigo-50 dark:bg-indigo-900/30 text-indigo-600 flex items-center justify-center font-black text-2xl group-hover:bg-indigo-600 group-hover:text-white transition-all shadow-inner border border-white dark:border-slate-800 overflow-hidden shrink-0">
+                        {inst.avatarUrl ? (
+                           <img src={inst.avatarUrl} alt={`${inst.firstName} ${inst.lastName}`} className="w-full h-full object-cover" />
+                        ) : (
+                           <span>{inst.firstName?.[0] || 'I'}{inst.lastName?.[0] || ''}</span>
+                        )}
+                     </div>
+                     <div>
+                        <h3 className="text-xl font-black text-gray-900 dark:text-white leading-tight group-hover:text-indigo-600 transition-colors">
+                          {getInstructorDisplayName(inst)}
+                        </h3>
+                        <p className="text-[10px] font-mono font-black text-indigo-500 bg-indigo-50 dark:bg-indigo-900/30 px-2 py-0.5 rounded-lg border border-indigo-100 mt-1 uppercase inline-block">
+                          {t('staffId')}: {inst.id.slice(0,5).toUpperCase()}
+                        </p>
+                     </div>
+                  </div>
+                  <span className={`px-4 py-1.5 rounded-xl text-[9px] font-black uppercase tracking-widest border transition-all ${inst.status === 'Active' ? 'bg-emerald-50 text-emerald-600 border-emerald-100 dark:bg-emerald-950/40 dark:border-emerald-800' : 'bg-rose-50 text-rose-600 border-rose-100 dark:bg-rose-950/40 dark:border-rose-800'}`}>
+                    {getStatusLabel(inst.status)}
+                  </span>
+               </div>
 
-             <div className="space-y-4 flex-1">
-                <div className="flex items-center gap-4">
-                   <div className="p-2.5 bg-slate-50 dark:bg-slate-900 rounded-xl text-slate-400 group-hover:text-blue-500 transition-colors shrink-0"><Building2 size={18}/></div>
-                   <div>
-                      <p className="text-[9px] font-black text-gray-400 uppercase tracking-widest leading-none mb-1">{t('facultyAssignment')}</p>
-                      <p className="text-sm font-bold text-gray-700 dark:text-gray-300">{inst.faculty} • {inst.program}</p>
-                   </div>
-                </div>
-                <div className="flex items-center gap-4">
-                   <div className="p-2.5 bg-slate-50 dark:bg-slate-900 rounded-xl text-slate-400 group-hover:text-amber-500 transition-colors shrink-0"><Briefcase size={18}/></div>
-                   <div>
-                      <p className="text-[9px] font-black text-gray-400 uppercase tracking-widest leading-none mb-1">{t('coreDiscipline')}</p>
-                      <p className="text-sm font-bold text-gray-700 dark:text-gray-300">{inst.subject}</p>
-                   </div>
-                </div>
-                <div className="flex items-center gap-4">
-                   <div className="p-2.5 bg-emerald-50 dark:bg-emerald-900/30 rounded-xl text-emerald-600 shrink-0"><DollarSign size={18}/></div>
-                   <div>
-                      <p className="text-[9px] font-black text-gray-400 uppercase tracking-widest leading-none mb-1">{t('monthlyPayroll')}</p>
-                      <p className="text-sm font-bold text-gray-700 dark:text-gray-300">${(inst.salary || 0).toLocaleString()}</p>
-                   </div>
-                </div>
-             </div>
+               <div className="space-y-4 flex-1">
+                  <div className="flex items-center gap-4">
+                     <div className="p-2.5 bg-slate-50 dark:bg-slate-900 rounded-xl text-slate-400 group-hover:text-blue-500 transition-colors shrink-0"><Building2 size={18}/></div>
+                     <div>
+                        <p className="text-[9px] font-black text-gray-400 uppercase tracking-widest leading-none mb-1">{t('facultyAssignment')}</p>
+                        <p className="text-sm font-bold text-gray-700 dark:text-gray-300">{inst.faculty} • {inst.program}</p>
+                     </div>
+                  </div>
+                  <div className="flex items-center gap-4">
+                     <div className="p-2.5 bg-slate-50 dark:bg-slate-900 rounded-xl text-slate-400 group-hover:text-amber-500 transition-colors shrink-0"><Briefcase size={18}/></div>
+                     <div>
+                        <p className="text-[9px] font-black text-gray-400 uppercase tracking-widest leading-none mb-1">{t('coreDiscipline')}</p>
+                        <p className="text-sm font-bold text-gray-700 dark:text-gray-300">{inst.subject}</p>
+                     </div>
+                  </div>
+                  <div className="flex items-center gap-4">
+                     <div className="p-2.5 bg-emerald-50 dark:bg-emerald-900/30 rounded-xl text-emerald-600 shrink-0"><DollarSign size={18}/></div>
+                     <div>
+                        <p className="text-[9px] font-black text-gray-400 uppercase tracking-widest leading-none mb-1">{t('monthlyPayroll')}</p>
+                        <p className="text-sm font-bold text-gray-700 dark:text-gray-300">${(inst.salary || 0).toLocaleString()}</p>
+                     </div>
+                  </div>
+               </div>
 
-             <div className="flex justify-between items-center pt-8 mt-8 border-t border-gray-50 dark:border-slate-700">
-                <span className="text-[10px] font-black uppercase text-indigo-600 flex items-center gap-2 group-hover:translate-x-1 rtl:group-hover:-translate-x-1 transition-transform">
-                  <span>{t('viewProfessionalDossier')}</span> 
-                  {isRTL ? <ArrowLeft size={14}/> : <ArrowRight size={14}/>}
-                </span>
-                <div className="flex gap-1 opacity-0 group-hover:opacity-100 transition-all translate-y-2 group-hover:translate-y-0">
-                   <button onClick={(e) => handleOpenEdit(e, inst)} className="p-2.5 text-gray-400 hover:text-indigo-600 hover:bg-indigo-50 dark:hover:bg-slate-700 rounded-xl transition-all"><Pencil size={18}/></button>
-                   <button onClick={(e) => handleDeleteRequest(e, inst)} className="p-2.5 text-gray-400 hover:text-rose-600 hover:bg-rose-50 dark:hover:bg-slate-700 rounded-xl transition-all"><Trash2 size={18}/></button>
-                </div>
-             </div>
+               <div className="flex justify-between items-center pt-8 mt-8 border-t border-gray-50 dark:border-slate-700">
+                  <span className="text-[10px] font-black uppercase text-indigo-600 flex items-center gap-2 group-hover:translate-x-1 rtl:group-hover:-translate-x-1 transition-transform">
+                    <span>{t('viewProfessionalDossier')}</span> 
+                    {isRTL ? <ArrowLeft size={14}/> : <ArrowRight size={14}/>}
+                  </span>
+                  <div className="flex gap-1 opacity-0 group-hover:opacity-100 transition-all translate-y-2 group-hover:translate-y-0">
+                     <button onClick={(e) => handleOpenEdit(e, inst)} className="p-2.5 text-gray-400 hover:text-indigo-600 hover:bg-indigo-50 dark:hover:bg-slate-700 rounded-xl transition-all"><Pencil size={18}/></button>
+                     <button onClick={(e) => handleDeleteRequest(e, inst)} className="p-2.5 text-gray-400 hover:text-rose-600 hover:bg-rose-50 dark:hover:bg-slate-700 rounded-xl transition-all"><Trash2 size={18}/></button>
+                  </div>
+               </div>
 
-             <div className={`absolute top-[-10%] ${isRTL ? 'left-[-5%]' : 'right-[-5%]'} p-4 opacity-5 pointer-events-none group-hover:scale-125 group-hover:rotate-12 transition-transform duration-500`}>
-                <Award size={180} />
+               <div className={`absolute top-[-10%] ${isRTL ? 'left-[-5%]' : 'right-[-5%]'} p-4 opacity-5 pointer-events-none group-hover:scale-125 group-hover:rotate-12 transition-transform duration-500`}>
+                  <Award size={180} />
+               </div>
+            </div>
+          ))}
+          {filteredList.length === 0 && (
+             <div className="col-span-full py-32 text-center bg-white dark:bg-slate-800 rounded-[3rem] border border-gray-100 dark:border-slate-700 shadow-sm opacity-60">
+                <FilterX size={48} className="mx-auto mb-4 text-gray-300" />
+                <p className="text-lg font-bold">{t('noStaffMatch')}</p>
+                <button onClick={() => { setSearchTerm(''); setFilterSubject('All'); }} className="mt-4 text-indigo-600 font-black uppercase text-[10px] tracking-widest hover:underline">{t('clearFilters')}</button>
              </div>
+          )}
+        </div>
+      ) : (
+        <div className="bg-white dark:bg-slate-800 rounded-[2rem] shadow-sm border border-slate-200/80 dark:border-slate-700/80 overflow-hidden animate-in fade-in duration-300">
+          <div className="overflow-x-auto">
+            <table className={`w-full ${isRTL ? 'text-right' : 'text-left'}`}>
+              <thead className="bg-slate-50/80 dark:bg-slate-900/40 text-slate-500 dark:text-slate-400 font-black text-[10px] uppercase tracking-[0.16em] border-b border-slate-100 dark:border-slate-700/80">
+                <tr>
+                  <th className="px-6 py-4">{t('staffId')}</th>
+                  <th className="px-6 py-4">{t('facultyAssignment')}</th>
+                  <th className="px-6 py-4">{t('coreDiscipline')}</th>
+                  <th className="px-6 py-4 text-end">{t('monthlyPayroll')}</th>
+                  <th className="px-6 py-4 text-center">{t('status')}</th>
+                  <th className={`px-6 py-4 ${isRTL ? 'text-left' : 'text-right'}`}>{t('adminActions')}</th>
+                </tr>
+              </thead>
+              <tbody className="divide-y divide-slate-100 dark:divide-slate-700/70">
+                {paginatedList.map(inst => (
+                  <tr
+                    key={inst.id}
+                    onClick={() => setViewingInstructor(inst)}
+                    className="hover:bg-slate-50/70 dark:hover:bg-slate-700/20 group transition-colors cursor-pointer"
+                  >
+                    <td className="px-6 py-4">
+                      <div className="flex items-center gap-3 min-w-0">
+                        <div className="w-10 h-10 rounded-xl bg-indigo-50 dark:bg-indigo-900/30 text-indigo-600 dark:text-indigo-300 flex items-center justify-center font-black text-xs border border-indigo-100 dark:border-indigo-800/50 overflow-hidden shrink-0">
+                          {inst.avatarUrl ? (
+                            <img src={inst.avatarUrl} alt={`${inst.firstName} ${inst.lastName}`} className="w-full h-full object-cover" />
+                          ) : (
+                            <span>{inst.firstName?.[0] || 'I'}{inst.lastName?.[0] || ''}</span>
+                          )}
+                        </div>
+                        <div className="min-w-0">
+                          <p className="font-black text-sm text-slate-900 dark:text-white group-hover:text-indigo-600 dark:group-hover:text-indigo-400 transition-colors truncate">
+                            {getInstructorDisplayName(inst)}
+                          </p>
+                          <p className="text-[10px] font-mono font-bold text-slate-400 uppercase mt-0.5 tabular-nums">
+                            {inst.id.slice(0, 5).toUpperCase()} • {inst.email}
+                          </p>
+                        </div>
+                      </div>
+                    </td>
+                    <td className="px-6 py-4">
+                      <p className="text-xs font-bold text-slate-700 dark:text-slate-200">{inst.faculty}</p>
+                      <p className="text-[11px] font-medium text-slate-400 mt-0.5">{inst.program}</p>
+                    </td>
+                    <td className="px-6 py-4">
+                      <span className="inline-flex items-center px-2.5 py-1 rounded-lg text-[11px] font-bold bg-indigo-50 dark:bg-indigo-950/40 text-indigo-700 dark:text-indigo-300 border border-indigo-100 dark:border-indigo-800/50">
+                        {inst.subject}
+                      </span>
+                    </td>
+                    <td className="px-6 py-4 text-end">
+                      <span className="text-sm font-black text-emerald-600 dark:text-emerald-400 tabular-nums">
+                        ${(inst.salary || 0).toLocaleString()}
+                      </span>
+                    </td>
+                    <td className="px-6 py-4 text-center">
+                      <span className={`inline-flex px-3 py-1 rounded-full text-[9px] font-black uppercase tracking-widest border ${
+                        inst.status === 'Active'
+                          ? 'bg-emerald-50 text-emerald-600 border-emerald-100 dark:bg-emerald-950/40 dark:border-emerald-800 dark:text-emerald-400'
+                          : 'bg-rose-50 text-rose-600 border-rose-100 dark:bg-rose-950/40 dark:border-rose-800 dark:text-rose-400'
+                      }`}>
+                        {getStatusLabel(inst.status)}
+                      </span>
+                    </td>
+                    <td className="px-6 py-4" onClick={e => e.stopPropagation()}>
+                      <div className={`flex ${isRTL ? 'justify-start' : 'justify-end'} gap-1`}>
+                        <button
+                          type="button"
+                          onClick={() => setViewingInstructor(inst)}
+                          className="p-2 text-slate-400 hover:text-indigo-600 hover:bg-indigo-50 dark:hover:bg-slate-700 rounded-xl transition-all cursor-pointer"
+                          title={t('viewProfessionalDossier')}
+                        >
+                          <Eye size={16} />
+                        </button>
+                        <button
+                          type="button"
+                          onClick={(e) => handleOpenEdit(e, inst)}
+                          className="p-2 text-slate-400 hover:text-blue-600 hover:bg-blue-50 dark:hover:bg-slate-700 rounded-xl transition-all cursor-pointer"
+                          title={t('updateAcademicDossier') || 'Edit'}
+                        >
+                          <Pencil size={16} />
+                        </button>
+                        <button
+                          type="button"
+                          onClick={(e) => handleDeleteRequest(e, inst)}
+                          className="p-2 text-slate-400 hover:text-rose-600 hover:bg-rose-50 dark:hover:bg-slate-700 rounded-xl transition-all cursor-pointer"
+                          title={t('securityPurge') || 'Delete'}
+                        >
+                          <Trash2 size={16} />
+                        </button>
+                      </div>
+                    </td>
+                  </tr>
+                ))}
+                {filteredList.length === 0 && (
+                  <tr>
+                    <td colSpan={6} className="py-20 text-center">
+                      <FilterX size={40} className="mx-auto mb-3 text-slate-300 dark:text-slate-600" />
+                      <p className="text-sm font-bold text-slate-600 dark:text-slate-300">{t('noStaffMatch')}</p>
+                      <button
+                        type="button"
+                        onClick={() => { setSearchTerm(''); setFilterSubject('All'); }}
+                        className="mt-3 text-indigo-600 dark:text-indigo-400 font-black uppercase text-[10px] tracking-widest hover:underline cursor-pointer"
+                      >
+                        {t('clearFilters')}
+                      </button>
+                    </td>
+                  </tr>
+                )}
+              </tbody>
+            </table>
           </div>
-        ))}
-        {filteredList.length === 0 && (
-           <div className="col-span-full py-32 text-center bg-white dark:bg-slate-800 rounded-[3rem] border border-gray-100 dark:border-slate-700 shadow-sm opacity-60">
-              <FilterX size={48} className="mx-auto mb-4 text-gray-300" />
-              <p className="text-lg font-bold">{t('noStaffMatch')}</p>
-              <button onClick={() => { setSearchTerm(''); setFilterSubject('All'); }} className="mt-4 text-indigo-600 font-black uppercase text-[10px] tracking-widest hover:underline">{t('clearFilters')}</button>
-           </div>
-        )}
-      </div>
+        </div>
+      )}
 
       {totalPages > 1 && (
         <div className="flex justify-center items-center gap-2 mt-8 mb-4">

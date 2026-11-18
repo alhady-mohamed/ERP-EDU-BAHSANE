@@ -515,7 +515,7 @@ const LayoutContent = () => {
                     </p>
                  </div>
                  <div className="relative shrink-0">
-                   <div className="w-9 h-9 rounded-xl bg-slate-100 dark:bg-slate-700 overflow-hidden border-2 border-[var(--color-primary)] group-hover:ring-4 group-hover:ring-[var(--color-primary)]/10 transition-all shadow-xs">
+                   <div className="w-9 h-9 rounded-[20px] bg-slate-100 dark:bg-slate-700 overflow-hidden border-[2.6px] [border-style:groove] border-[var(--color-primary)] group-hover:ring-4 group-hover:ring-[var(--color-primary)]/10 transition-all shadow-xs">
                       <img 
                         src={(userProfile.avatarUrl && !userProfile.avatarUrl.includes('picsum.photos')) ? userProfile.avatarUrl : getInitialsAvatar(userProfile.name)} 
                         alt={userProfile.name} 

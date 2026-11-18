@@ -8,7 +8,7 @@ import {
   Zap, FileSpreadsheet, Fingerprint, GraduationCap, ClipboardCheck, 
   MessageCircle, Smile, Frown, Calendar, Clock, UserCheck, 
   FileBadge, FileType, History as TimelineIcon, ShieldAlert,
-  FileDown, Presentation, X
+  FileDown, Presentation, X, LayoutGrid, List
 } from 'lucide-react';
 import { jsPDF } from 'jspdf';
 import autoTable from 'jspdf-autotable';
@@ -62,7 +62,8 @@ export const Students = () => {
   const [isDossierExportOpen, setIsDossierExportOpen] = useState(false);
   const [isExportMenuOpen, setIsExportMenuOpen] = useState(false);
   
-  // Pagination State
+  // View & Pagination State
+  const [viewMode, setViewMode] = useState<'table' | 'card'>('table');
   const [currentPage, setCurrentPage] = useState(1);
   const itemsPerPage = 12;
 
@@ -506,62 +507,97 @@ export const Students = () => {
             )}
           </div>
 
-          {(canImportStudents || canExportStudents) && (
-            <div className="flex flex-wrap sm:flex-nowrap items-center gap-1 p-1 rounded-xl bg-white dark:bg-slate-800 border border-slate-200/80 dark:border-slate-700/80 shadow-2xs shrink-0">
-              {canImportStudents && (
-                <button
-                  onClick={() => { setImportStep('input'); setIsImportModalOpen(true); }}
-                  className="flex-1 sm:flex-initial flex items-center justify-center gap-2 px-3.5 h-8 rounded-lg text-[10px] font-black uppercase tracking-wider text-indigo-600 dark:text-indigo-400 hover:bg-indigo-50 dark:hover:bg-indigo-900/30 transition-all group"
-                >
-                  <FileSpreadsheet size={15} className="group-hover:scale-110 transition-transform" />
-                  <span>{t('bulkSync')}</span>
-                </button>
-              )}
-              {canImportStudents && canExportStudents && (
-                <div className="hidden sm:block w-px h-5 bg-slate-200 dark:bg-slate-700 mx-0.5" />
-              )}
-              {canExportStudents && (
-                <div className="relative flex-1 sm:flex-initial">
-                  <button
-                    onClick={() => setIsExportMenuOpen(!isExportMenuOpen)}
-                    className="w-full sm:w-auto flex items-center justify-center gap-2 px-3.5 h-8 rounded-lg text-[10px] font-black uppercase tracking-wider text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-700/70 transition-all"
-                  >
-                    <Download size={15} />
-                    <span>{t('registryExport')}</span>
-                    <ChevronDown size={13} className={`transition-transform duration-200 ${isExportMenuOpen ? 'rotate-180' : ''}`} />
-                  </button>
-                  {isExportMenuOpen && (
-                    <>
-                      <div className="fixed inset-0 z-20" onClick={() => setIsExportMenuOpen(false)}></div>
-                      <div className={`absolute ${isRTL ? 'left-0' : 'right-0'} mt-2.5 w-64 bg-white dark:bg-slate-800 rounded-2xl shadow-2xl z-30 border border-slate-200/80 dark:border-slate-700 p-2 overflow-hidden animate-in fade-in zoom-in-95 duration-200`}>
-                        <div className="px-3.5 py-2.5 text-[9px] font-black text-slate-400 uppercase tracking-widest border-b border-slate-100 dark:border-slate-700 mb-1">
-                          {t('institutionalAuditFormats')}
-                        </div>
-                        <button onClick={handleExportCSV} className="w-full text-start px-3.5 py-2.5 text-sm flex items-center gap-3 hover:bg-emerald-50 dark:hover:bg-emerald-900/20 rounded-xl transition-colors group">
-                          <div className="p-2 bg-emerald-100 dark:bg-emerald-900/30 text-emerald-600 rounded-lg group-hover:scale-110 transition-transform">
-                            <FileText size={16} />
-                          </div>
-                          <div className="flex flex-col">
-                            <span className="font-black text-xs text-slate-900 dark:text-white">{t('registryCsv')}</span>
-                            <span className="text-[9px] text-slate-400 uppercase font-bold tracking-tight">{t('excelCompatible')}</span>
-                          </div>
-                        </button>
-                        <button onClick={handleExportPDF} className="w-full text-start px-3.5 py-2.5 text-sm flex items-center gap-3 hover:bg-rose-50 dark:hover:bg-rose-900/20 rounded-xl transition-colors group">
-                          <div className="p-2 bg-rose-100 dark:bg-rose-900/30 text-rose-600 rounded-lg group-hover:scale-110 transition-transform">
-                            <FileBadge size={16} />
-                          </div>
-                          <div className="flex flex-col">
-                            <span className="font-black text-xs text-slate-900 dark:text-white">{t('registryPdf')}</span>
-                            <span className="text-[9px] text-slate-400 uppercase font-bold tracking-tight">{t('officialAuditLog')}</span>
-                          </div>
-                        </button>
-                      </div>
-                    </>
-                  )}
-                </div>
-              )}
+          <div className="flex flex-wrap items-center gap-2.5 shrink-0">
+            <div
+              role="group"
+              aria-label={theme.language === 'so' ? 'Qaabka Muuqaalka' : isRTL ? 'نمط العرض' : 'View Mode'}
+              className="inline-flex items-center p-1 rounded-xl bg-white dark:bg-slate-800 border border-slate-200/80 dark:border-slate-700/80 shadow-2xs shrink-0"
+            >
+              <button
+                type="button"
+                onClick={() => setViewMode('card')}
+                aria-pressed={viewMode === 'card'}
+                className={`flex items-center gap-1.5 px-3 h-8 rounded-lg text-[10px] font-black uppercase tracking-wider transition-all whitespace-nowrap shrink-0 cursor-pointer ${
+                  viewMode === 'card'
+                    ? 'bg-[var(--color-primary)] text-white shadow-sm'
+                    : 'text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-700/70'
+                }`}
+              >
+                <LayoutGrid size={14} />
+                <span>{theme.language === 'so' ? 'Muuqaal Kaar' : isRTL ? 'عرض البطاقات' : theme.language === 'am' ? 'የካርድ እይታ' : 'Card View'}</span>
+              </button>
+              <button
+                type="button"
+                onClick={() => setViewMode('table')}
+                aria-pressed={viewMode === 'table'}
+                className={`flex items-center gap-1.5 px-3 h-8 rounded-lg text-[10px] font-black uppercase tracking-wider transition-all whitespace-nowrap shrink-0 cursor-pointer ${
+                  viewMode === 'table'
+                    ? 'bg-[var(--color-primary)] text-white shadow-sm'
+                    : 'text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-700/70'
+                }`}
+              >
+                <List size={14} />
+                <span>{theme.language === 'so' ? 'Liiska Shaxda' : isRTL ? 'عرض الجدول' : theme.language === 'am' ? 'የሰንጠረዥ ዝርዝር' : 'Table List'}</span>
+              </button>
             </div>
-          )}
+
+            {(canImportStudents || canExportStudents) && (
+              <div className="flex flex-wrap sm:flex-nowrap items-center gap-1 p-1 rounded-xl bg-white dark:bg-slate-800 border border-slate-200/80 dark:border-slate-700/80 shadow-2xs shrink-0">
+                {canImportStudents && (
+                  <button
+                    onClick={() => { setImportStep('input'); setIsImportModalOpen(true); }}
+                    className="flex-1 sm:flex-initial flex items-center justify-center gap-2 px-3.5 h-8 rounded-lg text-[10px] font-black uppercase tracking-wider text-indigo-600 dark:text-indigo-400 hover:bg-indigo-50 dark:hover:bg-indigo-900/30 transition-all group"
+                  >
+                    <FileSpreadsheet size={15} className="group-hover:scale-110 transition-transform" />
+                    <span>{t('bulkSync')}</span>
+                  </button>
+                )}
+                {canImportStudents && canExportStudents && (
+                  <div className="hidden sm:block w-px h-5 bg-slate-200 dark:bg-slate-700 mx-0.5" />
+                )}
+                {canExportStudents && (
+                  <div className="relative flex-1 sm:flex-initial">
+                    <button
+                      onClick={() => setIsExportMenuOpen(!isExportMenuOpen)}
+                      className="w-full sm:w-auto flex items-center justify-center gap-2 px-3.5 h-8 rounded-lg text-[10px] font-black uppercase tracking-wider text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-700/70 transition-all"
+                    >
+                      <Download size={15} />
+                      <span>{t('registryExport')}</span>
+                      <ChevronDown size={13} className={`transition-transform duration-200 ${isExportMenuOpen ? 'rotate-180' : ''}`} />
+                    </button>
+                    {isExportMenuOpen && (
+                      <>
+                        <div className="fixed inset-0 z-20" onClick={() => setIsExportMenuOpen(false)}></div>
+                        <div className={`absolute ${isRTL ? 'left-0' : 'right-0'} mt-2.5 w-64 bg-white dark:bg-slate-800 rounded-2xl shadow-2xl z-30 border border-slate-200/80 dark:border-slate-700 p-2 overflow-hidden animate-in fade-in zoom-in-95 duration-200`}>
+                          <div className="px-3.5 py-2.5 text-[9px] font-black text-slate-400 uppercase tracking-widest border-b border-slate-100 dark:border-slate-700 mb-1">
+                            {t('institutionalAuditFormats')}
+                          </div>
+                          <button onClick={handleExportCSV} className="w-full text-start px-3.5 py-2.5 text-sm flex items-center gap-3 hover:bg-emerald-50 dark:hover:bg-emerald-900/20 rounded-xl transition-colors group">
+                            <div className="p-2 bg-emerald-100 dark:bg-emerald-900/30 text-emerald-600 rounded-lg group-hover:scale-110 transition-transform">
+                              <FileText size={16} />
+                            </div>
+                            <div className="flex flex-col">
+                              <span className="font-black text-xs text-slate-900 dark:text-white">{t('registryCsv')}</span>
+                              <span className="text-[9px] text-slate-400 uppercase font-bold tracking-tight">{t('excelCompatible')}</span>
+                            </div>
+                          </button>
+                          <button onClick={handleExportPDF} className="w-full text-start px-3.5 py-2.5 text-sm flex items-center gap-3 hover:bg-rose-50 dark:hover:bg-rose-900/20 rounded-xl transition-colors group">
+                            <div className="p-2 bg-rose-100 dark:bg-rose-900/30 text-rose-600 rounded-lg group-hover:scale-110 transition-transform">
+                              <FileBadge size={16} />
+                            </div>
+                            <div className="flex flex-col">
+                              <span className="font-black text-xs text-slate-900 dark:text-white">{t('registryPdf')}</span>
+                              <span className="text-[9px] text-slate-400 uppercase font-bold tracking-tight">{t('officialAuditLog')}</span>
+                            </div>
+                          </button>
+                        </div>
+                      </>
+                    )}
+                  </div>
+                )}
+              </div>
+            )}
+          </div>
         </div>
       </div>
 
@@ -608,97 +644,218 @@ export const Students = () => {
         </div>
       </div>
 
-      {/* Table */}
-      <div className="bg-white dark:bg-slate-800 rounded-[2.5rem] shadow-sm border border-gray-100 dark:border-slate-700 overflow-hidden">
-        <div className="overflow-x-auto">
-          <table className="w-full text-left">
-            <thead className="bg-gray-50/50 dark:bg-slate-700/30 text-gray-500 font-bold text-[10px] uppercase tracking-[0.2em]">
-              <tr>
-                <th className={`px-8 py-5 ${isRTL ? 'text-right' : 'text-left'}`}>{t('registryId')}</th>
-                <th className={`px-6 py-5 ${isRTL ? 'text-right' : 'text-left'}`}>{t('studentIdentity')}</th>
-                <th className="px-6 py-5 text-center">{t('cycle')}</th>
-                <th className="px-6 py-5 text-center">{t('gpa')}</th>
-                <th className="px-6 py-5 text-center">{t('semesterFee')}</th>
-                <th className="px-6 py-5 text-center">{t('status')}</th>
-                <th className={`px-6 py-5 ${isRTL ? 'text-left pl-8' : 'text-right pr-8'}`}>{t('adminActions')}</th>
-              </tr>
-            </thead>
-            <tbody className="divide-y divide-gray-100 dark:divide-slate-700">
-              {paginatedStudents.map((student) => {
-                const stats = getStudentAnalytics(student);
-                return (
-                  <tr key={student.id} className="hover:bg-gray-50/50 dark:hover:bg-slate-700/20 group transition-colors cursor-pointer" onClick={() => setViewingStudent(student)}>
-                    <td className={`px-8 py-5 ${isRTL ? 'text-right' : 'text-left'}`}>
-                      <span className="text-[10px] font-mono font-black text-gray-400 bg-gray-50 dark:bg-slate-900 px-2 py-1 rounded-lg border border-gray-100 dark:border-slate-800">
-                        {student.studentId}
-                      </span>
-                    </td>
-                    <td className={`px-6 py-5 ${isRTL ? 'text-right' : 'text-left'}`}>
-                      <div>
-                        <p className="font-black text-sm text-gray-900 dark:text-white leading-tight">{student.firstName} {student.lastName}</p>
-                        <p className="text-[9px] font-bold text-gray-400 uppercase mt-0.5">{student.program}</p>
+      {/* Table or Card Grid */}
+      {viewMode === 'table' ? (
+        <div className="bg-white dark:bg-slate-800 rounded-[2.5rem] shadow-sm border border-gray-100 dark:border-slate-700 overflow-hidden">
+          <div className="overflow-x-auto">
+            <table className="w-full text-left">
+              <thead className="bg-gray-50/50 dark:bg-slate-700/30 text-gray-500 font-bold text-[10px] uppercase tracking-[0.2em]">
+                <tr>
+                  <th className={`px-8 py-5 ${isRTL ? 'text-right' : 'text-left'}`}>{t('registryId')}</th>
+                  <th className={`px-6 py-5 ${isRTL ? 'text-right' : 'text-left'}`}>{t('studentIdentity')}</th>
+                  <th className="px-6 py-5 text-center">{t('cycle')}</th>
+                  <th className="px-6 py-5 text-center">{t('gpa')}</th>
+                  <th className="px-6 py-5 text-center">{t('semesterFee')}</th>
+                  <th className="px-6 py-5 text-center">{t('status')}</th>
+                  <th className={`px-6 py-5 ${isRTL ? 'text-left pl-8' : 'text-right pr-8'}`}>{t('adminActions')}</th>
+                </tr>
+              </thead>
+              <tbody className="divide-y divide-gray-100 dark:divide-slate-700">
+                {paginatedStudents.map((student) => {
+                  const stats = getStudentAnalytics(student);
+                  return (
+                    <tr key={student.id} className="hover:bg-gray-50/50 dark:hover:bg-slate-700/20 group transition-colors cursor-pointer" onClick={() => setViewingStudent(student)}>
+                      <td className={`px-8 py-5 ${isRTL ? 'text-right' : 'text-left'}`}>
+                        <span className="text-[10px] font-mono font-black text-gray-400 bg-gray-50 dark:bg-slate-900 px-2 py-1 rounded-lg border border-gray-100 dark:border-slate-800">
+                          {student.studentId}
+                        </span>
+                      </td>
+                      <td className={`px-6 py-5 ${isRTL ? 'text-right' : 'text-left'}`}>
+                        <div>
+                          <p className="font-black text-sm text-gray-900 dark:text-white leading-tight">{student.firstName} {student.lastName}</p>
+                          <p className="text-[9px] font-bold text-gray-400 uppercase mt-0.5">{student.program}</p>
+                        </div>
+                      </td>
+                      <td className="px-6 py-5 text-center">
+                        <span className="text-[10px] font-black text-indigo-600 bg-indigo-50 dark:bg-indigo-900/30 dark:text-indigo-400 px-2.5 py-1 rounded-lg border border-indigo-100 dark:border-indigo-850">
+                          Y{stats.level.year} S{stats.level.semester}
+                        </span>
+                      </td>
+                      <td className="px-6 py-5 text-center">
+                        <span className={`text-sm font-black tabular-nums ${parseFloat(stats.gpa) >= 3 ? 'text-emerald-600 dark:text-emerald-400' : parseFloat(stats.gpa) >= 2 ? 'text-amber-600 dark:text-amber-400' : 'text-rose-600 dark:text-rose-400'}`}>
+                          {stats.gpa}
+                        </span>
+                      </td>
+                      <td className="px-6 py-5 text-center">
+                        <span className="text-sm font-black text-gray-700 dark:text-gray-300 tabular-nums">
+                          ${(student.tuitionFee || 0).toLocaleString()}
+                        </span>
+                      </td>
+                      <td className="px-6 py-5 text-center">
+                        <span className={`px-3 py-1 rounded-full text-[9px] font-black uppercase tracking-widest border ${getStatusStyles(student.status)}`}>
+                          {getStatusLabel(student.status)}
+                        </span>
+                      </td>
+                      <td className={`px-6 py-5 ${isRTL ? 'text-left pl-8' : 'text-right pr-8'}`} onClick={e => e.stopPropagation()}>
+                        <div className={`flex ${isRTL ? 'justify-start' : 'justify-end'} gap-1 opacity-0 group-hover:opacity-100 transition-opacity`}>
+                           <button onClick={() => setViewingStudent(student)} className="p-2 text-gray-400 hover:text-indigo-600 hover:bg-indigo-50 dark:hover:bg-slate-700 rounded-xl transition-all" title={t('certifiedStudentDossier')}><Eye size={18}/></button>
+                           {canUpdateStudent && (
+                             <>
+                               <button onClick={() => handleOpenEdit(student)} className="p-2 text-gray-400 hover:text-blue-600 hover:bg-blue-50 dark:hover:bg-slate-700 rounded-xl transition-all" title={t('updateAcademicDossier')}><Pencil size={18}/></button>
+                               <button onClick={() => handleDeleteRequest(student)} className="p-2 text-gray-400 hover:text-rose-600 hover:bg-rose-50 dark:hover:bg-slate-700 rounded-xl transition-all" title={t('securityPurge')}><Trash2 size={18}/></button>
+                             </>
+                           )}
+                        </div>
+                      </td>
+                    </tr>
+                  );
+                })}
+              </tbody>
+            </table>
+            
+            {totalPages > 1 && (
+              <div className="flex justify-center items-center gap-2 mt-8 mb-6">
+                <button
+                  onClick={() => setCurrentPage(prev => Math.max(prev - 1, 1))}
+                  disabled={currentPage === 1}
+                  className="w-10 h-10 flex items-center justify-center rounded-xl bg-gray-50 text-gray-400 hover:bg-gray-100 hover:text-gray-900 dark:bg-slate-800 dark:hover:bg-slate-700 disabled:opacity-50 transition-colors"
+                >
+                  {isRTL ? <ChevronRight size={16} /> : <ChevronLeft size={16} />}
+                </button>
+                <span className="text-[11px] font-black uppercase text-gray-500 tracking-[0.2em] px-4">
+                  {t('pageOf')} {currentPage} / {totalPages}
+                </span>
+                <button
+                  onClick={() => setCurrentPage(prev => Math.min(prev + 1, totalPages))}
+                  disabled={currentPage === totalPages}
+                  className="w-10 h-10 flex items-center justify-center rounded-xl bg-gray-50 text-gray-400 hover:bg-gray-100 hover:text-gray-900 dark:bg-slate-800 dark:hover:bg-slate-700 disabled:opacity-50 transition-colors"
+                >
+                  {isRTL ? <ChevronLeft size={16} /> : <ChevronRight size={16} />}
+                </button>
+              </div>
+            )}
+          </div>
+        </div>
+      ) : (
+        <div className="space-y-6 animate-in fade-in duration-300">
+          <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-5">
+            {paginatedStudents.map((student) => {
+              const stats = getStudentAnalytics(student);
+              return (
+                <div
+                  key={student.id}
+                  onClick={() => setViewingStudent(student)}
+                  className="bg-white dark:bg-slate-800/95 rounded-[1.75rem] border border-slate-200/80 dark:border-slate-700/80 shadow-sm hover:shadow-lg hover:-translate-y-0.5 transition-all cursor-pointer flex flex-col justify-between overflow-hidden group"
+                >
+                  <div className="h-1 w-full bg-gradient-to-r from-[var(--color-primary)] via-indigo-500 to-sky-500 opacity-90" />
+                  <div className="p-5 sm:p-6 flex-1 flex flex-col gap-4">
+                    <div className="flex items-start justify-between gap-3">
+                      <div className="flex items-center gap-3 min-w-0">
+                        <div className="w-12 h-12 rounded-2xl bg-indigo-50 dark:bg-indigo-900/30 text-[var(--color-primary)] dark:text-indigo-300 font-black text-base flex items-center justify-center border border-indigo-100 dark:border-indigo-800/50 shrink-0">
+                          {student.firstName?.[0] || 'S'}{student.lastName?.[0] || ''}
+                        </div>
+                        <div className="min-w-0">
+                          <h3 className="font-black text-base text-slate-900 dark:text-white leading-tight truncate group-hover:text-[var(--color-primary)] transition-colors">
+                            {student.firstName} {student.lastName}
+                          </h3>
+                          <span className="inline-block mt-1 text-[10px] font-mono font-black text-slate-500 dark:text-slate-300 bg-slate-100 dark:bg-slate-900 px-2 py-0.5 rounded-lg border border-slate-200/70 dark:border-slate-700">
+                            {student.studentId}
+                          </span>
+                        </div>
                       </div>
-                    </td>
-                    <td className="px-6 py-5 text-center">
-                      <span className="text-[10px] font-black text-indigo-600 bg-indigo-50 dark:bg-indigo-900/30 dark:text-indigo-400 px-2.5 py-1 rounded-lg border border-indigo-100 dark:border-indigo-850">
-                        Y{stats.level.year} S{stats.level.semester}
-                      </span>
-                    </td>
-                    <td className="px-6 py-5 text-center">
-                      <span className={`text-sm font-black tabular-nums ${parseFloat(stats.gpa) >= 3 ? 'text-emerald-600 dark:text-emerald-400' : parseFloat(stats.gpa) >= 2 ? 'text-amber-600 dark:text-amber-400' : 'text-rose-600 dark:text-rose-400'}`}>
-                        {stats.gpa}
-                      </span>
-                    </td>
-                    <td className="px-6 py-5 text-center">
-                      <span className="text-sm font-black text-gray-700 dark:text-gray-300 tabular-nums">
-                        ${(student.tuitionFee || 0).toLocaleString()}
-                      </span>
-                    </td>
-                    <td className="px-6 py-5 text-center">
-                      <span className={`px-3 py-1 rounded-full text-[9px] font-black uppercase tracking-widest border ${getStatusStyles(student.status)}`}>
+                      <span className={`px-2.5 py-1 rounded-full text-[9px] font-black uppercase tracking-widest border shrink-0 ${getStatusStyles(student.status)}`}>
                         {getStatusLabel(student.status)}
                       </span>
-                    </td>
-                    <td className={`px-6 py-5 ${isRTL ? 'text-left pl-8' : 'text-right pr-8'}`} onClick={e => e.stopPropagation()}>
-                      <div className={`flex ${isRTL ? 'justify-start' : 'justify-end'} gap-1 opacity-0 group-hover:opacity-100 transition-opacity`}>
-                         <button onClick={() => setViewingStudent(student)} className="p-2 text-gray-400 hover:text-indigo-600 hover:bg-indigo-50 dark:hover:bg-slate-700 rounded-xl transition-all" title={t('certifiedStudentDossier')}><Eye size={18}/></button>
-                         {canUpdateStudent && (
-                           <>
-                             <button onClick={() => handleOpenEdit(student)} className="p-2 text-gray-400 hover:text-blue-600 hover:bg-blue-50 dark:hover:bg-slate-700 rounded-xl transition-all" title={t('updateAcademicDossier')}><Pencil size={18}/></button>
-                             <button onClick={() => handleDeleteRequest(student)} className="p-2 text-gray-400 hover:text-rose-600 hover:bg-rose-50 dark:hover:bg-slate-700 rounded-xl transition-all" title={t('securityPurge')}><Trash2 size={18}/></button>
-                           </>
-                         )}
+                    </div>
+
+                    <div className="bg-slate-50/80 dark:bg-slate-900/50 rounded-xl p-3.5 border border-slate-200/60 dark:border-slate-700/60 grid grid-cols-3 gap-2 text-center">
+                      <div>
+                        <p className="text-[9px] font-black uppercase tracking-wider text-slate-400">{t('cycle')}</p>
+                        <p className="text-xs font-black text-indigo-600 dark:text-indigo-400 mt-0.5 tabular-nums">Y{stats.level.year} S{stats.level.semester}</p>
                       </div>
-                    </td>
-                  </tr>
-                );
-              })}
-            </tbody>
-          </table>
-          
+                      <div>
+                        <p className="text-[9px] font-black uppercase tracking-wider text-slate-400">{t('gpa')}</p>
+                        <p className={`text-xs font-black mt-0.5 tabular-nums ${parseFloat(stats.gpa) >= 3 ? 'text-emerald-600 dark:text-emerald-400' : parseFloat(stats.gpa) >= 2 ? 'text-amber-600 dark:text-amber-400' : 'text-rose-600 dark:text-rose-400'}`}>
+                          {stats.gpa}
+                        </p>
+                      </div>
+                      <div>
+                        <p className="text-[9px] font-black uppercase tracking-wider text-slate-400">{t('semesterFee')}</p>
+                        <p className="text-xs font-black text-slate-800 dark:text-slate-200 mt-0.5 tabular-nums">${(student.tuitionFee || 0).toLocaleString()}</p>
+                      </div>
+                    </div>
+
+                    <p className="text-xs font-semibold text-slate-500 dark:text-slate-400 truncate">
+                      {student.faculty} • {student.program}
+                    </p>
+                  </div>
+
+                  <div className="px-5 py-3 bg-slate-50/60 dark:bg-slate-900/40 border-t border-slate-100 dark:border-slate-700/70 flex items-center justify-between gap-2" onClick={e => e.stopPropagation()}>
+                    <button
+                      type="button"
+                      onClick={() => setViewingStudent(student)}
+                      className="flex-1 h-9 px-3 rounded-xl bg-indigo-50 dark:bg-indigo-950/40 border border-indigo-200/70 dark:border-indigo-800/50 text-[var(--color-primary)] dark:text-indigo-300 font-black text-xs hover:bg-indigo-100 dark:hover:bg-indigo-900/50 transition-colors flex items-center justify-center gap-1.5 cursor-pointer"
+                    >
+                      <Eye size={14} />
+                      <span>{t('certifiedStudentDossier')}</span>
+                    </button>
+                    {canUpdateStudent && (
+                      <>
+                        <button
+                          type="button"
+                          onClick={() => handleOpenEdit(student)}
+                          className="w-9 h-9 rounded-xl bg-white dark:bg-slate-800 border border-slate-200/80 dark:border-slate-700 text-slate-500 hover:text-blue-600 hover:border-blue-300 transition-colors flex items-center justify-center shrink-0 cursor-pointer"
+                          title={t('updateAcademicDossier')}
+                        >
+                          <Pencil size={15} />
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => handleDeleteRequest(student)}
+                          className="w-9 h-9 rounded-xl bg-white dark:bg-slate-800 border border-slate-200/80 dark:border-slate-700 text-slate-500 hover:text-rose-600 hover:border-rose-300 transition-colors flex items-center justify-center shrink-0 cursor-pointer"
+                          title={t('securityPurge')}
+                        >
+                          <Trash2 size={15} />
+                        </button>
+                      </>
+                    )}
+                  </div>
+                </div>
+              );
+            })}
+            {paginatedStudents.length === 0 && (
+              <div className="col-span-full py-16 text-center bg-white dark:bg-slate-800 rounded-[2rem] border border-slate-200/80 dark:border-slate-700/80 text-slate-400">
+                <GraduationCap size={40} className="mx-auto mb-3 opacity-40" />
+                <p className="text-sm font-bold">{t('noRecordsFound') || 'No matching students found.'}</p>
+              </div>
+            )}
+          </div>
+
           {totalPages > 1 && (
-            <div className="flex justify-center items-center gap-2 mt-8 mb-6">
+            <div className="flex justify-center items-center gap-2 mt-4">
               <button
+                type="button"
                 onClick={() => setCurrentPage(prev => Math.max(prev - 1, 1))}
                 disabled={currentPage === 1}
-                className="w-10 h-10 flex items-center justify-center rounded-xl bg-gray-50 text-gray-400 hover:bg-gray-100 hover:text-gray-900 dark:bg-slate-800 dark:hover:bg-slate-700 disabled:opacity-50 transition-colors"
+                className="w-10 h-10 flex items-center justify-center rounded-xl bg-white text-gray-400 hover:bg-gray-100 hover:text-gray-900 dark:bg-slate-800 dark:hover:bg-slate-700 disabled:opacity-50 transition-colors shadow-sm cursor-pointer"
               >
                 {isRTL ? <ChevronRight size={16} /> : <ChevronLeft size={16} />}
               </button>
-              <span className="text-[11px] font-black uppercase text-gray-500 tracking-[0.2em] px-4">
+              <span className="text-[11px] font-black uppercase text-gray-500 tracking-[0.2em] px-4 tabular-nums">
                 {t('pageOf')} {currentPage} / {totalPages}
               </span>
               <button
+                type="button"
                 onClick={() => setCurrentPage(prev => Math.min(prev + 1, totalPages))}
                 disabled={currentPage === totalPages}
-                className="w-10 h-10 flex items-center justify-center rounded-xl bg-gray-50 text-gray-400 hover:bg-gray-100 hover:text-gray-900 dark:bg-slate-800 dark:hover:bg-slate-700 disabled:opacity-50 transition-colors"
+                className="w-10 h-10 flex items-center justify-center rounded-xl bg-white text-gray-400 hover:bg-gray-100 hover:text-gray-900 dark:bg-slate-800 dark:hover:bg-slate-700 disabled:opacity-50 transition-colors shadow-sm cursor-pointer"
               >
                 {isRTL ? <ChevronLeft size={16} /> : <ChevronRight size={16} />}
               </button>
             </div>
           )}
         </div>
-      </div>
+      )}
 
       {/* ADMISSION MODAL */}
       <Modal isOpen={isModalOpen} onClose={() => setIsModalOpen(false)} title={editingStudent ? t('updateAcademicDossier') : t('newStudentAdmission')}>
