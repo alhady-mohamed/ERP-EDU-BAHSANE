@@ -232,234 +232,285 @@ export const Notifications: React.FC = () => {
   };
 
   return (
-    <div dir={isRTL ? 'rtl' : 'ltr'} className={`space-y-8 animate-in fade-in duration-500 max-w-6xl mx-auto ${isRTL ? 'rtl' : 'ltr'}`}>
+    <div dir={isRTL ? 'rtl' : 'ltr'} className={`space-y-8 animate-in fade-in duration-500 pb-20 ${isRTL ? 'rtl text-right' : 'ltr text-left'}`}>
       
-      {/* Toast Notification Notification */}
+      {/* Toast Notification */}
       {toastMessage && (
-        <div className={`fixed bottom-6 ${isRTL ? 'left-6' : 'right-6'} z-50 flex items-center gap-3 bg-gray-900 dark:bg-white text-white dark:text-gray-900 px-6 py-4 rounded-2xl shadow-2xl animate-in slide-in-from-bottom-5 duration-300 font-bold text-sm border border-gray-800 dark:border-gray-200`}>
+        <div className="fixed bottom-6 end-6 z-50 flex items-center gap-3 bg-slate-900 dark:bg-white text-white dark:text-slate-900 px-5 py-3.5 rounded-2xl shadow-2xl animate-in slide-in-from-bottom-5 duration-300 font-bold text-sm border border-slate-800 dark:border-slate-200">
           <CheckCircle size={18} className="text-emerald-400 dark:text-emerald-600 shrink-0" />
           <span>{toastMessage}</span>
         </div>
       )}
 
-      {/* Dynamic Master Header */}
-      <div className="bg-white dark:bg-slate-800 p-8 rounded-[2.5rem] shadow-sm border border-gray-100 dark:border-slate-700 flex flex-col md:flex-row justify-between items-center gap-8 relative overflow-hidden">
-        <div className="flex items-center gap-6 relative z-10">
-          <div className={`p-4 rounded-[1.5rem] shadow-xl text-white relative transition-colors duration-500 shrink-0 ${
-            mainTab === 'alerts' 
-              ? 'bg-blue-600 shadow-blue-600/20' 
-              : mainTab === 'audit' 
-                ? 'bg-indigo-600 shadow-indigo-600/20' 
-                : 'bg-emerald-600 shadow-emerald-600/20'
-          }`}>
-            {mainTab === 'alerts' && <Bell size={36} />}
-            {mainTab === 'audit' && <ShieldAlert size={36} />}
-            {mainTab === 'preferences' && <Sliders size={36} />}
-
-            {mainTab === 'alerts' && unreadCount > 0 && (
-              <div className={`absolute -top-1 ${isRTL ? '-left-1' : '-right-1'} w-6 h-6 bg-rose-500 rounded-full border-4 border-white dark:border-slate-800 flex items-center justify-center text-[10px] font-black`}>
-                {unreadCount}
-              </div>
-            )}
-            {mainTab === 'audit' && pendingDeletions > 0 && (
-              <div className={`absolute -top-1 ${isRTL ? '-left-1' : '-right-1'} w-6 h-6 bg-rose-500 rounded-full border-4 border-white dark:border-slate-800 flex items-center justify-center text-[10px] font-black`}>
-                {pendingDeletions}
-              </div>
-            )}
-          </div>
-          <div>
-            <h2 className="text-3xl font-black text-gray-900 dark:text-white tracking-tight">
-              {mainTab === 'alerts' && t('notificationHubTitle')}
-              {mainTab === 'audit' && t('deletionAuditTitle')}
-              {mainTab === 'preferences' && t('notificationPreferencesTitle')}
-            </h2>
-            <p className="text-sm text-gray-500 font-medium italic mt-1">
-              {mainTab === 'alerts' && t('notificationHubSubtitle')}
-              {mainTab === 'audit' && t('deletionAuditSubtitle')}
-              {mainTab === 'preferences' && t('notificationPreferencesSubtitle')}
-            </p>
-          </div>
+      {/* Unified Enterprise Header & Segmented Tab Dock */}
+      <div className="bg-white dark:bg-slate-800/95 rounded-[2rem] border border-slate-200/80 dark:border-slate-700/80 shadow-sm relative">
+        <div className="overflow-hidden rounded-t-[2rem]">
+          <div className={`h-1 w-full bg-gradient-to-r opacity-90 ${
+            mainTab === 'alerts'
+              ? 'from-[var(--color-primary)] via-blue-500 to-sky-500'
+              : mainTab === 'audit'
+              ? 'from-[var(--color-primary)] via-indigo-500 to-purple-500'
+              : 'from-[var(--color-primary)] via-emerald-500 to-teal-500'
+          }`} />
         </div>
 
-        {/* Tab Navigation Pill Switcher */}
-        <div className="flex flex-wrap items-center bg-gray-100 dark:bg-slate-900/50 p-1.5 rounded-2xl border border-gray-100 dark:border-slate-700 relative z-10 gap-1">
-          <button 
-            onClick={() => setMainTab('alerts')}
-            className={`flex items-center gap-2 px-6 py-3 rounded-xl text-xs font-black uppercase tracking-widest transition-all ${
-              mainTab === 'alerts' 
-                ? 'bg-white dark:bg-slate-800 text-blue-600 shadow-md' 
-                : 'text-gray-500 hover:text-gray-700 dark:hover:text-gray-300'
-            }`}
-          >
-            <Bell size={16} /> 
-            <span>{t('alertsTabLabel')}</span>
-            {unreadCount > 0 && (
-              <span className="px-2 py-0.5 text-[9px] bg-blue-100 dark:bg-blue-900/50 text-blue-700 dark:text-blue-300 rounded-full font-black">
-                {unreadCount}
-              </span>
-            )}
-          </button>
-          
-          {canAccessAudit && (
-            <button 
-              onClick={() => setMainTab('audit')}
-              className={`flex items-center gap-2 px-6 py-3 rounded-xl text-xs font-black uppercase tracking-widest transition-all ${
-                mainTab === 'audit' 
-                  ? 'bg-white dark:bg-slate-800 text-indigo-600 shadow-md' 
-                  : 'text-gray-500 hover:text-gray-700 dark:hover:text-gray-300'
-              }`}
-            >
-              <ShieldCheck size={16} /> 
-              <span>{t('auditTabLabel')}</span>
-              {pendingDeletions > 0 && (
-                <span className="px-2 py-0.5 text-[9px] bg-indigo-100 dark:bg-indigo-900/50 text-indigo-700 dark:text-indigo-300 rounded-full font-black">
+        {/* Tier 1: Hub Identity & Live Telemetry Chips */}
+        <div className="p-5 sm:p-6 flex flex-col lg:flex-row justify-between items-start lg:items-center gap-4 border-b border-slate-100 dark:border-slate-700/70">
+          <div className="flex items-center gap-4 min-w-0">
+            <div className={`w-12 h-12 sm:w-14 sm:h-14 rounded-2xl text-white shadow-lg ring-1 ring-white/15 flex items-center justify-center shrink-0 relative transition-all duration-300 bg-gradient-to-br ${
+              mainTab === 'alerts'
+                ? 'from-[var(--color-primary)] to-blue-600 shadow-[var(--color-primary)]/25'
+                : mainTab === 'audit'
+                ? 'from-indigo-600 to-purple-600 shadow-indigo-600/25'
+                : 'from-emerald-600 to-teal-600 shadow-emerald-600/25'
+            }`}>
+              {mainTab === 'alerts' && <Bell size={26} />}
+              {mainTab === 'audit' && <ShieldAlert size={26} />}
+              {mainTab === 'preferences' && <Sliders size={26} />}
+
+              {mainTab === 'alerts' && unreadCount > 0 && (
+                <span className="absolute -top-1.5 -end-1.5 min-w-[22px] h-[22px] px-1 bg-rose-500 rounded-full border-2 border-white dark:border-slate-800 flex items-center justify-center text-[10px] font-black tabular-nums">
+                  {unreadCount}
+                </span>
+              )}
+              {mainTab === 'audit' && pendingDeletions > 0 && (
+                <span className="absolute -top-1.5 -end-1.5 min-w-[22px] h-[22px] px-1 bg-rose-500 rounded-full border-2 border-white dark:border-slate-800 flex items-center justify-center text-[10px] font-black tabular-nums">
                   {pendingDeletions}
                 </span>
               )}
-            </button>
-          )}
+            </div>
 
-          <button 
-            onClick={() => setMainTab('preferences')}
-            className={`flex items-center gap-2 px-6 py-3 rounded-xl text-xs font-black uppercase tracking-widest transition-all ${
-              mainTab === 'preferences' 
-                ? 'bg-white dark:bg-slate-800 text-emerald-600 shadow-md' 
-                : 'text-gray-500 hover:text-gray-700 dark:hover:text-gray-300'
-            }`}
-          >
-            <Sliders size={16} /> 
-            <span>{t('preferencesTabLabel')}</span>
-          </button>
+            <div className="min-w-0">
+              <div className="flex flex-wrap items-center gap-2.5">
+                <h2 className="text-xl sm:text-2xl font-black text-slate-900 dark:text-white tracking-tight leading-tight">
+                  {mainTab === 'alerts' && t('notificationHubTitle')}
+                  {mainTab === 'audit' && t('deletionAuditTitle')}
+                  {mainTab === 'preferences' && t('notificationPreferencesTitle')}
+                </h2>
+                <span className="inline-flex items-center px-2.5 py-0.5 rounded-lg text-[11px] font-black tabular-nums bg-slate-100 dark:bg-slate-700/80 text-slate-700 dark:text-slate-200 border border-slate-200/80 dark:border-slate-600/70">
+                  {mainTab === 'alerts' ? notifications.length : mainTab === 'audit' ? deletionRequests.length : formatRole(userProfile?.role)}
+                </span>
+              </div>
+              <p className="text-xs sm:text-sm text-slate-500 dark:text-slate-400 font-medium mt-0.5">
+                {mainTab === 'alerts' && t('notificationHubSubtitle')}
+                {mainTab === 'audit' && t('deletionAuditSubtitle')}
+                {mainTab === 'preferences' && t('notificationPreferencesSubtitle')}
+              </p>
+            </div>
+          </div>
+
+          <div className="flex flex-wrap items-center gap-2 text-[11px] font-bold shrink-0">
+            <div className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-blue-50/80 dark:bg-blue-950/30 text-blue-700 dark:text-blue-300 border border-blue-200/70 dark:border-blue-800/40 tabular-nums">
+              <Bell size={14} className="text-blue-500" />
+              <span>{unreadCount} {t('filterUnread')}</span>
+            </div>
+            {canAccessAudit && (
+              <div className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-amber-50/80 dark:bg-amber-950/30 text-amber-700 dark:text-amber-300 border border-amber-200/70 dark:border-amber-800/40 tabular-nums">
+                <ShieldAlert size={14} className="text-amber-500" />
+                <span>{pendingDeletions} {t('auditRequestsCount')}</span>
+              </div>
+            )}
+          </div>
         </div>
 
-        <div className={`absolute top-0 ${isRTL ? 'left-0' : 'right-0'} p-8 opacity-5 pointer-events-none`}>
-          <Activity size={150} />
+        {/* Tier 2: Integrated Segmented Navigation Tabs */}
+        <div className="px-5 sm:px-6 py-3 bg-slate-50/70 dark:bg-slate-900/40 rounded-b-[2rem] flex flex-wrap items-center justify-between gap-3">
+          <div className="flex flex-wrap gap-1 p-1 bg-white dark:bg-slate-800 rounded-xl border border-slate-200/80 dark:border-slate-700/80 shadow-2xs w-full lg:w-auto">
+            <button
+              onClick={() => setMainTab('alerts')}
+              className={`flex items-center gap-2 px-4 py-2 rounded-lg text-[11px] font-black uppercase tracking-wider transition-all ${
+                mainTab === 'alerts'
+                  ? 'bg-[var(--color-primary)] text-white shadow-sm'
+                  : 'text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-700/70'
+              }`}
+            >
+              <Bell size={15} />
+              <span>{t('alertsTabLabel')}</span>
+              <span className={`px-1.5 py-0.5 rounded-md text-[10px] font-black tabular-nums ${
+                mainTab === 'alerts' ? 'bg-white/20 text-white' : 'bg-slate-100 dark:bg-slate-700 text-slate-500 dark:text-slate-300'
+              }`}>
+                {unreadCount > 0 ? unreadCount : notifications.length}
+              </span>
+            </button>
+
+            {canAccessAudit && (
+              <button
+                onClick={() => setMainTab('audit')}
+                className={`flex items-center gap-2 px-4 py-2 rounded-lg text-[11px] font-black uppercase tracking-wider transition-all ${
+                  mainTab === 'audit'
+                    ? 'bg-[var(--color-primary)] text-white shadow-sm'
+                    : 'text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-700/70'
+                }`}
+              >
+                <ShieldCheck size={15} />
+                <span>{t('auditTabLabel')}</span>
+                <span className={`px-1.5 py-0.5 rounded-md text-[10px] font-black tabular-nums ${
+                  mainTab === 'audit' ? 'bg-white/20 text-white' : 'bg-slate-100 dark:bg-slate-700 text-slate-500 dark:text-slate-300'
+                }`}>
+                  {pendingDeletions}
+                </span>
+              </button>
+            )}
+
+            <button
+              onClick={() => setMainTab('preferences')}
+              className={`flex items-center gap-2 px-4 py-2 rounded-lg text-[11px] font-black uppercase tracking-wider transition-all ${
+                mainTab === 'preferences'
+                  ? 'bg-[var(--color-primary)] text-white shadow-sm'
+                  : 'text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-700/70'
+              }`}
+            >
+              <Sliders size={15} />
+              <span>{t('preferencesTabLabel')}</span>
+            </button>
+          </div>
         </div>
       </div>
 
       {/* TAB 1: ALERTS */}
       {mainTab === 'alerts' && (
         <>
-          {/* Alerts Filter Bar & Bulk Actions */}
-          <div className="flex flex-col lg:flex-row justify-between items-stretch lg:items-center gap-4">
-            <div className="flex flex-wrap items-center gap-3">
-              {/* Filter Pills */}
-              <div className="flex p-1.5 bg-gray-100 dark:bg-slate-800/50 rounded-2xl w-fit">
-                {(['all', 'unread', 'read'] as const).map(f => (
-                  <button 
-                    key={f} 
-                    onClick={() => setFilter(f)}
-                    className={`px-5 py-2.5 rounded-xl text-xs font-black uppercase tracking-wider transition-all ${
-                      filter === f 
-                        ? 'bg-white dark:bg-slate-700 text-blue-600 shadow-md' 
-                        : 'text-gray-500 hover:text-gray-700 dark:hover:text-gray-300'
-                    }`}
-                  >
-                    {f === 'all' && t('filterAll')}
-                    {f === 'unread' && t('filterUnread')}
-                    {f === 'read' && t('filterRead')}
-                  </button>
-                ))}
+          {/* Unified Alerts Toolbar */}
+          <div className="bg-white dark:bg-slate-800/95 p-3.5 sm:p-4 rounded-2xl border border-slate-200/80 dark:border-slate-700/80 shadow-sm flex flex-col xl:flex-row justify-between items-stretch xl:items-center gap-3">
+            <div className="flex flex-wrap items-center gap-2.5">
+              {/* Filter Segmented Control */}
+              <div className="flex p-1 bg-slate-100/90 dark:bg-slate-900/60 rounded-xl border border-slate-200/70 dark:border-slate-700/70 w-fit">
+                {(['all', 'unread', 'read'] as const).map(f => {
+                  const count = f === 'all' ? notifications.length : f === 'unread' ? unreadCount : notifications.length - unreadCount;
+                  const isActive = filter === f;
+                  return (
+                    <button
+                      key={f}
+                      onClick={() => setFilter(f)}
+                      className={`flex items-center gap-1.5 px-3.5 py-1.5 rounded-lg text-[11px] font-black uppercase tracking-wider transition-all ${
+                        isActive
+                          ? 'bg-white dark:bg-slate-700 text-[var(--color-primary)] shadow-xs'
+                          : 'text-slate-500 dark:text-slate-400 hover:text-slate-800 dark:hover:text-slate-200'
+                      }`}
+                    >
+                      <span>
+                        {f === 'all' && t('filterAll')}
+                        {f === 'unread' && t('filterUnread')}
+                        {f === 'read' && t('filterRead')}
+                      </span>
+                      <span className={`px-1.5 py-0.5 rounded text-[10px] tabular-nums ${
+                        isActive ? 'bg-[var(--color-primary)]/10 text-[var(--color-primary)]' : 'bg-slate-200/70 dark:bg-slate-800 text-slate-500'
+                      }`}>
+                        {count}
+                      </span>
+                    </button>
+                  );
+                })}
               </div>
 
-              {/* Quick Actions */}
+              {/* Quick Bulk Actions */}
               {notifications.length > 0 && (
-                <div className="flex items-center gap-2">
+                <div className="flex flex-wrap items-center gap-2">
                   <button
                     onClick={handleMarkAllRead}
-                    className="flex items-center gap-2 px-4 py-2.5 bg-white dark:bg-slate-800 border border-gray-200 dark:border-slate-700 hover:border-blue-400 text-gray-700 dark:text-gray-300 hover:text-blue-600 text-xs font-black rounded-xl transition-all shadow-sm"
+                    className="h-10 flex items-center gap-2 px-3.5 bg-slate-50 dark:bg-slate-900/60 border border-slate-200/80 dark:border-slate-700 hover:border-blue-400 text-slate-700 dark:text-slate-200 hover:text-blue-600 text-[11px] font-black uppercase tracking-wider rounded-xl transition-all"
                     title={t('markAllReadBtn')}
                   >
-                    <CheckCheck size={16} />
+                    <CheckCheck size={15} />
                     <span>{t('markAllReadBtn')}</span>
                   </button>
 
                   <button
                     onClick={handleClearAll}
-                    className="flex items-center gap-2 px-4 py-2.5 bg-white dark:bg-slate-800 border border-gray-200 dark:border-slate-700 hover:border-rose-400 text-gray-700 dark:text-gray-300 hover:text-rose-600 text-xs font-black rounded-xl transition-all shadow-sm"
+                    className="h-10 flex items-center gap-2 px-3.5 bg-slate-50 dark:bg-slate-900/60 border border-slate-200/80 dark:border-slate-700 hover:border-rose-400 text-slate-700 dark:text-slate-200 hover:text-rose-600 text-[11px] font-black uppercase tracking-wider rounded-xl transition-all"
                     title={t('clearAllBtn')}
                   >
-                    <Trash2 size={16} />
+                    <Trash2 size={15} />
                     <span>{t('clearAllBtn')}</span>
                   </button>
                 </div>
               )}
             </div>
 
-            {/* Search Input with RTL Awareness */}
-            <div className="relative w-full lg:w-96 group">
-              <Search 
-                className={`absolute ${isRTL ? 'right-4' : 'left-4'} top-1/2 -translate-y-1/2 text-gray-400 group-focus-within:text-blue-500 transition-colors pointer-events-none`} 
-                size={20} 
+            {/* Search Input with RTL Awareness & Clear Button */}
+            <div className="relative w-full xl:w-80 group">
+              <Search
+                className="absolute start-3.5 top-1/2 -translate-y-1/2 text-slate-400 group-focus-within:text-[var(--color-primary)] transition-colors pointer-events-none"
+                size={18}
               />
-              <input 
-                type="text" 
-                placeholder={t('searchAlertsPlaceholder')} 
-                className={`w-full ${isRTL ? 'pr-12 pl-4 text-right' : 'pl-12 pr-4 text-left'} py-3.5 rounded-2xl border border-gray-100 dark:border-slate-700 bg-white dark:bg-slate-800 text-sm font-medium focus:ring-4 focus:ring-blue-500/10 outline-none transition-all shadow-sm`}
+              <input
+                type="text"
+                placeholder={t('searchAlertsPlaceholder')}
+                className="w-full h-10 ps-10 pe-9 rounded-xl border border-slate-200/80 dark:border-slate-700 bg-slate-50/70 dark:bg-slate-900/60 text-sm font-semibold text-slate-900 dark:text-white focus:ring-2 focus:ring-[var(--color-primary)]/20 focus:border-[var(--color-primary)] outline-none transition-all"
                 value={searchTerm}
                 onChange={e => setSearchTerm(e.target.value)}
               />
+              {searchTerm && (
+                <button
+                  type="button"
+                  onClick={() => setSearchTerm('')}
+                  className="absolute end-2.5 top-1/2 -translate-y-1/2 p-1 rounded-lg text-slate-400 hover:text-slate-600 dark:hover:text-slate-200 hover:bg-slate-200/60 dark:hover:bg-slate-700/60 transition-colors"
+                  aria-label="Clear search"
+                >
+                  <X size={14} />
+                </button>
+              )}
             </div>
           </div>
 
           {/* Notifications List */}
-          <div className="space-y-4">
+          <div className="space-y-3.5">
             {filteredNotifications.map(notification => (
               <div 
                 key={notification.id} 
                 onClick={() => !notification.isRead && markNotificationAsRead(notification.id)}
-                className={`bg-white dark:bg-slate-800 p-6 rounded-[2rem] border-2 transition-all flex flex-col md:flex-row items-center gap-6 group hover:shadow-xl cursor-pointer ${
+                className={`bg-white dark:bg-slate-800/95 p-5 sm:p-6 rounded-[1.5rem] border transition-all flex flex-col md:flex-row items-start md:items-center gap-4 sm:gap-5 group hover:shadow-md cursor-pointer ${
                   notification.isRead 
-                    ? 'border-gray-50 dark:border-slate-700 opacity-60' 
-                    : 'border-blue-100 dark:border-blue-900/50 bg-blue-50/10 dark:bg-blue-900/5'
+                    ? 'border-slate-200/70 dark:border-slate-700/70 opacity-70' 
+                    : 'border-blue-200/80 dark:border-blue-800/60 shadow-sm ring-1 ring-blue-500/10'
                 }`}
               >
-                <div className={`p-4 rounded-2xl shrink-0 ${getTypeStyle(notification.type)}`}>
+                <div className={`p-3.5 rounded-2xl border shrink-0 ${getTypeStyle(notification.type)}`}>
                   {getIcon(notification.type)}
                 </div>
                 
-                <div className={`flex-1 space-y-1 ${isRTL ? 'text-right' : 'text-left'}`}>
-                  <div className="flex flex-col md:flex-row md:items-center gap-2">
-                    <h4 className="text-lg font-black text-gray-900 dark:text-white">{notification.title}</h4>
+                <div className="flex-1 min-w-0 space-y-1 text-start">
+                  <div className="flex flex-wrap items-center gap-2">
+                    <h4 className="text-base sm:text-lg font-black text-slate-900 dark:text-white">{notification.title}</h4>
                     {!notification.isRead && (
-                      <span className="inline-block px-2.5 py-0.5 bg-blue-600 text-white text-[9px] font-black uppercase rounded-full w-fit">
+                      <span className="inline-flex items-center px-2.5 py-0.5 bg-[var(--color-primary)] text-white text-[9px] font-black uppercase tracking-wider rounded-lg">
                         {t('newBadge')}
                       </span>
                     )}
                   </div>
-                  <p className="text-sm text-gray-600 dark:text-gray-400 font-medium leading-relaxed">{notification.message}</p>
-                  <div className="flex items-center gap-3 pt-2">
-                    <span className="text-[10px] font-black text-gray-400 uppercase tracking-widest flex items-center gap-1.5">
+                  <p className="text-sm text-slate-600 dark:text-slate-300 font-medium leading-relaxed">{notification.message}</p>
+                  <div className="flex items-center gap-3 pt-1">
+                    <span className="text-[11px] font-bold text-slate-400 uppercase tracking-wider flex items-center gap-1.5 tabular-nums">
                       <History size={12} /> {notification.timestamp}
                     </span>
                   </div>
                 </div>
 
-                <div className="flex items-center gap-2 opacity-0 group-hover:opacity-100 transition-opacity shrink-0">
+                <div className="flex items-center gap-2 md:opacity-0 group-hover:opacity-100 transition-opacity shrink-0 self-end md:self-center">
                   <button 
                     onClick={(e) => { e.stopPropagation(); deleteNotification(notification.id); }}
-                    className="p-3 text-gray-300 hover:text-rose-500 hover:bg-rose-50 dark:hover:bg-rose-900/20 rounded-xl transition-all"
+                    className="p-2.5 text-slate-400 hover:text-rose-500 hover:bg-rose-50 dark:hover:bg-rose-900/20 rounded-xl transition-all"
                     title={t('dismissNotificationTooltip')}
                     aria-label={t('dismissNotificationTooltip')}
                   >
-                    <X size={20} />
+                    <X size={18} />
                   </button>
                 </div>
               </div>
             ))}
 
             {filteredNotifications.length === 0 && (
-              <div className="bg-white dark:bg-slate-800 p-24 rounded-[3rem] border border-gray-100 dark:border-slate-700 shadow-sm text-center">
-                <div className="max-w-xs mx-auto space-y-6">
-                  <div className="w-24 h-24 bg-gray-50 dark:bg-slate-900/50 rounded-[2rem] flex items-center justify-center mx-auto border border-gray-100 dark:border-slate-800 shadow-inner">
-                    <Bell size={48} className="text-gray-200" />
+              <div className="bg-white dark:bg-slate-800/95 p-16 sm:p-20 rounded-[2rem] border border-slate-200/80 dark:border-slate-700/80 shadow-sm text-center">
+                <div className="max-w-xs mx-auto space-y-5">
+                  <div className="w-20 h-20 bg-slate-50 dark:bg-slate-900/60 rounded-2xl flex items-center justify-center mx-auto border border-slate-200/70 dark:border-slate-700/70 shadow-inner">
+                    <Bell size={38} className="text-slate-300 dark:text-slate-600" />
                   </div>
                   <div>
-                    <h3 className="text-xl font-black text-gray-900 dark:text-white tracking-tight">{t('silentArchivesTitle')}</h3>
-                    <p className="text-sm text-gray-500 font-medium italic mt-2">{t('silentArchivesDesc')}</p>
+                    <h3 className="text-lg font-black text-slate-900 dark:text-white tracking-tight">{t('silentArchivesTitle')}</h3>
+                    <p className="text-sm text-slate-500 dark:text-slate-400 font-medium mt-1.5">{t('silentArchivesDesc')}</p>
                   </div>
-                  <Button variant="secondary" onClick={clearFilters} className="rounded-xl px-8 text-[10px] font-black uppercase tracking-widest">
-                    <FilterX size={16} className={isRTL ? 'ml-2' : 'mr-2'} /> {t('resetViewBtn')}
+                  <Button variant="secondary" onClick={clearFilters} className="rounded-xl px-6 h-10 text-xs font-black uppercase tracking-wider inline-flex items-center gap-2">
+                    <FilterX size={15} /> {t('resetViewBtn')}
                   </Button>
                 </div>
               </div>
@@ -472,32 +523,32 @@ export const Notifications: React.FC = () => {
       {mainTab === 'audit' && (
         <div className="space-y-6 animate-in slide-in-from-right-4 duration-500">
           {!canAccessAudit ? (
-            <div className="bg-white dark:bg-slate-800 p-32 rounded-[3rem] border border-gray-100 dark:border-slate-700 shadow-sm text-center">
-              <div className="max-w-xs mx-auto space-y-6">
-                <div className="w-24 h-24 bg-rose-50 dark:bg-rose-900/50 rounded-[2rem] flex items-center justify-center mx-auto border border-rose-100 dark:border-rose-800 shadow-inner">
-                  <Lock size={48} className="text-rose-400" />
+            <div className="bg-white dark:bg-slate-800/95 p-20 rounded-[2rem] border border-slate-200/80 dark:border-slate-700/80 shadow-sm text-center">
+              <div className="max-w-xs mx-auto space-y-5">
+                <div className="w-20 h-20 bg-rose-50 dark:bg-rose-900/30 rounded-2xl flex items-center justify-center mx-auto border border-rose-100 dark:border-rose-800/60 shadow-inner">
+                  <Lock size={38} className="text-rose-400" />
                 </div>
-                <h3 className="text-xl font-black text-gray-900 dark:text-white tracking-tight">{t('accessRestrictedTitle')}</h3>
-                <p className="text-sm text-gray-500 font-medium italic">{t('accessRestrictedDesc')}</p>
+                <h3 className="text-lg font-black text-slate-900 dark:text-white tracking-tight">{t('accessRestrictedTitle')}</h3>
+                <p className="text-sm text-slate-500 dark:text-slate-400 font-medium">{t('accessRestrictedDesc')}</p>
               </div>
             </div>
           ) : (
             <>
-              <div className="flex flex-col md:flex-row justify-between items-center gap-4">
-                <div className="bg-indigo-50 dark:bg-indigo-900/20 border border-indigo-100 dark:border-indigo-900/40 p-5 rounded-3xl flex items-start gap-4 max-w-2xl w-full">
-                  <ShieldAlert className="text-indigo-600 shrink-0 mt-0.5" size={24} />
+              <div className="flex flex-col md:flex-row justify-between items-stretch md:items-center gap-4">
+                <div className="bg-indigo-50/70 dark:bg-indigo-950/30 border border-indigo-200/70 dark:border-indigo-800/50 p-4 sm:p-5 rounded-2xl flex items-start gap-3.5 max-w-2xl w-full">
+                  <ShieldAlert className="text-indigo-600 dark:text-indigo-400 shrink-0 mt-0.5" size={22} />
                   <div>
-                    <h4 className="text-[10px] font-black uppercase tracking-widest text-indigo-700 dark:text-indigo-400 mb-1">
+                    <h4 className="text-[11px] font-black uppercase tracking-wider text-indigo-700 dark:text-indigo-300 mb-1">
                       {t('authorizationProtocolTitle')}
                     </h4>
-                    <p className="text-xs text-indigo-800 dark:text-indigo-200 leading-relaxed font-medium">
+                    <p className="text-xs text-indigo-800/90 dark:text-indigo-200 leading-relaxed font-medium">
                       {t('authorizationProtocolDesc')}
                     </p>
                   </div>
                 </div>
-                <div className="bg-white dark:bg-slate-800 px-6 py-4 rounded-3xl border border-gray-100 dark:border-slate-700 shadow-sm text-center shrink-0">
-                  <p className="text-[10px] font-black text-gray-400 uppercase tracking-widest mb-1">{t('awaitingSignatureLabel')}</p>
-                  <p className="text-2xl font-black text-indigo-600">{pendingDeletions} {t('auditRequestsCount')}</p>
+                <div className="bg-white dark:bg-slate-800/95 px-6 py-4 rounded-2xl border border-slate-200/80 dark:border-slate-700/80 shadow-sm text-center shrink-0">
+                  <p className="text-[10px] font-black text-slate-400 uppercase tracking-widest mb-1">{t('awaitingSignatureLabel')}</p>
+                  <p className="text-2xl font-black text-[var(--color-primary)] tabular-nums">{pendingDeletions} {t('auditRequestsCount')}</p>
                 </div>
               </div>
 
@@ -505,31 +556,31 @@ export const Notifications: React.FC = () => {
                 {deletionRequests.map(req => (
                   <div 
                     key={req.id} 
-                    className={`bg-white dark:bg-slate-800 rounded-[2.5rem] border-2 p-8 shadow-sm transition-all flex flex-col lg:flex-row gap-8 items-center group ${
+                    className={`bg-white dark:bg-slate-800/95 rounded-[2rem] border p-6 sm:p-7 shadow-sm transition-all flex flex-col lg:flex-row gap-6 items-start lg:items-center group ${
                       req.status === 'Pending' 
-                        ? 'border-indigo-50 hover:border-indigo-200' 
+                        ? 'border-indigo-200/80 dark:border-indigo-800/60 hover:border-indigo-300' 
                         : req.status === 'Approved' 
-                          ? 'border-emerald-50 opacity-60' 
-                          : 'border-rose-50 opacity-60'
+                          ? 'border-slate-200/80 dark:border-slate-700/80 opacity-65' 
+                          : 'border-slate-200/80 dark:border-slate-700/80 opacity-65'
                     }`}
                   >
-                    <div className={`w-20 h-20 rounded-[1.5rem] flex items-center justify-center shrink-0 border shadow-inner ${
+                    <div className={`w-16 h-16 rounded-2xl flex items-center justify-center shrink-0 border shadow-inner ${
                       req.status === 'Pending' 
                         ? 'bg-indigo-50 border-indigo-100 dark:bg-indigo-950/40 dark:border-indigo-900/50' 
                         : req.status === 'Approved' 
                           ? 'bg-emerald-50 border-emerald-100 dark:bg-emerald-950/40 dark:border-emerald-900/50' 
                           : 'bg-rose-50 border-rose-100 dark:bg-rose-950/40 dark:border-rose-900/50'
                     }`}>
-                      {req.status === 'Pending' ? <Trash2 size={32} className="text-indigo-500" /> : req.status === 'Approved' ? <CheckCircle2 size={32} className="text-emerald-500" /> : <UserX size={32} className="text-rose-500" />}
+                      {req.status === 'Pending' ? <Trash2 size={28} className="text-indigo-500" /> : req.status === 'Approved' ? <CheckCircle2 size={28} className="text-emerald-500" /> : <UserX size={28} className="text-rose-500" />}
                     </div>
 
-                    <div className={`flex-1 space-y-4 ${isRTL ? 'text-right' : 'text-left'}`}>
-                      <div className="flex flex-col lg:flex-row lg:items-center gap-2 lg:gap-4">
-                        <span className="inline-flex items-center gap-1.5 px-3 py-1 bg-slate-50 dark:bg-slate-900 rounded-full border border-gray-100 dark:border-slate-700 text-[10px] font-black text-gray-400 uppercase tracking-widest w-fit">
+                    <div className="flex-1 min-w-0 space-y-3 text-start">
+                      <div className="flex flex-wrap items-center gap-2.5">
+                        <span className="inline-flex items-center gap-1.5 px-3 py-1 bg-slate-50 dark:bg-slate-900 rounded-lg border border-slate-200/70 dark:border-slate-700 text-[10px] font-black text-slate-500 uppercase tracking-wider">
                           {getEntityIcon(req.entityType)} {getEntityTypeName(req.entityType)}
                         </span>
-                        <h4 className="text-xl font-black text-gray-900 dark:text-white">{req.entityName}</h4>
-                        <span className={`px-3 py-1 rounded-lg text-[9px] font-black uppercase tracking-wider ${
+                        <h4 className="text-lg font-black text-slate-900 dark:text-white">{req.entityName}</h4>
+                        <span className={`px-2.5 py-0.5 rounded-lg text-[10px] font-black uppercase tracking-wider ${
                           req.status === 'Pending' 
                             ? 'bg-amber-50 text-amber-600 dark:bg-amber-900/30 dark:text-amber-400' 
                             : req.status === 'Approved' 
@@ -540,26 +591,26 @@ export const Notifications: React.FC = () => {
                         </span>
                       </div>
                       
-                      <div className="bg-gray-50 dark:bg-slate-900/50 p-5 rounded-[1.5rem] border border-gray-50 dark:border-slate-800">
-                        <p className="text-sm text-gray-600 dark:text-gray-400 italic font-medium leading-relaxed">"{req.reason}"</p>
+                      <div className="bg-slate-50/80 dark:bg-slate-900/50 p-4 rounded-xl border border-slate-200/60 dark:border-slate-800">
+                        <p className="text-sm text-slate-600 dark:text-slate-300 font-medium leading-relaxed">"{req.reason}"</p>
                       </div>
 
-                      <div className="flex flex-wrap gap-6 pt-1">
+                      <div className="flex flex-wrap gap-5 pt-1">
                         <div className="flex items-center gap-2">
-                          <UserCheck size={14} className="text-gray-400 shrink-0" />
-                          <span className="text-[10px] font-black text-gray-500 uppercase tracking-wider">
-                            {t('requestedByLabel')} <span className="text-gray-900 dark:text-white font-bold">{req.requestedBy}</span>
+                          <UserCheck size={14} className="text-slate-400 shrink-0" />
+                          <span className="text-[11px] font-bold text-slate-500 uppercase tracking-wider">
+                            {t('requestedByLabel')} <span className="text-slate-900 dark:text-white font-black">{req.requestedBy}</span>
                           </span>
                         </div>
                         <div className="flex items-center gap-2">
-                          <History size={14} className="text-gray-400 shrink-0" />
-                          <span className="text-[10px] font-black text-gray-500 uppercase tracking-wider">
-                            {t('timestampLabel')} <span className="text-gray-900 dark:text-white font-bold">{req.timestamp}</span>
+                          <History size={14} className="text-slate-400 shrink-0" />
+                          <span className="text-[11px] font-bold text-slate-500 uppercase tracking-wider tabular-nums">
+                            {t('timestampLabel')} <span className="text-slate-900 dark:text-white font-black">{req.timestamp}</span>
                           </span>
                         </div>
                         <div className="flex items-center gap-2">
-                          <FileSearch size={14} className="text-gray-400 shrink-0" />
-                          <span className="text-[10px] font-black text-gray-500 uppercase tracking-wider">
+                          <FileSearch size={14} className="text-slate-400 shrink-0" />
+                          <span className="text-[11px] font-bold text-slate-500 uppercase tracking-wider">
                             {t('recordIdLabel')} <span className="text-indigo-600 dark:text-indigo-400 font-mono font-bold">{req.entityId}</span>
                           </span>
                         </div>
@@ -567,22 +618,22 @@ export const Notifications: React.FC = () => {
                     </div>
 
                     {req.status === 'Pending' && (
-                      <div className="flex lg:flex-col gap-3 shrink-0">
+                      <div className="flex lg:flex-col gap-2.5 shrink-0">
                         <button 
                           onClick={() => approveDeletionRequest(req.id)}
-                          className="w-14 h-14 rounded-2xl bg-emerald-500 text-white flex items-center justify-center shadow-lg shadow-emerald-500/30 hover:bg-emerald-600 hover:scale-105 active:scale-95 transition-all group"
+                          className="w-12 h-12 rounded-xl bg-emerald-500 text-white flex items-center justify-center shadow-md shadow-emerald-500/25 hover:bg-emerald-600 active:scale-95 transition-all group"
                           title={t('authorizeDeletionBtn')}
                           aria-label={t('authorizeDeletionBtn')}
                         >
-                          <Check size={28} strokeWidth={3} className="group-hover:rotate-12 transition-transform" />
+                          <Check size={22} strokeWidth={3} />
                         </button>
                         <button 
                           onClick={() => rejectDeletionRequest(req.id)}
-                          className="w-14 h-14 rounded-2xl bg-rose-500 text-white flex items-center justify-center shadow-lg shadow-rose-500/30 hover:bg-rose-600 hover:scale-105 active:scale-95 transition-all group"
+                          className="w-12 h-12 rounded-xl bg-rose-500 text-white flex items-center justify-center shadow-md shadow-rose-500/25 hover:bg-rose-600 active:scale-95 transition-all group"
                           title={t('blockDeletionBtn')}
                           aria-label={t('blockDeletionBtn')}
                         >
-                          <UserX size={28} strokeWidth={2} className="group-hover:-rotate-12 transition-transform" />
+                          <UserX size={20} strokeWidth={2.2} />
                         </button>
                       </div>
                     )}
@@ -590,13 +641,13 @@ export const Notifications: React.FC = () => {
                 ))}
 
                 {deletionRequests.length === 0 && (
-                  <div className="bg-white dark:bg-slate-800 p-32 rounded-[3rem] border border-gray-100 dark:border-slate-700 shadow-sm text-center">
-                    <div className="max-w-xs mx-auto space-y-6">
-                      <div className="w-24 h-24 bg-gray-50 dark:bg-slate-900/50 rounded-[2rem] flex items-center justify-center mx-auto border border-gray-100 dark:border-slate-800 shadow-inner">
-                        <ShieldCheck size={48} className="text-emerald-300" />
+                  <div className="bg-white dark:bg-slate-800/95 p-20 rounded-[2rem] border border-slate-200/80 dark:border-slate-700/80 shadow-sm text-center">
+                    <div className="max-w-xs mx-auto space-y-5">
+                      <div className="w-20 h-20 bg-slate-50 dark:bg-slate-900/60 rounded-2xl flex items-center justify-center mx-auto border border-slate-200/70 dark:border-slate-700/70 shadow-inner">
+                        <ShieldCheck size={38} className="text-emerald-400" />
                       </div>
-                      <h3 className="text-xl font-black text-gray-900 dark:text-white tracking-tight">{t('vaultSecuredTitle')}</h3>
-                      <p className="text-sm text-gray-500 font-medium italic">{t('vaultSecuredDesc')}</p>
+                      <h3 className="text-lg font-black text-slate-900 dark:text-white tracking-tight">{t('vaultSecuredTitle')}</h3>
+                      <p className="text-sm text-slate-500 dark:text-slate-400 font-medium">{t('vaultSecuredDesc')}</p>
                     </div>
                   </div>
                 )}
@@ -611,7 +662,7 @@ export const Notifications: React.FC = () => {
         <div className="space-y-8 animate-in slide-in-from-right-4 duration-500">
           
           {/* Section 1: Recipient Profile & Routing */}
-          <div className="bg-white dark:bg-slate-800 p-8 rounded-[2.5rem] border border-gray-100 dark:border-slate-700 shadow-sm space-y-6">
+          <div className="bg-white dark:bg-slate-800/95 p-6 sm:p-8 rounded-[2rem] border border-slate-200/80 dark:border-slate-700/80 shadow-sm space-y-6">
             <div className="flex flex-col md:flex-row justify-between items-start md:items-center gap-4">
               <div>
                 <h3 className="text-xl font-black text-gray-900 dark:text-white tracking-tight flex items-center gap-3">
@@ -707,7 +758,7 @@ export const Notifications: React.FC = () => {
           </div>
 
           {/* Section 2: Delivery Channels & Triggers */}
-          <div className="bg-white dark:bg-slate-800 p-8 rounded-[2.5rem] border border-gray-100 dark:border-slate-700 shadow-sm space-y-6">
+          <div className="bg-white dark:bg-slate-800/95 p-6 sm:p-8 rounded-[2rem] border border-slate-200/80 dark:border-slate-700/80 shadow-sm space-y-6">
             <div>
               <h3 className="text-xl font-black text-gray-900 dark:text-white tracking-tight flex items-center gap-3">
                 <Radio className="text-indigo-600" size={24} />
@@ -819,7 +870,7 @@ export const Notifications: React.FC = () => {
           </div>
 
           {/* Section 3: Event Categories & Subscriptions */}
-          <div className="bg-white dark:bg-slate-800 p-8 rounded-[2.5rem] border border-gray-100 dark:border-slate-700 shadow-sm space-y-6">
+          <div className="bg-white dark:bg-slate-800/95 p-6 sm:p-8 rounded-[2rem] border border-slate-200/80 dark:border-slate-700/80 shadow-sm space-y-6">
             <div>
               <h3 className="text-xl font-black text-gray-900 dark:text-white tracking-tight flex items-center gap-3">
                 <Layers className="text-amber-600" size={24} />
@@ -931,7 +982,7 @@ export const Notifications: React.FC = () => {
           </div>
 
           {/* Section 4: Schedule & Retention Policy */}
-          <div className="bg-white dark:bg-slate-800 p-8 rounded-[2.5rem] border border-gray-100 dark:border-slate-700 shadow-sm space-y-6">
+          <div className="bg-white dark:bg-slate-800/95 p-6 sm:p-8 rounded-[2rem] border border-slate-200/80 dark:border-slate-700/80 shadow-sm space-y-6">
             <div>
               <h3 className="text-xl font-black text-gray-900 dark:text-white tracking-tight flex items-center gap-3">
                 <Clock className="text-purple-600" size={24} />
@@ -1037,32 +1088,33 @@ export const Notifications: React.FC = () => {
       )}
 
       {/* Footer Insight Banner */}
-      <div className={`p-8 rounded-[2.5rem] text-white flex flex-col md:flex-row items-center justify-between gap-6 shadow-2xl transition-colors duration-500 ${
-        mainTab === 'alerts' 
-          ? 'bg-blue-600 shadow-blue-600/20' 
-          : mainTab === 'audit' 
-            ? 'bg-indigo-600 shadow-indigo-600/20' 
-            : 'bg-emerald-600 shadow-emerald-600/20'
-      }`}>
-        <div className="flex items-center gap-4">
-          <div className="p-3 bg-white/10 rounded-2xl backdrop-blur-sm shrink-0">
-            <Zap size={24}/>
+      <div className="bg-slate-900 dark:bg-slate-950 p-5 sm:p-6 rounded-[2rem] text-white border border-slate-800/90 shadow-sm flex flex-col md:flex-row items-start md:items-center justify-between gap-4">
+        <div className="flex items-center gap-4 min-w-0">
+          <div className={`p-3 rounded-2xl shrink-0 border ${
+            mainTab === 'alerts'
+              ? 'bg-blue-500/15 text-blue-400 border-blue-500/30'
+              : mainTab === 'audit'
+              ? 'bg-indigo-500/15 text-indigo-400 border-indigo-500/30'
+              : 'bg-emerald-500/15 text-emerald-400 border-emerald-500/30'
+          }`}>
+            <Zap size={22} />
           </div>
-          <div>
-            <h5 className="font-black uppercase text-xs tracking-widest">
+          <div className="min-w-0">
+            <h5 className="font-black uppercase text-xs tracking-wider text-white">
               {mainTab === 'alerts' && t('automatedMonitorTitle')}
               {mainTab === 'audit' && t('integrityEngineTitle')}
               {mainTab === 'preferences' && t('notificationPreferencesTitle')}
             </h5>
-            <p className="text-sm opacity-80 font-medium mt-0.5">
+            <p className="text-xs sm:text-sm text-slate-300 font-medium mt-0.5">
               {mainTab === 'alerts' && t('automatedMonitorDesc')}
               {mainTab === 'audit' && t('integrityEngineDesc')}
               {mainTab === 'preferences' && t('notificationPreferencesSubtitle')}
             </p>
           </div>
         </div>
-        <span className="px-6 py-2 bg-white/10 rounded-full text-[10px] font-black uppercase tracking-widest border border-white/20 backdrop-blur-sm flex items-center gap-2 shrink-0">
-          <span>{t('statusNominalLabel')}</span> 
+        <span className="px-4 py-2 bg-white/10 rounded-xl text-[10px] font-black uppercase tracking-wider border border-white/15 flex items-center gap-2 shrink-0">
+          <span className="w-2 h-2 rounded-full bg-emerald-400" />
+          <span>{t('statusNominalLabel')}</span>
           <ArrowRight size={14} className={isRTL ? 'rotate-180' : ''} />
         </span>
       </div>

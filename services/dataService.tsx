@@ -2,7 +2,7 @@
 import React, { createContext, useContext, useState, useEffect, ReactNode, useCallback, useRef, useMemo } from 'react';
 
 import { collection, doc, setDoc, deleteDoc, onSnapshot, writeBatch } from 'firebase/firestore';
-import { db } from './firebase';
+import { db, handleFirestoreError, OperationType } from './firebase';
 
 function getCachedData<T>(key: string, fallback: T[]): T[] {
   if (typeof window === 'undefined') return fallback;
@@ -24,7 +24,8 @@ function getCachedData<T>(key: string, fallback: T[]): T[] {
 function setCachedData<T>(key: string, data: T[]): void {
   if (typeof window === 'undefined') return;
   try {
-    localStorage.setItem(`edubahsane_cache_${key}`, JSON.stringify(data));
+    const cacheSlice = key === 'auditLogs' && data.length > 300 ? data.slice(0, 300) : data;
+    localStorage.setItem(`edubahsane_cache_${key}`, JSON.stringify(cacheSlice));
   } catch {}
 }
 
@@ -77,8 +78,14 @@ function useFirestoreSync<T extends { id?: string }>(
         }
       }, (error) => {
         setIsLoaded(true);
-        // Quietly operate offline if unavailable
-        if ((error as any)?.code !== 'unavailable') {
+        const code = (error as any)?.code;
+        if (code === 'permission-denied') {
+          try {
+            handleFirestoreError(error, OperationType.GET, collectionName);
+          } catch {
+            // Surface structured Firestore permission context cleanly without crashing offline cache
+          }
+        } else if (code !== 'unavailable') {
           console.warn(`Firestore sync notice (${collectionName}):`, error?.message || error);
         }
       });
@@ -87,8 +94,21 @@ function useFirestoreSync<T extends { id?: string }>(
     if (priority) {
       startSync();
     } else {
-      // Stagger non-priority collections by 50ms so critical data loads instantaneously in incognito
-      timerId = setTimeout(startSync, 50);
+      // Defer multi-thousand-doc collections until after priority handshake completes (<1s)
+      // so initial Watch connection establishes OnlineState immediately without hitting 10s timeout.
+      let delayMs = 350;
+      if (collectionName === 'auditLogs') {
+        delayMs = 2200;
+      } else if (collectionName === 'classes') {
+        delayMs = 1400;
+      } else {
+        let hash = 0;
+        for (let i = 0; i < collectionName.length; i++) {
+          hash = (hash * 31 + collectionName.charCodeAt(i)) % 8;
+        }
+        delayMs = 350 + hash * 45;
+      }
+      timerId = setTimeout(startSync, delayMs);
     }
 
     return () => {
@@ -99,23 +119,37 @@ function useFirestoreSync<T extends { id?: string }>(
 
   const add = (item: T) => {
     if ((item as any)?.id) {
+      const itemId = (item as any).id;
       setData(prev => {
-        const next = [...prev.filter(x => (x as any).id !== (item as any).id), item];
+        const next = [...prev.filter(x => (x as any).id !== itemId), item];
         setCachedData(collectionName, next);
         return next;
       });
-      setDoc(doc(db, collectionName, (item as any).id), item).catch(e => console.warn('Add doc notice:', e));
+      setDoc(doc(db, collectionName, itemId), item).catch(e => {
+        if ((e as any)?.code === 'permission-denied') {
+          try { handleFirestoreError(e, OperationType.CREATE, `${collectionName}/${itemId}`); } catch {}
+        } else if ((e as any)?.code !== 'unavailable') {
+          console.warn('Add doc notice:', e);
+        }
+      });
     }
   };
 
   const update = (item: T) => {
     if ((item as any)?.id) {
+      const itemId = (item as any).id;
       setData(prev => {
-        const next = prev.map(x => (x as any).id === (item as any).id ? { ...x, ...item } : x);
+        const next = prev.map(x => (x as any).id === itemId ? { ...x, ...item } : x);
         setCachedData(collectionName, next);
         return next;
       });
-      setDoc(doc(db, collectionName, (item as any).id), item, { merge: true }).catch(e => console.warn('Update doc notice:', e));
+      setDoc(doc(db, collectionName, itemId), item, { merge: true }).catch(e => {
+        if ((e as any)?.code === 'permission-denied') {
+          try { handleFirestoreError(e, OperationType.UPDATE, `${collectionName}/${itemId}`); } catch {}
+        } else if ((e as any)?.code !== 'unavailable') {
+          console.warn('Update doc notice:', e);
+        }
+      });
     }
   };
 
@@ -125,7 +159,13 @@ function useFirestoreSync<T extends { id?: string }>(
       setCachedData(collectionName, next);
       return next;
     });
-    deleteDoc(doc(db, collectionName, id)).catch(e => console.warn('Delete doc notice:', e));
+    deleteDoc(doc(db, collectionName, id)).catch(e => {
+      if ((e as any)?.code === 'permission-denied') {
+        try { handleFirestoreError(e, OperationType.DELETE, `${collectionName}/${id}`); } catch {}
+      } else if ((e as any)?.code !== 'unavailable') {
+        console.warn('Delete doc notice:', e);
+      }
+    });
   };
 
   return { data, add, update, remove, setData, isLoaded };
@@ -175,7 +215,12 @@ function useFirestoreSingleton<T>(docPath: string, initialData: T) {
       }
       setIsLoaded(true);
     }, (error) => {
-      if ((error as any)?.code !== 'unavailable') {
+      const code = (error as any)?.code;
+      if (code === 'permission-denied') {
+        try {
+          handleFirestoreError(error, OperationType.GET, docPath);
+        } catch {}
+      } else if (code !== 'unavailable') {
         console.warn(`Firestore singleton notice (${docPath}):`, error?.message || error);
       }
       setIsLoaded(true);
@@ -187,7 +232,13 @@ function useFirestoreSingleton<T>(docPath: string, initialData: T) {
     const updated = { ...data, ...newData };
     setData(updated as T);
     setCachedSingleton(docPath, updated as T);
-    setDoc(doc(db, docPath), updated, { merge: true }).catch(e => console.warn('Singleton update notice:', e));
+    setDoc(doc(db, docPath), updated, { merge: true }).catch(e => {
+      if ((e as any)?.code === 'permission-denied') {
+        try { handleFirestoreError(e, OperationType.UPDATE, docPath); } catch {}
+      } else if ((e as any)?.code !== 'unavailable') {
+        console.warn('Singleton update notice:', e);
+      }
+    });
   };
 
   return { data, update, isLoaded };

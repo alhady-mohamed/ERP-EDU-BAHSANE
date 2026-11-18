@@ -532,27 +532,76 @@ export const HR = () => {
     <div dir={isRTL ? 'rtl' : 'ltr'} className={`space-y-8 pb-20 animate-in fade-in duration-500 ${isRTL ? 'text-right' : 'text-left'}`}>
       
       {/* Header */}
-      <div className="bg-white dark:bg-slate-800 p-8 rounded-[2.5rem] border border-gray-100 dark:border-slate-700 shadow-sm flex flex-col md:flex-row justify-between items-center gap-6">
-        <div className="flex items-center gap-6 w-full md:w-auto">
-           <div className="p-4 bg-indigo-600 text-white rounded-[1.5rem] shadow-xl shadow-indigo-600/20 shrink-0">
-              <Briefcase size={36} />
-           </div>
-           <div>
-              <h2 className="text-3xl font-black text-gray-900 dark:text-white tracking-tight">{t('hrManagement')}</h2>
-              <p className="text-sm text-gray-500 font-medium italic">{t('hrSubtitle')}</p>
-           </div>
+      <div className="bg-white dark:bg-slate-800/95 rounded-[2rem] border border-slate-200/80 dark:border-slate-700/80 shadow-sm relative">
+        <div className="overflow-hidden rounded-t-[2rem]">
+          <div className="h-1 w-full bg-gradient-to-r from-[var(--color-primary)] via-indigo-500 to-sky-500 opacity-90" />
         </div>
-        
-        <div className="flex flex-wrap gap-2 bg-gray-50 dark:bg-slate-900/50 p-1.5 rounded-2xl border border-gray-100 dark:border-slate-800 w-full md:w-auto justify-start md:justify-end">
-           {allowedHRTabs.map((tab) => (
-             <button 
-               key={tab} 
-               onClick={() => { setActiveTab(tab); setSearchTerm(''); }}
-               className={`px-5 py-3 rounded-xl text-[10px] font-black uppercase tracking-wider transition-all ${activeTab === tab ? 'bg-white dark:bg-slate-800 text-indigo-600 shadow-md' : 'text-gray-500 hover:text-gray-700 dark:hover:text-gray-300'}`}
-             >
-                {getTabLabel(tab)}
-             </button>
-           ))}
+
+        {/* Tier 1: Identity & Live Workforce Summary */}
+        <div className="p-5 sm:p-6 flex flex-col lg:flex-row justify-between items-start lg:items-center gap-4 border-b border-slate-100 dark:border-slate-700/70">
+          <div className="flex items-center gap-4 min-w-0">
+            <div className="w-12 h-12 sm:w-14 sm:h-14 rounded-2xl bg-gradient-to-br from-[var(--color-primary)] to-indigo-600 text-white shadow-lg shadow-[var(--color-primary)]/25 ring-1 ring-white/15 flex items-center justify-center shrink-0">
+              <Briefcase size={26} />
+            </div>
+            <div className="min-w-0">
+              <div className="flex flex-wrap items-center gap-2.5">
+                <h2 className="text-xl sm:text-2xl font-black text-slate-900 dark:text-white tracking-tight leading-tight">
+                  {t('hrManagement')}
+                </h2>
+                <span className="inline-flex items-center px-2.5 py-0.5 rounded-lg text-[11px] font-black tabular-nums bg-slate-100 dark:bg-slate-700/80 text-slate-700 dark:text-slate-200 border border-slate-200/80 dark:border-slate-600/70">
+                  {stats.totalStaff}
+                </span>
+              </div>
+              <p className="text-xs sm:text-sm text-slate-500 dark:text-slate-400 font-medium mt-0.5">
+                {t('hrSubtitle')}
+              </p>
+            </div>
+          </div>
+
+          <div className="flex flex-wrap items-center gap-2 text-[11px] font-bold shrink-0">
+            <div className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-emerald-50 dark:bg-emerald-950/30 text-emerald-700 dark:text-emerald-300 border border-emerald-200/70 dark:border-emerald-800/40 tabular-nums">
+              <UserCheck size={14} className="text-emerald-500" />
+              <span>{stats.activeCount} {getStatusLabel('Active')}</span>
+            </div>
+            <div className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-amber-50 dark:bg-amber-950/30 text-amber-700 dark:text-amber-300 border border-amber-200/70 dark:border-amber-800/40 tabular-nums">
+              <Clock size={14} className="text-amber-500" />
+              <span>{stats.onLeave} {t('onLeave')}</span>
+            </div>
+          </div>
+        </div>
+
+        {/* Tier 2: Integrated Segmented HR Tab Dock */}
+        <div className="px-5 sm:px-6 py-3 bg-slate-50/70 dark:bg-slate-900/40 rounded-b-[2rem] flex flex-wrap items-center justify-between gap-3">
+          <div className="flex flex-wrap gap-1 p-1 bg-white dark:bg-slate-800 rounded-xl border border-slate-200/80 dark:border-slate-700/80 shadow-2xs w-full lg:w-auto">
+            {allowedHRTabs.map((tab) => {
+              const isActive = activeTab === tab;
+              const tabCount = tab === 'Employees' ? stats.totalStaff
+                : tab === 'Leave Management' ? leaveRequests.length
+                : tab === 'Recruitment' ? stats.openJobs
+                : tab === 'Payroll' ? payrollHistory.length
+                : null;
+              return (
+                <button
+                  key={tab}
+                  onClick={() => { setActiveTab(tab); setSearchTerm(''); }}
+                  className={`flex items-center gap-2 px-3.5 py-2 rounded-lg text-[11px] font-black uppercase tracking-wider transition-all ${
+                    isActive
+                      ? 'bg-[var(--color-primary)] text-white shadow-sm'
+                      : 'text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-700/70'
+                  }`}
+                >
+                  <span>{getTabLabel(tab)}</span>
+                  {tabCount !== null && (
+                    <span className={`px-1.5 py-0.5 rounded-md text-[10px] font-black tabular-nums ${
+                      isActive ? 'bg-white/20 text-white' : 'bg-slate-100 dark:bg-slate-700 text-slate-500 dark:text-slate-300'
+                    }`}>
+                      {tabCount}
+                    </span>
+                  )}
+                </button>
+              );
+            })}
+          </div>
         </div>
       </div>
 
@@ -560,37 +609,53 @@ export const HR = () => {
       {activeTab === 'Dashboard' && (
         <div className="space-y-8 animate-in slide-in-from-bottom-4">
            {/* KPI Cards */}
-           <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-4 gap-6">
-              <div className="bg-white dark:bg-slate-800 p-6 rounded-[2rem] border border-gray-100 dark:border-slate-700 shadow-sm flex items-center gap-5">
-                 <div className="p-4 bg-blue-50 dark:bg-blue-900/30 text-blue-600 dark:text-blue-400 rounded-2xl shrink-0"><Users size={28}/></div>
+           <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-4 gap-5">
+              <button
+                type="button"
+                onClick={() => allowedHRTabs.includes('Employees') && setActiveTab('Employees')}
+                className="text-start bg-white dark:bg-slate-800/95 p-5 sm:p-6 rounded-2xl border border-slate-200/80 dark:border-slate-700/80 shadow-sm flex items-center justify-between gap-4 hover:-translate-y-0.5 hover:shadow-md transition-all group"
+              >
                  <div className="min-w-0">
-                    <p className="text-[10px] font-black text-gray-400 uppercase tracking-widest">{t('totalStaff')}</p>
-                    <p className="text-3xl font-black text-blue-600 dark:text-blue-400">{stats.totalStaff}</p>
+                    <p className="text-[10px] font-black text-slate-400 uppercase tracking-widest">{t('totalStaff')}</p>
+                    <p className="text-3xl font-black text-blue-600 dark:text-blue-400 mt-1 tabular-nums">{stats.totalStaff}</p>
                  </div>
-              </div>
-              <div className="bg-white dark:bg-slate-800 p-6 rounded-[2rem] border border-gray-100 dark:border-slate-700 shadow-sm flex items-center gap-5">
-                 <div className="p-4 bg-amber-50 dark:bg-amber-900/30 text-amber-600 dark:text-amber-400 rounded-2xl shrink-0"><Clock size={28}/></div>
+                 <div className="p-3.5 bg-blue-50 dark:bg-blue-900/30 text-blue-600 dark:text-blue-400 rounded-xl shrink-0 group-hover:scale-105 transition-transform"><Users size={24}/></div>
+              </button>
+              <button
+                type="button"
+                onClick={() => allowedHRTabs.includes('Leave Management') && setActiveTab('Leave Management')}
+                className="text-start bg-white dark:bg-slate-800/95 p-5 sm:p-6 rounded-2xl border border-slate-200/80 dark:border-slate-700/80 shadow-sm flex items-center justify-between gap-4 hover:-translate-y-0.5 hover:shadow-md transition-all group"
+              >
                  <div className="min-w-0">
-                    <p className="text-[10px] font-black text-gray-400 uppercase tracking-widest">{t('onLeave')}</p>
-                    <p className="text-3xl font-black text-amber-600 dark:text-amber-400">{stats.onLeave}</p>
+                    <p className="text-[10px] font-black text-slate-400 uppercase tracking-widest">{t('onLeave')}</p>
+                    <p className="text-3xl font-black text-amber-600 dark:text-amber-400 mt-1 tabular-nums">{stats.onLeave}</p>
                  </div>
-              </div>
-              <div className="bg-white dark:bg-slate-800 p-6 rounded-[2rem] border border-gray-100 dark:border-slate-700 shadow-sm flex items-center gap-5">
-                 <div className="p-4 bg-emerald-50 dark:bg-emerald-900/30 text-emerald-600 dark:text-emerald-400 rounded-2xl shrink-0"><Briefcase size={28}/></div>
+                 <div className="p-3.5 bg-amber-50 dark:bg-amber-900/30 text-amber-600 dark:text-amber-400 rounded-xl shrink-0 group-hover:scale-105 transition-transform"><Clock size={24}/></div>
+              </button>
+              <button
+                type="button"
+                onClick={() => allowedHRTabs.includes('Recruitment') && setActiveTab('Recruitment')}
+                className="text-start bg-white dark:bg-slate-800/95 p-5 sm:p-6 rounded-2xl border border-slate-200/80 dark:border-slate-700/80 shadow-sm flex items-center justify-between gap-4 hover:-translate-y-0.5 hover:shadow-md transition-all group"
+              >
                  <div className="min-w-0">
-                    <p className="text-[10px] font-black text-gray-400 uppercase tracking-widest">{t('openPositions')}</p>
-                    <p className="text-3xl font-black text-emerald-600 dark:text-emerald-400">{stats.openJobs}</p>
+                    <p className="text-[10px] font-black text-slate-400 uppercase tracking-widest">{t('openPositions')}</p>
+                    <p className="text-3xl font-black text-emerald-600 dark:text-emerald-400 mt-1 tabular-nums">{stats.openJobs}</p>
                  </div>
-              </div>
-              <div className="bg-white dark:bg-slate-800 p-6 rounded-[2rem] border border-gray-100 dark:border-slate-700 shadow-sm flex items-center gap-5">
-                 <div className="p-4 bg-indigo-50 dark:bg-indigo-900/30 text-indigo-600 dark:text-indigo-400 rounded-2xl shrink-0"><DollarSign size={28}/></div>
+                 <div className="p-3.5 bg-emerald-50 dark:bg-emerald-900/30 text-emerald-600 dark:text-emerald-400 rounded-xl shrink-0 group-hover:scale-105 transition-transform"><Briefcase size={24}/></div>
+              </button>
+              <button
+                type="button"
+                onClick={() => allowedHRTabs.includes('Payroll') && setActiveTab('Payroll')}
+                className="text-start bg-white dark:bg-slate-800/95 p-5 sm:p-6 rounded-2xl border border-slate-200/80 dark:border-slate-700/80 shadow-sm flex items-center justify-between gap-4 hover:-translate-y-0.5 hover:shadow-md transition-all group"
+              >
                  <div className="min-w-0">
-                    <p className="text-[10px] font-black text-gray-400 uppercase tracking-widest">{t('monthlyPayroll')}</p>
-                    <p className="text-3xl font-black text-indigo-600 dark:text-indigo-400">
+                    <p className="text-[10px] font-black text-slate-400 uppercase tracking-widest">{t('monthlyPayroll')}</p>
+                    <p className="text-3xl font-black text-indigo-600 dark:text-indigo-400 mt-1 tabular-nums">
                       <span dir="ltr">${stats.totalSalary.toLocaleString()}</span>
                     </p>
                  </div>
-              </div>
+                 <div className="p-3.5 bg-indigo-50 dark:bg-indigo-900/30 text-indigo-600 dark:text-indigo-400 rounded-xl shrink-0 group-hover:scale-105 transition-transform"><DollarSign size={24}/></div>
+              </button>
            </div>
 
            <div className="grid grid-cols-1 lg:grid-cols-2 gap-8">

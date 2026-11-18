@@ -8,7 +8,7 @@ import {
   Zap, FileSpreadsheet, Fingerprint, GraduationCap, ClipboardCheck, 
   MessageCircle, Smile, Frown, Calendar, Clock, UserCheck, 
   FileBadge, FileType, History as TimelineIcon, ShieldAlert,
-  FileDown, Presentation
+  FileDown, Presentation, X
 } from 'lucide-react';
 import { jsPDF } from 'jspdf';
 import autoTable from 'jspdf-autotable';
@@ -449,97 +449,118 @@ export const Students = () => {
   return (
     <div className="space-y-6 pb-20 animate-in fade-in duration-500">
       {/* Header */}
-      <div className="bg-white dark:bg-slate-800 p-6 sm:p-8 rounded-[2rem] border border-gray-100 dark:border-slate-700 shadow-sm flex flex-col xl:flex-row justify-between items-start xl:items-center gap-6 relative overflow-hidden">
-        <div className="flex items-center gap-5 relative z-10">
-           <div className="p-4 bg-gradient-to-br from-indigo-600 to-indigo-700 text-white rounded-[1.5rem] shadow-xl shadow-indigo-600/20 shrink-0">
-              <GraduationCap size={34} />
-           </div>
-           <div>
-              <h2 className="text-2xl sm:text-3xl font-black text-gray-900 dark:text-white tracking-tight">
-                {t('studentRegistry')}
-              </h2>
-              <p className="text-xs sm:text-sm text-gray-500 dark:text-gray-400 font-medium mt-0.5">
+      <div className="bg-white dark:bg-slate-800/95 rounded-[2rem] border border-slate-200/80 dark:border-slate-700/80 shadow-sm relative">
+        <div className="overflow-hidden rounded-t-[2rem]">
+          <div className="h-1 w-full bg-gradient-to-r from-[var(--color-primary)] via-indigo-500 to-sky-500 opacity-90" />
+        </div>
+
+        {/* Tier 1: Identity & Primary CTA */}
+        <div className="p-5 sm:p-6 flex flex-col md:flex-row justify-between items-start md:items-center gap-4 border-b border-slate-100 dark:border-slate-700/70">
+          <div className="flex items-center gap-4 min-w-0">
+            <div className="w-12 h-12 sm:w-14 sm:h-14 rounded-2xl bg-gradient-to-br from-[var(--color-primary)] to-indigo-600 text-white shadow-lg shadow-[var(--color-primary)]/25 ring-1 ring-white/15 flex items-center justify-center shrink-0">
+              <GraduationCap size={26} />
+            </div>
+            <div className="min-w-0">
+              <div className="flex flex-wrap items-center gap-2.5">
+                <h2 className="text-xl sm:text-2xl font-black text-slate-900 dark:text-white tracking-tight leading-tight">
+                  {t('studentRegistry')}
+                </h2>
+                <span className="inline-flex items-center px-2.5 py-0.5 rounded-lg text-[11px] font-black tabular-nums bg-slate-100 dark:bg-slate-700/80 text-slate-700 dark:text-slate-200 border border-slate-200/80 dark:border-slate-600/70">
+                  {filteredStudents.length}
+                </span>
+              </div>
+              <p className="text-xs sm:text-sm text-slate-500 dark:text-slate-400 font-medium mt-0.5">
                 {t('studentRegistrySub')}
               </p>
-           </div>
+            </div>
+          </div>
+
+          {canWriteStudent && (
+            <Button onClick={handleOpenAdd} className="h-11 px-6 rounded-xl shadow-lg shadow-[var(--color-primary)]/20 font-black uppercase text-[11px] tracking-wider bg-[var(--color-primary)] hover:opacity-95 text-white transition-all active:scale-95 shrink-0 flex items-center justify-center gap-2 w-full md:w-auto">
+              <Plus size={18} />
+              <span>{t('newAdmission')}</span>
+            </Button>
+          )}
         </div>
-        
-        <div className="flex flex-col sm:flex-row items-stretch sm:items-center justify-end gap-3 sm:gap-4 w-full xl:w-auto relative z-10">
+
+        {/* Tier 2: Search & Utility Dock */}
+        <div className="px-5 sm:px-6 py-3.5 bg-slate-50/70 dark:bg-slate-900/40 rounded-b-[2rem] flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-3">
+          <div className="relative group flex-1 sm:max-w-md">
+            <Search className="absolute start-3.5 top-1/2 -translate-y-1/2 text-slate-400 group-focus-within:text-[var(--color-primary)] transition-colors pointer-events-none" size={16} />
+            <input
+              type="text"
+              placeholder={t('searchStudents')}
+              className="w-full h-10 ps-10 pe-9 rounded-xl border border-slate-200/90 dark:border-slate-700 bg-white dark:bg-slate-800 text-sm font-medium text-slate-900 dark:text-white placeholder:text-slate-400 focus:ring-2 focus:ring-[var(--color-primary)]/20 focus:border-[var(--color-primary)] outline-none transition-all shadow-2xs"
+              value={searchTerm}
+              onChange={e => setSearchTerm(e.target.value)}
+            />
+            {searchTerm && (
+              <button
+                type="button"
+                onClick={() => setSearchTerm('')}
+                aria-label="Clear search"
+                className="absolute end-2.5 top-1/2 -translate-y-1/2 p-1 rounded-lg text-slate-400 hover:text-slate-600 dark:hover:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-700 transition-colors"
+              >
+                <X size={14} />
+              </button>
+            )}
+          </div>
+
           {(canImportStudents || canExportStudents) && (
-            <div className="flex flex-col sm:flex-row items-stretch sm:items-center bg-gray-50 dark:bg-slate-900/50 p-1.5 rounded-2xl border border-gray-100 dark:border-slate-800 shadow-inner w-full sm:w-auto">
+            <div className="flex flex-wrap sm:flex-nowrap items-center gap-1 p-1 rounded-xl bg-white dark:bg-slate-800 border border-slate-200/80 dark:border-slate-700/80 shadow-2xs shrink-0">
               {canImportStudents && (
-                <button 
-                   onClick={() => { setImportStep('input'); setIsImportModalOpen(true); }} 
-                   className="flex items-center justify-center sm:justify-start gap-2 px-5 py-2.5 rounded-xl text-[10px] font-black uppercase tracking-widest text-indigo-600 dark:text-indigo-400 hover:bg-white dark:hover:bg-slate-800 hover:shadow-sm transition-all group"
+                <button
+                  onClick={() => { setImportStep('input'); setIsImportModalOpen(true); }}
+                  className="flex-1 sm:flex-initial flex items-center justify-center gap-2 px-3.5 h-8 rounded-lg text-[10px] font-black uppercase tracking-wider text-indigo-600 dark:text-indigo-400 hover:bg-indigo-50 dark:hover:bg-indigo-900/30 transition-all group"
                 >
-                   <FileSpreadsheet size={16} className="group-hover:rotate-12 transition-transform" /> 
-                   {t('bulkSync')}
+                  <FileSpreadsheet size={15} className="group-hover:scale-110 transition-transform" />
+                  <span>{t('bulkSync')}</span>
                 </button>
               )}
               {canImportStudents && canExportStudents && (
-                <>
-                  <div className="hidden sm:block w-px h-8 bg-gray-200 dark:bg-slate-700 mx-1"></div>
-                  <div className="sm:hidden h-px w-full bg-gray-200 dark:bg-slate-700 my-1"></div>
-                </>
+                <div className="hidden sm:block w-px h-5 bg-slate-200 dark:bg-slate-700 mx-0.5" />
               )}
               {canExportStudents && (
-                <div className="relative">
-                  <button 
-                    onClick={() => setIsExportMenuOpen(!isExportMenuOpen)} 
-                    className={`flex items-center justify-center sm:justify-start gap-2 px-5 py-2.5 rounded-xl text-[10px] font-black uppercase tracking-widest text-gray-600 dark:text-gray-400 hover:bg-white dark:hover:bg-slate-800 transition-all ${isRTL ? 'mr-0' : 'ml-0'}`}
+                <div className="relative flex-1 sm:flex-initial">
+                  <button
+                    onClick={() => setIsExportMenuOpen(!isExportMenuOpen)}
+                    className="w-full sm:w-auto flex items-center justify-center gap-2 px-3.5 h-8 rounded-lg text-[10px] font-black uppercase tracking-wider text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-700/70 transition-all"
                   >
-                     <Download size={16} /> 
-                     <span>{t('registryExport')}</span> 
-                     <ChevronDown size={14} className={isExportMenuOpen ? 'rotate-180' : ''} />
+                    <Download size={15} />
+                    <span>{t('registryExport')}</span>
+                    <ChevronDown size={13} className={`transition-transform duration-200 ${isExportMenuOpen ? 'rotate-180' : ''}`} />
                   </button>
                   {isExportMenuOpen && (
                     <>
-                      <div className="fixed inset-0 z-10" onClick={() => setIsExportMenuOpen(false)}></div>
-                      <div className={`absolute ${isRTL ? 'left-0' : 'right-0'} mt-3 w-64 bg-white dark:bg-slate-800 rounded-2xl shadow-2xl z-20 border border-gray-100 dark:border-slate-700 p-2 overflow-hidden animate-in fade-in zoom-in-95 duration-300`}>
-                         <div className="px-4 py-3 text-[9px] font-black text-gray-400 uppercase tracking-widest border-b dark:border-slate-700 mb-1">
-                           {t('institutionalAuditFormats')}
-                         </div>
-                         <button onClick={handleExportCSV} className="w-full text-left px-4 py-3 text-sm flex items-center gap-3 hover:bg-emerald-50 dark:hover:bg-emerald-900/20 rounded-xl transition-colors group">
-                            <div className="p-2 bg-emerald-100 dark:bg-emerald-900/30 text-emerald-600 rounded-lg group-hover:scale-110 transition-transform">
-                              <FileText size={18}/>
-                            </div>
-                            <div className="flex flex-col text-left">
-                              <span className="font-black text-xs text-gray-900 dark:text-white">{t('registryCsv')}</span>
-                              <span className="text-[9px] text-gray-400 uppercase font-bold tracking-tight">{t('excelCompatible')}</span>
-                            </div>
-                         </button>
-                         <button onClick={handleExportPDF} className="w-full text-left px-4 py-3 text-sm flex items-center gap-3 hover:bg-rose-50 dark:hover:bg-rose-900/20 rounded-xl transition-colors group">
-                            <div className="p-2 bg-rose-100 dark:bg-rose-900/30 text-rose-600 rounded-lg group-hover:scale-110 transition-transform">
-                              <FileBadge size={18}/>
-                            </div>
-                            <div className="flex flex-col text-left">
-                              <span className="font-black text-xs text-gray-900 dark:text-white">{t('registryPdf')}</span>
-                              <span className="text-[9px] text-gray-400 uppercase font-bold tracking-tight">{t('officialAuditLog')}</span>
-                            </div>
-                         </button>
+                      <div className="fixed inset-0 z-20" onClick={() => setIsExportMenuOpen(false)}></div>
+                      <div className={`absolute ${isRTL ? 'left-0' : 'right-0'} mt-2.5 w-64 bg-white dark:bg-slate-800 rounded-2xl shadow-2xl z-30 border border-slate-200/80 dark:border-slate-700 p-2 overflow-hidden animate-in fade-in zoom-in-95 duration-200`}>
+                        <div className="px-3.5 py-2.5 text-[9px] font-black text-slate-400 uppercase tracking-widest border-b border-slate-100 dark:border-slate-700 mb-1">
+                          {t('institutionalAuditFormats')}
+                        </div>
+                        <button onClick={handleExportCSV} className="w-full text-start px-3.5 py-2.5 text-sm flex items-center gap-3 hover:bg-emerald-50 dark:hover:bg-emerald-900/20 rounded-xl transition-colors group">
+                          <div className="p-2 bg-emerald-100 dark:bg-emerald-900/30 text-emerald-600 rounded-lg group-hover:scale-110 transition-transform">
+                            <FileText size={16} />
+                          </div>
+                          <div className="flex flex-col">
+                            <span className="font-black text-xs text-slate-900 dark:text-white">{t('registryCsv')}</span>
+                            <span className="text-[9px] text-slate-400 uppercase font-bold tracking-tight">{t('excelCompatible')}</span>
+                          </div>
+                        </button>
+                        <button onClick={handleExportPDF} className="w-full text-start px-3.5 py-2.5 text-sm flex items-center gap-3 hover:bg-rose-50 dark:hover:bg-rose-900/20 rounded-xl transition-colors group">
+                          <div className="p-2 bg-rose-100 dark:bg-rose-900/30 text-rose-600 rounded-lg group-hover:scale-110 transition-transform">
+                            <FileBadge size={16} />
+                          </div>
+                          <div className="flex flex-col">
+                            <span className="font-black text-xs text-slate-900 dark:text-white">{t('registryPdf')}</span>
+                            <span className="text-[9px] text-slate-400 uppercase font-bold tracking-tight">{t('officialAuditLog')}</span>
+                          </div>
+                        </button>
                       </div>
                     </>
                   )}
                 </div>
               )}
             </div>
-          )}
-
-          <div className="relative group w-full sm:w-64 transition-all duration-300">
-             <Search className={`absolute ${isRTL ? 'right-4' : 'left-4'} top-1/2 -translate-y-1/2 text-gray-400 group-focus-within:text-indigo-500 transition-colors`} size={18} />
-             <input 
-                type="text" 
-                placeholder={t('searchStudents')} 
-                className={`w-full ${isRTL ? 'pr-12 pl-6' : 'pl-12 pr-6'} py-3 rounded-2xl border border-gray-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-sm font-semibold focus:ring-4 focus:ring-indigo-500/10 focus:border-indigo-500 outline-none transition-all shadow-sm`}
-                value={searchTerm}
-                onChange={e => setSearchTerm(e.target.value)}
-             />
-          </div>
-
-          {canWriteStudent && (
-            <Button onClick={handleOpenAdd} className="h-12 px-7 rounded-2xl shadow-xl shadow-indigo-500/20 font-black uppercase text-[10px] tracking-widest bg-indigo-600 hover:bg-indigo-700 transition-all active:scale-95 shrink-0 flex items-center justify-center gap-2">
-              <Plus size={18} /> {t('newAdmission')}
-            </Button>
           )}
         </div>
       </div>

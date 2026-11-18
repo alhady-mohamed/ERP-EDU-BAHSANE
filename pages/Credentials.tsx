@@ -37,7 +37,8 @@ import {
   Scroll,
   Stamp,
   Users,
-  Layout
+  Layout,
+  X
 } from 'lucide-react';
 import QRCode from 'qrcode';
 import { jsPDF } from 'jspdf';
@@ -111,6 +112,7 @@ export const Credentials = () => {
   const [targetRecipientType, setTargetRecipientType] = useState<RecipientType>('student');
   const [selectedStudentId, setSelectedStudentId] = useState('');
   const [selectedInstructorId, setSelectedInstructorId] = useState('');
+  const [issueError, setIssueError] = useState<string | null>(null);
 
   const [formData, setFormData] = useState<Partial<Certificate>>({
     certificateType: 'bachelor',
@@ -308,9 +310,10 @@ export const Credentials = () => {
   const handleIssueSubmit = (e: React.FormEvent) => {
     e.preventDefault();
     if (!formData.recipientName?.trim()) {
-      alert(isSomali ? 'Fadlan geli magaca qofka shahaadada qaadanaya' : 'Please provide recipient name');
+      setIssueError(isSomali ? 'Fadlan geli magaca qofka shahaadada qaadanaya' : 'Please provide the recipient full name before issuing.');
       return;
     }
+    setIssueError(null);
 
     const type = formData.certificateType || 'bachelor';
     const serial = generateSerialNumber(type);
@@ -457,22 +460,22 @@ export const Credentials = () => {
     }
   };
 
-  const getCardTopBorder = (type: CertificateType) => {
+  const getCardAccentBar = (type: CertificateType) => {
     switch (type) {
       case 'doctorate':
-        return 'border-t-8 border-t-amber-500';
+        return 'from-amber-500 to-amber-600';
       case 'master':
-        return 'border-t-8 border-t-emerald-600';
+        return 'from-emerald-500 to-teal-600';
       case 'bachelor':
-        return 'border-t-8 border-t-indigo-600';
+        return 'from-indigo-500 to-blue-600';
       case 'diploma':
-        return 'border-t-8 border-t-blue-600';
+        return 'from-blue-500 to-sky-600';
       case 'course':
-        return 'border-t-8 border-t-purple-600';
+        return 'from-purple-500 to-indigo-600';
       case 'honorary':
-        return 'border-t-8 border-t-rose-600';
+        return 'from-rose-500 to-pink-600';
       default:
-        return 'border-t-8 border-t-amber-500';
+        return 'from-amber-500 to-amber-600';
     }
   };
 
@@ -491,156 +494,220 @@ export const Credentials = () => {
     <div className={`space-y-8 pb-20 ${isRTL ? 'text-right font-cairo' : ''}`} dir={isRTL ? 'rtl' : 'ltr'}>
       
       {/* 1. Header Banner & Executive Actions */}
-      <div className="bg-white dark:bg-slate-800 p-8 rounded-[2.5rem] border border-gray-100 dark:border-slate-700 shadow-sm flex flex-col xl:flex-row justify-between items-start xl:items-center gap-6">
-        <div className="flex items-center gap-5">
-          <div className="w-16 h-16 bg-gradient-to-br from-amber-500 to-amber-700 text-white rounded-3xl shadow-xl shadow-amber-500/20 flex items-center justify-center shrink-0">
-            <Award size={36} />
-          </div>
-          <div>
-            <div className="flex items-center gap-2">
-              <h2 className="text-2xl font-black text-gray-900 dark:text-white tracking-tight">
-                {isSomali ? 'Diiwaanka Shahaadooyinka & Shahaado Sharaf' : isRTL ? 'سجل الشهادات الأكاديمية وشهادات التقدير' : 'Academic Credentials & Certificates'}
-              </h2>
-              <span className="text-[10px] font-black uppercase px-2.5 py-0.5 rounded-full bg-amber-100 dark:bg-amber-900/40 text-amber-700 dark:text-amber-300">
-                Official Senate Registry
-              </span>
+      <div className="bg-white dark:bg-slate-800/95 rounded-[2rem] border border-slate-200/80 dark:border-slate-700/80 shadow-sm relative">
+        <div className="overflow-hidden rounded-t-[2rem]">
+          <div className={`h-1 w-full bg-gradient-to-r opacity-90 transition-colors duration-300 ${
+            activeTab === 'issue'
+              ? 'from-[var(--color-primary)] via-indigo-500 to-purple-500'
+              : activeTab === 'verify'
+              ? 'from-emerald-500 via-[var(--color-primary)] to-sky-500'
+              : activeTab === 'templates'
+              ? 'from-indigo-500 via-[var(--color-primary)] to-sky-500'
+              : 'from-[var(--color-primary)] via-indigo-500 to-sky-500'
+          }`} />
+        </div>
+
+        {/* Tier 1: Identity & Primary Actions */}
+        <div className="p-5 sm:p-6 flex flex-col lg:flex-row justify-between items-start lg:items-center gap-4 border-b border-slate-100 dark:border-slate-700/70">
+          <div className="flex items-center gap-4 min-w-0">
+            <div className="w-12 h-12 sm:w-14 sm:h-14 rounded-2xl bg-gradient-to-br from-[var(--color-primary)] to-indigo-600 text-white shadow-lg shadow-[var(--color-primary)]/25 ring-1 ring-white/15 flex items-center justify-center shrink-0">
+              <Award size={26} />
             </div>
-            <p className="text-sm text-gray-500 dark:text-gray-400 font-medium mt-1">
-              {isSomali 
-                ? 'Nidaamka rasmiga ah ee maamulka, diyaarinta iyo xaqiijinta shahaadooyinka Doctorate, Master, Bachelor, Diploma, Courses & Shahaado Sharaf'
-                : isRTL 
-                  ? 'النظام الرسمي لإدارة وإعداد وتصديق شهادات الدكتوراه، الماجستير، البكالوريوس، الدبلوم، الدورات وشهادات الشرف'
-                  : 'Institutional governance, issuance, and anti-fraud verification for Degrees, Diplomas, Course Records & Meritorious Awards'}
-            </p>
+            <div className="min-w-0">
+              <div className="flex items-center gap-2 text-[10px] font-black uppercase tracking-[0.18em] text-[var(--color-primary)] dark:text-indigo-400 mb-0.5">
+                <ShieldCheck size={12} />
+                <span>Official Senate Registry</span>
+              </div>
+              <div className="flex flex-wrap items-center gap-2.5">
+                <h2 className="text-xl sm:text-2xl font-black text-slate-900 dark:text-white tracking-tight leading-tight">
+                  {isSomali ? 'Diiwaanka Shahaadooyinka & Shahaado Sharaf' : isRTL ? 'سجل الشهادات الأكاديمية وشهادات التقدير' : 'Academic Credentials & Certificates'}
+                </h2>
+                <span className="inline-flex items-center px-2.5 py-0.5 rounded-lg text-[11px] font-black tabular-nums bg-slate-100 dark:bg-slate-700/80 text-slate-700 dark:text-slate-200 border border-slate-200/80 dark:border-slate-600/70">
+                  {metrics.total}
+                </span>
+              </div>
+              <p className="text-xs sm:text-sm text-slate-500 dark:text-slate-400 font-medium mt-0.5 line-clamp-2">
+                {isSomali
+                  ? 'Nidaamka rasmiga ah ee maamulka, diyaarinta iyo xaqiijinta shahaadooyinka Doctorate, Master, Bachelor, Diploma, Courses & Shahaado Sharaf'
+                  : isRTL
+                    ? 'النظام الرسمي لإدارة وإعداد وتصديق شهادات الدكتوراه، الماجستير، البكالوريوس، الدبلوم، الدورات وشهادات الشرف'
+                    : 'Institutional governance, issuance, and anti-fraud verification for Degrees, Diplomas, Course Records & Meritorious Awards'}
+              </p>
+            </div>
+          </div>
+
+          <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-2.5 w-full lg:w-auto shrink-0">
+            <button
+              onClick={() => {
+                setActiveTab('issue');
+                handleTypeChange('bachelor');
+              }}
+              className="h-11 px-6 rounded-xl text-[11px] font-black uppercase tracking-wider bg-[var(--color-primary)] hover:opacity-95 text-white shadow-lg shadow-[var(--color-primary)]/20 transition-all flex items-center justify-center gap-2 active:scale-95 cursor-pointer"
+            >
+              <Plus size={18} />
+              <span>{isSomali ? 'Diyaari Shahaado Cusub' : isRTL ? 'إصدار شهادة جديدة' : 'Issue Credential'}</span>
+            </button>
           </div>
         </div>
 
-        {/* Executive Action Buttons */}
-        <div className="flex flex-wrap items-center gap-3 w-full xl:w-auto">
-          <button
-            onClick={() => setActiveTab('verify')}
-            className={`px-5 py-3 rounded-2xl text-xs font-black uppercase tracking-wider transition-all flex items-center gap-2 border shadow-sm ${
-              activeTab === 'verify' 
-                ? 'bg-slate-900 text-white dark:bg-white dark:text-slate-900 border-transparent' 
-                : 'bg-white dark:bg-slate-800 text-gray-700 dark:text-gray-300 border-gray-200 dark:border-slate-700 hover:bg-gray-50'
-            }`}
-          >
-            <ShieldCheck size={16} className="text-emerald-500" />
-            <span>{isSomali ? 'Xaqiiji Shahaado (Verify)' : isRTL ? 'التحقق من صحة وثيقة' : 'Verify Credential'}</span>
-          </button>
-
-          <button
-            onClick={() => {
-              setActiveTab('issue');
-              handleTypeChange('bachelor');
-            }}
-            className="px-6 py-3 rounded-2xl text-xs font-black uppercase tracking-wider bg-gradient-to-r from-amber-600 via-amber-700 to-amber-800 hover:opacity-95 text-white shadow-xl shadow-amber-600/25 transition-all flex items-center gap-2 active:scale-95"
-          >
-            <Plus size={18} />
-            <span>{isSomali ? 'Diyaari Shahaado Cusub' : isRTL ? 'إصدار شهادة جديدة' : 'Issue Credential'}</span>
-          </button>
+        {/* Tier 2: Integrated Segmented Navigation & Live Status Summary */}
+        <div className="px-5 sm:px-6 py-3 bg-slate-50/70 dark:bg-slate-900/40 rounded-b-[2rem] flex flex-col lg:flex-row items-stretch lg:items-center justify-between gap-3">
+          <div className="flex flex-wrap gap-1.5 p-1 bg-white dark:bg-slate-800 rounded-xl border border-slate-200/80 dark:border-slate-700/80 shadow-2xs">
+            {[
+              { id: 'registry', label: isSomali ? 'Diiwaanka Rasmiga ah' : isRTL ? 'السجل المعتمد' : 'Issued Registry', icon: FileText, count: certificates.length },
+              { id: 'issue', label: isSomali ? 'Diyaarinta Shahaado' : isRTL ? 'إعداد وثيقة جديدة' : 'Issue Studio', icon: Plus },
+              { id: 'verify', label: isSomali ? 'Albaabka Xaqiijinta' : isRTL ? 'بوابة التحقق' : 'Verification Portal', icon: ShieldCheck },
+              { id: 'templates', label: isSomali ? 'Naqshadaha Shahaadada' : isRTL ? 'قوالب وتصاميم الشهادات' : 'Templates', icon: Layout, count: certificateTemplates.length },
+            ].map(tab => {
+              const isActive = activeTab === tab.id;
+              return (
+                <button
+                  key={tab.id}
+                  onClick={() => setActiveTab(tab.id as any)}
+                  className={`flex items-center gap-2 px-3.5 py-2 rounded-lg text-[11px] font-black uppercase tracking-wider transition-all whitespace-nowrap shrink-0 cursor-pointer ${
+                    isActive
+                      ? 'bg-[var(--color-primary)] text-white shadow-sm'
+                      : 'text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-700/70'
+                  }`}
+                >
+                  <tab.icon size={14} />
+                  <span>{tab.label}</span>
+                  {typeof tab.count === 'number' && (
+                    <span className={`px-1.5 py-0.5 rounded-md text-[10px] font-black tabular-nums ${
+                      isActive ? 'bg-white/20 text-white' : 'bg-slate-100 dark:bg-slate-700 text-slate-500 dark:text-slate-300'
+                    }`}>
+                      {tab.count}
+                    </span>
+                  )}
+                </button>
+              );
+            })}
+          </div>
         </div>
       </div>
 
       {/* 2. Key Metrics Bar */}
-      <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-6 gap-4">
+      <div className="grid grid-cols-2 sm:grid-cols-3 xl:grid-cols-6 gap-3.5">
         {[
-          { 
-            label: isSomali ? 'Wadarta Shahaadooyinka' : 'Total Issued', 
-            count: metrics.total, 
-            icon: Award, 
-            color: 'text-amber-600 dark:text-amber-400 bg-amber-50 dark:bg-amber-950/30' 
+          {
+            label: isSomali ? 'Wadarta Guud' : 'Total Issued',
+            count: metrics.total,
+            icon: Award,
+            filterVal: 'All',
+            color: 'text-[var(--color-primary)] dark:text-indigo-400 bg-indigo-50 dark:bg-indigo-950/40',
+            ringColor: 'border-[var(--color-primary)]/70 ring-[var(--color-primary)]/15'
           },
-          { 
-            label: isSomali ? 'Doctorate (Ph.D.)' : 'Doctorates', 
-            count: metrics.doctorate, 
-            icon: GraduationCap, 
-            color: 'text-purple-600 dark:text-purple-400 bg-purple-50 dark:bg-purple-950/30' 
+          {
+            label: isSomali ? 'Doctorate (Ph.D.)' : 'Doctorates',
+            count: metrics.doctorate,
+            icon: GraduationCap,
+            filterVal: 'doctorate',
+            color: 'text-purple-600 dark:text-purple-400 bg-purple-50 dark:bg-purple-950/40',
+            ringColor: 'border-purple-500/70 ring-purple-500/15'
           },
-          { 
-            label: isSomali ? "Master's Degrees" : "Master's", 
-            count: metrics.master, 
-            icon: BookOpen, 
-            color: 'text-emerald-600 dark:text-emerald-400 bg-emerald-50 dark:bg-emerald-950/30' 
+          {
+            label: isSomali ? "Master's Degrees" : "Master's",
+            count: metrics.master,
+            icon: BookOpen,
+            filterVal: 'master',
+            color: 'text-emerald-600 dark:text-emerald-400 bg-emerald-50 dark:bg-emerald-950/40',
+            ringColor: 'border-emerald-500/70 ring-emerald-500/15'
           },
-          { 
-            label: isSomali ? "Bachelor's & Diplomas" : "Bachelor / Diploma", 
-            count: metrics.bachelor + metrics.diploma, 
-            icon: Scroll, 
-            color: 'text-indigo-600 dark:text-indigo-400 bg-indigo-50 dark:bg-indigo-950/30' 
+          {
+            label: isSomali ? 'Bachelor & Diploma' : 'Bachelor / Diploma',
+            count: metrics.bachelor + metrics.diploma,
+            icon: Scroll,
+            filterVal: 'bachelor',
+            color: 'text-indigo-600 dark:text-indigo-400 bg-indigo-50 dark:bg-indigo-950/40',
+            ringColor: 'border-indigo-500/70 ring-indigo-500/15'
           },
-          { 
-            label: isSomali ? 'Koorsooyin Gaagaaban' : 'Course Certs', 
-            count: metrics.course, 
-            icon: FileText, 
-            color: 'text-blue-600 dark:text-blue-400 bg-blue-50 dark:bg-blue-950/30' 
+          {
+            label: isSomali ? 'Koorsooyin' : 'Course Certs',
+            count: metrics.course,
+            icon: FileText,
+            filterVal: 'course',
+            color: 'text-blue-600 dark:text-blue-400 bg-blue-50 dark:bg-blue-950/40',
+            ringColor: 'border-blue-500/70 ring-blue-500/15'
           },
-          { 
-            label: isSomali ? 'Shahaado Sharaf (Honor)' : 'Honorary Awards', 
-            count: metrics.honorary, 
-            icon: Star, 
-            color: 'text-rose-600 dark:text-rose-400 bg-rose-50 dark:bg-rose-950/30' 
+          {
+            label: isSomali ? 'Shahaado Sharaf' : 'Honorary Awards',
+            count: metrics.honorary,
+            icon: Star,
+            filterVal: 'honorary',
+            color: 'text-rose-600 dark:text-rose-400 bg-rose-50 dark:bg-rose-950/40',
+            ringColor: 'border-rose-500/70 ring-rose-500/15'
           },
-        ].map((item, idx) => (
-          <div key={idx} className="bg-white dark:bg-slate-800 p-5 rounded-3xl border border-gray-100 dark:border-slate-700 shadow-sm flex flex-col justify-between">
-            <div className="flex items-center justify-between">
-              <span className="text-[10px] font-black uppercase text-gray-400 tracking-wider">{item.label}</span>
-              <div className={`p-2 rounded-xl ${item.color}`}>
-                <item.icon size={16} />
+        ].map((item, idx) => {
+          const isSelected = activeTab === 'registry' && (item.filterVal === 'All' ? filterType === 'All' : filterType === item.filterVal);
+          return (
+            <button
+              key={idx}
+              type="button"
+              onClick={() => {
+                setActiveTab('registry');
+                setFilterType(prev => (prev === item.filterVal && item.filterVal !== 'All' ? 'All' : item.filterVal));
+              }}
+              className={`text-start bg-white dark:bg-slate-800/95 p-4 rounded-2xl border shadow-sm flex items-center justify-between gap-3 transition-all duration-200 group cursor-pointer ${
+                isSelected
+                  ? `${item.ringColor} ring-2 shadow-md`
+                  : 'border-slate-200/80 dark:border-slate-700/80 hover:border-slate-300 dark:hover:border-slate-600 hover:-translate-y-0.5'
+              }`}
+            >
+              <div className="min-w-0 flex-1">
+                <p className="text-[10px] font-black uppercase text-slate-400 tracking-wider truncate" title={item.label}>
+                  {item.label}
+                </p>
+                <p className="text-2xl font-black text-slate-900 dark:text-white tracking-tight tabular-nums mt-1">
+                  {item.count}
+                </p>
               </div>
-            </div>
-            <div className="mt-3">
-              <span className="text-2xl font-black text-gray-900 dark:text-white tracking-tight">{item.count}</span>
-            </div>
-          </div>
-        ))}
-      </div>
-
-      {/* 3. Main Navigation Tab Pills */}
-      <div className="flex border-b border-gray-200 dark:border-slate-700 gap-2">
-        {[
-          { id: 'registry', label: isSomali ? 'Diiwaanka Rasmiga ah (Registry)' : isRTL ? 'السجل المعتمد' : 'Issued Registry', icon: FileText },
-          { id: 'issue', label: isSomali ? 'Diyaarinta Shahaado (Issue Studio)' : isRTL ? 'إعداد وثيقة جديدة' : 'Issue & Prepare', icon: Plus },
-          { id: 'verify', label: isSomali ? 'Albaabka Xaqiijinta (Verification)' : isRTL ? 'بوابة التحقق' : 'Verification Portal', icon: ShieldCheck },
-          { id: 'templates', label: isSomali ? 'Naqshadaha Shahaadada (Templates)' : isRTL ? 'قوالب وتصاميم الشهادات' : 'Certificate Templates', icon: Layout },
-        ].map(tab => (
-          <button
-            key={tab.id}
-            onClick={() => setActiveTab(tab.id as any)}
-            className={`flex items-center gap-2.5 pb-4 px-4 text-xs font-black uppercase tracking-wider border-b-2 transition-all ${
-              activeTab === tab.id
-                ? 'border-amber-600 text-amber-700 dark:text-amber-400'
-                : 'border-transparent text-gray-400 hover:text-gray-600 dark:hover:text-gray-300'
-            }`}
-          >
-            <tab.icon size={16} />
-            <span>{tab.label}</span>
-          </button>
-        ))}
+              <div className={`p-2.5 rounded-xl shrink-0 group-hover:scale-105 transition-transform ${item.color}`}>
+                <item.icon size={18} />
+              </div>
+            </button>
+          );
+        })}
       </div>
 
       {/* TAB 1: REGISTRY & GOVERNANCE */}
       {activeTab === 'registry' && (
         <div className="space-y-6">
           {/* Search & Filters */}
-          <div className="bg-white dark:bg-slate-800 p-4 rounded-3xl border border-gray-100 dark:border-slate-700 shadow-sm flex flex-col md:flex-row items-center gap-3">
-            <div className="relative flex-1 w-full">
-              <Search className={`absolute ${isRTL ? 'right-4' : 'left-4'} top-1/2 -translate-y-1/2 text-gray-400`} size={18} />
-              <input
-                type="text"
-                placeholder={isSomali ? "Raadi Serial Number, Magac, Lambarka Aqoonsiga, ama Takhasus..." : "Search serial number, recipient, national ID, or degree title..."}
-                value={searchTerm}
-                onChange={e => setSearchTerm(e.target.value)}
-                className={`w-full ${isRTL ? 'pr-12 pl-4' : 'pl-12 pr-4'} py-3 rounded-2xl bg-gray-50 dark:bg-slate-900 border border-gray-200 dark:border-slate-700 text-xs font-semibold focus:outline-none focus:ring-2 focus:ring-amber-500/20`}
-              />
+          <div className="bg-white dark:bg-slate-800/95 p-3.5 sm:p-4 rounded-2xl border border-slate-200/80 dark:border-slate-700/80 shadow-sm flex flex-col xl:flex-row items-stretch xl:items-center justify-between gap-3">
+            <div className="flex items-center gap-2.5 flex-1 min-w-0">
+              <div className="relative flex-1 min-w-[220px]">
+                <Search className="absolute start-3.5 top-1/2 -translate-y-1/2 text-slate-400 pointer-events-none" size={16} />
+                <input
+                  type="text"
+                  placeholder={isSomali ? "Raadi Serial Number, Magac, Lambarka Aqoonsiga, ama Takhasus..." : "Search serial number, recipient, national ID, or degree title..."}
+                  value={searchTerm}
+                  onChange={e => setSearchTerm(e.target.value)}
+                  className="w-full h-10 ps-10 pe-9 rounded-xl bg-slate-50/70 dark:bg-slate-900/60 border border-slate-200/90 dark:border-slate-700 text-sm font-semibold text-slate-900 dark:text-white placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-[var(--color-primary)]/20 focus:border-[var(--color-primary)] transition-all"
+                />
+                {searchTerm && (
+                  <button
+                    type="button"
+                    onClick={() => setSearchTerm('')}
+                    aria-label="Clear search"
+                    className="absolute end-2.5 top-1/2 -translate-y-1/2 p-1 rounded-lg text-slate-400 hover:text-slate-600 dark:hover:text-slate-200 hover:bg-slate-200/70 dark:hover:bg-slate-700 transition-colors"
+                  >
+                    <X size={14} />
+                  </button>
+                )}
+              </div>
+
+              <span className="hidden sm:inline-flex items-center h-10 px-3 rounded-xl bg-slate-50 dark:bg-slate-900/60 border border-slate-200/80 dark:border-slate-700 text-[11px] font-black uppercase tracking-wider text-slate-500 dark:text-slate-300 tabular-nums shrink-0">
+                {filteredCertificates.length} / {metrics.total}
+              </span>
             </div>
 
-            <div className="flex flex-wrap items-center gap-2 w-full md:w-auto">
+            <div className="flex flex-wrap items-center gap-2 w-full xl:w-auto justify-start xl:justify-end">
               {/* Type Filter */}
               <select
                 value={filterType}
                 onChange={e => setFilterType(e.target.value)}
-                className="px-3 py-3 rounded-2xl bg-gray-50 dark:bg-slate-900 border border-gray-200 dark:border-slate-700 text-xs font-bold text-gray-700 dark:text-gray-300 focus:outline-none"
+                aria-label="Filter by credential type"
+                className="h-10 px-3 rounded-xl bg-slate-50/70 dark:bg-slate-900/60 border border-slate-200/90 dark:border-slate-700 text-xs font-bold text-slate-700 dark:text-slate-200 focus:outline-none focus:ring-2 focus:ring-[var(--color-primary)]/20 focus:border-[var(--color-primary)] cursor-pointer"
               >
                 <option value="All">{isSomali ? 'Dhammaan Noocyada' : 'All Types'}</option>
                 <option value="doctorate">Doctorate (Ph.D.)</option>
@@ -655,7 +722,8 @@ export const Credentials = () => {
               <select
                 value={filterRecipientType}
                 onChange={e => setFilterRecipientType(e.target.value)}
-                className="px-3 py-3 rounded-2xl bg-gray-50 dark:bg-slate-900 border border-gray-200 dark:border-slate-700 text-xs font-bold text-gray-700 dark:text-gray-300 focus:outline-none"
+                aria-label="Filter by recipient type"
+                className="h-10 px-3 rounded-xl bg-slate-50/70 dark:bg-slate-900/60 border border-slate-200/90 dark:border-slate-700 text-xs font-bold text-slate-700 dark:text-slate-200 focus:outline-none focus:ring-2 focus:ring-[var(--color-primary)]/20 focus:border-[var(--color-primary)] cursor-pointer"
               >
                 <option value="All">{isSomali ? 'Dhammaan Qaybaha' : 'All Recipients'}</option>
                 <option value="student">{isSomali ? 'Ardayda (Students)' : 'Students'}</option>
@@ -666,107 +734,130 @@ export const Credentials = () => {
               <select
                 value={filterStatus}
                 onChange={e => setFilterStatus(e.target.value)}
-                className="px-3 py-3 rounded-2xl bg-gray-50 dark:bg-slate-900 border border-gray-200 dark:border-slate-700 text-xs font-bold text-gray-700 dark:text-gray-300 focus:outline-none"
+                aria-label="Filter by credential status"
+                className="h-10 px-3 rounded-xl bg-slate-50/70 dark:bg-slate-900/60 border border-slate-200/90 dark:border-slate-700 text-xs font-bold text-slate-700 dark:text-slate-200 focus:outline-none focus:ring-2 focus:ring-[var(--color-primary)]/20 focus:border-[var(--color-primary)] cursor-pointer"
               >
                 <option value="All">{isSomali ? 'Dhammaan Xaaladaha' : 'All Status'}</option>
                 <option value="Valid">Valid (Sax ah)</option>
                 <option value="Revoked">Revoked (La Laalay)</option>
               </select>
+
+              {(searchTerm || filterType !== 'All' || filterRecipientType !== 'All' || filterStatus !== 'All') && (
+                <button
+                  type="button"
+                  onClick={() => {
+                    setSearchTerm('');
+                    setFilterType('All');
+                    setFilterRecipientType('All');
+                    setFilterStatus('All');
+                  }}
+                  className="h-10 px-3 rounded-xl bg-rose-50 dark:bg-rose-950/40 hover:bg-rose-100 dark:hover:bg-rose-900/50 border border-rose-200/80 dark:border-rose-800/60 text-rose-600 dark:text-rose-300 text-[11px] font-black uppercase tracking-wider flex items-center gap-1.5 transition-all cursor-pointer shrink-0"
+                  title={isSomali ? 'Nadiifi Shaandhada' : 'Reset Filters'}
+                >
+                  <RotateCcw size={13} />
+                  <span>{isSomali ? 'Nadiifi' : 'Reset'}</span>
+                </button>
+              )}
             </div>
           </div>
 
           {/* Cards Grid of Certificates */}
-          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+          <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-5">
             {paginatedCertificates.map(cert => (
-              <div 
+              <div
                 key={cert.id}
                 onClick={() => {
                   setSelectedCertificate(cert);
                   setIsViewModalOpen(true);
                 }}
-                className={`bg-white dark:bg-slate-800 rounded-[2rem] p-6 border border-gray-100 dark:border-slate-700 shadow-sm hover:shadow-2xl hover:-translate-y-2 transition-all duration-300 flex flex-col justify-between group relative overflow-hidden cursor-pointer ${getCardTopBorder(cert.certificateType)}`}
+                className="bg-white dark:bg-slate-800/95 rounded-[1.5rem] border border-slate-200/80 dark:border-slate-700/80 shadow-sm hover:shadow-lg hover:-translate-y-0.5 transition-all duration-200 flex flex-col justify-between group relative overflow-hidden cursor-pointer"
               >
-                {/* Luminous Top Accent Sheen on hover ("dusha soo mari") */}
-                <div className="absolute top-0 inset-x-0 h-1.5 bg-gradient-to-r from-transparent via-white/50 to-transparent opacity-0 group-hover:opacity-100 transition-opacity duration-300 pointer-events-none" />
+                {/* Sleek Category Accent Bar */}
+                <div className={`h-1 w-full bg-gradient-to-r ${getCardAccentBar(cert.certificateType)} opacity-90`} />
 
-                {/* Top status & type banner */}
-                <div>
-                  <div className="flex items-center justify-between mb-4">
-                    <span className={`text-[10px] font-black uppercase tracking-wider px-3 py-1 rounded-xl border ${getBadgeStyle(cert.certificateType)}`}>
+                {/* Card Content Body */}
+                <div className="p-5 sm:p-6 flex-1 flex flex-col">
+                  {/* Top status & type banner */}
+                  <div className="flex items-center justify-between gap-2 mb-4">
+                    <span className={`text-[10px] font-black uppercase tracking-wider px-2.5 py-1 rounded-lg border truncate ${getBadgeStyle(cert.certificateType)}`}>
                       {getTypeLabel(cert.certificateType)}
                     </span>
 
-                    <span className={`text-[10px] font-black uppercase px-2.5 py-1 rounded-full flex items-center gap-1 ${
-                      cert.status === 'Valid' 
-                        ? 'bg-emerald-50 dark:bg-emerald-950/40 text-emerald-700 dark:text-emerald-300' 
-                        : 'bg-rose-50 dark:bg-rose-950/40 text-rose-700 dark:text-rose-300'
+                    <span className={`text-[10px] font-black uppercase px-2.5 py-1 rounded-lg border flex items-center gap-1 shrink-0 ${
+                      cert.status === 'Valid'
+                        ? 'bg-emerald-50 dark:bg-emerald-950/40 text-emerald-700 dark:text-emerald-300 border-emerald-200/70 dark:border-emerald-800/40'
+                        : 'bg-rose-50 dark:bg-rose-950/40 text-rose-700 dark:text-rose-300 border-rose-200/70 dark:border-rose-800/40'
                     }`}>
-                      {cert.status === 'Valid' ? <CheckCircle2 size={12} /> : <XCircle size={12} />}
+                      {cert.status === 'Valid' ? <CheckCircle2 size={11} /> : <XCircle size={11} />}
                       <span>{cert.status}</span>
                     </span>
                   </div>
 
-                  {/* Serial Number & Issue Date */}
-                  <div className="font-mono text-xs font-bold text-amber-700 dark:text-amber-400 mb-2 flex items-center gap-1.5">
-                    <Hash size={14} className="shrink-0" />
+                  {/* Serial Number Pill */}
+                  <div className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-indigo-50/70 dark:bg-indigo-950/30 border border-indigo-200/60 dark:border-indigo-800/40 font-mono text-[11px] font-bold text-[var(--color-primary)] dark:text-indigo-300 w-fit mb-2.5">
+                    <Hash size={12} className="shrink-0" />
                     <span>{cert.serialNumber}</span>
                   </div>
 
-                  {/* Recipient Name */}
-                  <h3 className="text-lg font-black text-gray-900 dark:text-white leading-tight mb-2 group-hover:text-amber-600 transition-colors">
+                  {/* Recipient Name & Degree */}
+                  <h3 className="text-lg font-black text-slate-900 dark:text-white leading-snug mb-1 group-hover:text-[var(--color-primary)] dark:group-hover:text-indigo-400 transition-colors">
                     {cert.recipientName}
                   </h3>
-
-                  {/* Title / Degree */}
-                  <p className="text-xs font-bold text-gray-700 dark:text-gray-300 line-clamp-2 mb-3">
+                  <p className="text-xs font-bold text-slate-600 dark:text-slate-300 line-clamp-2 mb-4">
                     {cert.titleOrDegree}
                   </p>
 
-                  {/* Honors or field */}
-                  <div className="space-y-1.5 text-[11px] text-gray-500 dark:text-gray-400">
+                  {/* Structured Academic Metadata Strip */}
+                  <div className="mt-auto bg-slate-50/80 dark:bg-slate-900/50 rounded-xl p-3 border border-slate-200/60 dark:border-slate-700/60 space-y-1.5 text-[11px]">
                     {cert.majorOrField && (
-                      <p className="line-clamp-1">
-                        <span className="font-bold text-gray-600 dark:text-gray-300">{isSomali ? 'Takhasus:' : 'Major:'}</span> {cert.majorOrField}
+                      <p className="line-clamp-1 text-slate-500 dark:text-slate-400">
+                        <span className="font-black text-slate-700 dark:text-slate-200">{isSomali ? 'Takhasus:' : 'Major:'}</span> {cert.majorOrField}
                       </p>
                     )}
                     {cert.honorsOrGrade && (
-                      <p className="line-clamp-1 font-semibold text-amber-600 dark:text-amber-400">
+                      <p className="line-clamp-1 font-bold text-amber-600 dark:text-amber-400">
                         ✧ {cert.honorsOrGrade}
                       </p>
                     )}
-                    <p className="text-[10px] text-gray-400">
-                      {isSomali ? 'Taariikhda:' : 'Issued:'} {cert.issueDate} • {cert.recipientType.toUpperCase()}
-                    </p>
+                    <div className="flex items-center justify-between gap-2 pt-0.5 text-[10px] font-bold text-slate-400 uppercase tracking-wider tabular-nums">
+                      <span>{isSomali ? 'Taariikhda:' : 'Issued:'} {cert.issueDate}</span>
+                      <span className="px-1.5 py-0.5 rounded bg-white dark:bg-slate-800 border border-slate-200/70 dark:border-slate-700 text-slate-500 dark:text-slate-300">
+                        {cert.recipientType}
+                      </span>
+                    </div>
                   </div>
                 </div>
 
                 {/* Card Actions Footer */}
-                <div className="pt-5 mt-6 border-t border-gray-100 dark:border-slate-700 flex items-center justify-between gap-2">
+                <div className="px-5 py-3.5 bg-slate-50/60 dark:bg-slate-900/40 border-t border-slate-100 dark:border-slate-700/70 flex items-center justify-between gap-2">
                   <button
+                    type="button"
                     onClick={(e) => {
                       e.stopPropagation();
                       setSelectedCertificate(cert);
                       setIsViewModalOpen(true);
                     }}
-                    className="flex-1 py-2 px-3 rounded-xl bg-amber-50 dark:bg-amber-950/30 text-amber-800 dark:text-amber-300 font-bold text-xs hover:bg-amber-100 dark:hover:bg-amber-900/40 transition-colors flex items-center justify-center gap-1.5"
+                    className="flex-1 h-9 px-3 rounded-xl bg-indigo-50 dark:bg-indigo-950/40 border border-indigo-200/70 dark:border-indigo-800/50 text-[var(--color-primary)] dark:text-indigo-300 font-black text-xs hover:bg-indigo-100 dark:hover:bg-indigo-900/50 transition-colors flex items-center justify-center gap-1.5 cursor-pointer"
                   >
                     <Eye size={14} />
                     <span>{isSomali ? 'Eeg & Daabaco' : 'View Diploma'}</span>
                   </button>
 
                   <button
+                    type="button"
                     onClick={(e) => {
                       e.stopPropagation();
                       handleExportPDF(cert);
                     }}
                     title={isSomali ? "Dhoofi PDF" : "Download PDF"}
-                    className="p-2 rounded-xl bg-gray-50 dark:bg-slate-900 text-gray-600 dark:text-gray-300 hover:text-amber-600 hover:bg-amber-50 transition-colors"
+                    className="w-9 h-9 rounded-xl bg-white dark:bg-slate-800 border border-slate-200/80 dark:border-slate-700 text-slate-600 dark:text-slate-300 hover:text-[var(--color-primary)] hover:border-indigo-300 dark:hover:border-indigo-700 transition-colors flex items-center justify-center shrink-0 cursor-pointer"
                   >
-                    <Download size={16} />
+                    <Download size={15} />
                   </button>
 
                   {cert.status === 'Valid' ? (
                     <button
+                      type="button"
                       onClick={(e) => {
                         e.stopPropagation();
                         setCertToRevoke(cert);
@@ -774,24 +865,26 @@ export const Credentials = () => {
                         setIsRevokeModalOpen(true);
                       }}
                       title={isSomali ? "Baabi'i Shahaadada" : "Revoke Credential"}
-                      className="p-2 rounded-xl bg-gray-50 dark:bg-slate-900 text-gray-400 hover:text-rose-600 hover:bg-rose-50 transition-colors"
+                      className="w-9 h-9 rounded-xl bg-white dark:bg-slate-800 border border-slate-200/80 dark:border-slate-700 text-slate-400 hover:text-rose-600 hover:border-rose-300 dark:hover:border-rose-700 transition-colors flex items-center justify-center shrink-0 cursor-pointer"
                     >
-                      <XCircle size={16} />
+                      <XCircle size={15} />
                     </button>
                   ) : (
                     <button
+                      type="button"
                       onClick={(e) => {
                         e.stopPropagation();
                         updateCertificate({ ...cert, status: 'Valid', revocationReason: undefined });
                       }}
                       title={isSomali ? "Dib u celi (Restore to Valid)" : "Restore Credential"}
-                      className="p-2 rounded-xl bg-gray-50 dark:bg-slate-900 text-emerald-600 hover:bg-emerald-50 transition-colors"
+                      className="w-9 h-9 rounded-xl bg-white dark:bg-slate-800 border border-slate-200/80 dark:border-slate-700 text-emerald-600 hover:bg-emerald-50 hover:border-emerald-300 transition-colors flex items-center justify-center shrink-0 cursor-pointer"
                     >
-                      <RotateCcw size={16} />
+                      <RotateCcw size={15} />
                     </button>
                   )}
 
                   <button
+                    type="button"
                     onClick={(e) => {
                       e.stopPropagation();
                       if (confirm(isSomali ? 'Ma hubtaa inaad tirtirto diiwaankan?' : 'Delete this certificate record?')) {
@@ -799,23 +892,26 @@ export const Credentials = () => {
                       }
                     }}
                     title={isSomali ? "Tirtir Diiwaanka" : "Delete Record"}
-                    className="p-2 rounded-xl bg-gray-50 dark:bg-slate-900 text-gray-400 hover:text-rose-600 hover:bg-rose-50 transition-colors"
+                    className="w-9 h-9 rounded-xl bg-white dark:bg-slate-800 border border-slate-200/80 dark:border-slate-700 text-slate-400 hover:text-rose-600 hover:border-rose-300 dark:hover:border-rose-700 transition-colors flex items-center justify-center shrink-0 cursor-pointer"
                   >
-                    <Trash2 size={16} />
+                    <Trash2 size={15} />
                   </button>
                 </div>
               </div>
             ))}
 
             {filteredCertificates.length === 0 && (
-              <div className="col-span-full py-20 text-center bg-white dark:bg-slate-800 rounded-3xl border border-gray-100 dark:border-slate-700">
-                <Award size={48} className="mx-auto mb-3 text-gray-300 dark:text-gray-600" />
-                <p className="text-base font-bold text-gray-700 dark:text-gray-300">
+              <div className="col-span-full py-16 px-6 text-center bg-white dark:bg-slate-800/95 rounded-[2rem] border border-slate-200/80 dark:border-slate-700/80 shadow-sm">
+                <div className="w-16 h-16 rounded-2xl bg-slate-50 dark:bg-slate-900/60 border border-slate-200/70 dark:border-slate-700/70 flex items-center justify-center mx-auto mb-4">
+                  <Award size={32} className="text-slate-300 dark:text-slate-600" />
+                </div>
+                <p className="text-base font-black text-slate-800 dark:text-white">
                   {isSomali ? 'Wax shahaado ah oo ku habboon lama helin' : 'No credentials match your active filters'}
                 </p>
                 <button
+                  type="button"
                   onClick={() => { setSearchTerm(''); setFilterType('All'); setFilterRecipientType('All'); setFilterStatus('All'); }}
-                  className="mt-3 text-xs font-black uppercase text-amber-600 hover:underline"
+                  className="mt-4 h-9 px-4 rounded-xl bg-indigo-50 dark:bg-indigo-950/40 border border-indigo-200/70 dark:border-indigo-800/50 text-xs font-black uppercase tracking-wider text-[var(--color-primary)] dark:text-indigo-300 hover:bg-indigo-100 transition-colors cursor-pointer"
                 >
                   {isSomali ? 'Dib u celi shaandhada' : 'Reset filters'}
                 </button>
@@ -825,25 +921,27 @@ export const Credentials = () => {
 
           {/* Pagination Controls */}
           {totalPages > 1 && (
-            <div className="bg-white dark:bg-slate-800 p-4 rounded-2xl border border-gray-100 dark:border-slate-700 flex items-center justify-between">
-              <span className="text-xs font-semibold text-gray-500">
-                {isSomali 
+            <div className="bg-white dark:bg-slate-800/95 px-5 py-3.5 rounded-2xl border border-slate-200/80 dark:border-slate-700/80 shadow-sm flex items-center justify-between">
+              <span className="text-xs font-bold text-slate-500 dark:text-slate-400 tabular-nums">
+                {isSomali
                   ? `Bogga ${currentPage} ee ${totalPages}`
                   : `Page ${currentPage} of ${totalPages}`}
               </span>
 
               <div className="flex items-center gap-2">
                 <button
+                  type="button"
                   disabled={currentPage === 1}
                   onClick={() => setCurrentPage(p => Math.max(1, p - 1))}
-                  className="w-9 h-9 rounded-xl flex items-center justify-center bg-gray-50 dark:bg-slate-900 text-gray-600 dark:text-gray-300 disabled:opacity-40"
+                  className="w-9 h-9 rounded-xl flex items-center justify-center bg-slate-50 dark:bg-slate-900 border border-slate-200/80 dark:border-slate-700 text-slate-600 dark:text-slate-300 disabled:opacity-40 hover:bg-slate-100 dark:hover:bg-slate-700 transition-colors cursor-pointer"
                 >
                   <ChevronLeft size={16} />
                 </button>
                 <button
+                  type="button"
                   disabled={currentPage === totalPages}
                   onClick={() => setCurrentPage(p => Math.min(totalPages, p + 1))}
-                  className="w-9 h-9 rounded-xl flex items-center justify-center bg-gray-50 dark:bg-slate-900 text-gray-600 dark:text-gray-300 disabled:opacity-40"
+                  className="w-9 h-9 rounded-xl flex items-center justify-center bg-slate-50 dark:bg-slate-900 border border-slate-200/80 dark:border-slate-700 text-slate-600 dark:text-slate-300 disabled:opacity-40 hover:bg-slate-100 dark:hover:bg-slate-700 transition-colors cursor-pointer"
                 >
                   <ChevronRight size={16} />
                 </button>
@@ -855,95 +953,146 @@ export const Credentials = () => {
 
       {/* TAB 2: ISSUE & PREPARE CREDENTIAL */}
       {activeTab === 'issue' && (
-        <div className="bg-white dark:bg-slate-800 rounded-3xl p-8 border border-gray-100 dark:border-slate-700 shadow-sm">
-          <div className="max-w-4xl mx-auto">
-            <div className="flex items-center gap-3 mb-8 pb-6 border-b border-gray-100 dark:border-slate-700">
-              <div className="p-3 bg-amber-50 dark:bg-amber-950/40 text-amber-600 rounded-2xl">
-                <Plus size={24} />
+        <div className="bg-white dark:bg-slate-800/95 rounded-[2rem] border border-slate-200/80 dark:border-slate-700/80 shadow-sm overflow-hidden">
+          <div className="h-1 w-full bg-gradient-to-r from-[var(--color-primary)] via-indigo-500 to-sky-500 opacity-90" />
+
+          {/* Studio Header Strip */}
+          <div className="p-5 sm:p-6 border-b border-slate-100 dark:border-slate-700/70 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+            <div className="flex items-center gap-3.5">
+              <div className="w-12 h-12 rounded-2xl bg-gradient-to-br from-[var(--color-primary)] to-indigo-600 text-white shadow-lg shadow-[var(--color-primary)]/20 flex items-center justify-center shrink-0">
+                <Award size={22} />
               </div>
               <div>
-                <h3 className="text-xl font-black text-gray-900 dark:text-white">
+                <h3 className="text-lg sm:text-xl font-black text-slate-900 dark:text-white tracking-tight">
                   {isSomali ? 'Diyaarinta & Bixinta Shahaado Cusub' : 'Issue & Prepare Institutional Credential'}
                 </h3>
-                <p className="text-xs text-gray-500 dark:text-gray-400">
-                  {isSomali 
-                    ? 'Dooro nooca shahaadada (Doctorate, Master, Bachelor, Diploma, Course, Shahaado Sharaf) iyo qofka qaadanaya' 
+                <p className="text-xs sm:text-sm text-slate-500 dark:text-slate-400 font-medium mt-0.5">
+                  {isSomali
+                    ? 'Dooro nooca shahaadada (Doctorate, Master, Bachelor, Diploma, Course, Shahaado Sharaf) iyo qofka qaadanaya'
                     : 'Configure academic rank, recipient credentials, honors, dissertation, and formal Senate conferring citations'}
                 </p>
               </div>
             </div>
 
-            <form onSubmit={handleIssueSubmit} className="space-y-8">
-              {/* Step 1: Select Credential Rank */}
-              <div>
-                <label className="block text-xs font-black uppercase text-gray-400 tracking-wider mb-3">
-                  1. {isSomali ? 'Nooca Shahaadada (Credential Rank)' : 'Credential Category'}
-                </label>
-                <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-6 gap-3">
-                  {[
-                    { id: 'doctorate', label: 'Doctorate (Ph.D.)', icon: GraduationCap, color: 'from-amber-600 to-amber-800' },
-                    { id: 'master', label: "Master's Degree", icon: BookOpen, color: 'from-emerald-600 to-emerald-800' },
-                    { id: 'bachelor', label: "Bachelor's Degree", icon: Scroll, color: 'from-indigo-600 to-indigo-800' },
-                    { id: 'diploma', label: 'Diploma', icon: FileText, color: 'from-blue-600 to-blue-800' },
-                    { id: 'course', label: 'Course Certificate', icon: Award, color: 'from-slate-600 to-slate-800' },
-                    { id: 'honorary', label: 'Shahaado Sharaf', icon: Star, color: 'from-rose-600 to-rose-800' },
-                  ].map(cat => (
-                    <button
-                      key={cat.id}
-                      type="button"
-                      onClick={() => handleTypeChange(cat.id as CertificateType)}
-                      className={`p-4 rounded-2xl border text-center transition-all flex flex-col items-center justify-center gap-2 ${
-                        formData.certificateType === cat.id
-                          ? 'border-amber-600 bg-amber-50/70 dark:bg-amber-950/40 text-amber-900 dark:text-amber-200 shadow-md scale-[1.02]'
-                          : 'border-gray-200 dark:border-slate-700 bg-gray-50 dark:bg-slate-900 text-gray-600 dark:text-gray-400 hover:border-gray-300'
-                      }`}
-                    >
-                      <cat.icon size={22} className={formData.certificateType === cat.id ? 'text-amber-600' : 'text-gray-400'} />
-                      <span className="text-xs font-black leading-tight">{cat.label}</span>
-                    </button>
-                  ))}
-                </div>
-              </div>
+            <div className="inline-flex items-center gap-2 px-3 py-1.5 rounded-xl bg-indigo-50/80 dark:bg-indigo-950/40 border border-indigo-200/70 dark:border-indigo-800/50 text-[11px] font-mono font-bold text-[var(--color-primary)] dark:text-indigo-300 shrink-0 self-start sm:self-center">
+              <Hash size={13} />
+              <span>
+                EDU-{(formData.certificateType === 'doctorate' ? 'DOC' :
+                  formData.certificateType === 'master' ? 'MAS' :
+                  formData.certificateType === 'bachelor' ? 'BAC' :
+                  formData.certificateType === 'diploma' ? 'DIP' :
+                  formData.certificateType === 'course' ? 'CRS' : 'HON')}-{new Date().getFullYear()}-XXXX
+              </span>
+            </div>
+          </div>
 
-              {/* Step 2: Recipient Target & Autofill */}
-              <div>
-                <label className="block text-xs font-black uppercase text-gray-400 tracking-wider mb-3">
-                  2. {isSomali ? 'Qofka Shahaadada Qaadanaya (Recipient Target)' : 'Recipient Entity'}
-                </label>
-                
-                <div className="flex gap-4 mb-4">
+          <form onSubmit={handleIssueSubmit} className="p-5 sm:p-8 grid grid-cols-1 xl:grid-cols-12 gap-8 items-start">
+            {/* Left Studio Workspace (8 cols) */}
+            <div className="xl:col-span-8 space-y-8">
+              {issueError && (
+                <div className="p-3.5 rounded-xl bg-rose-50 dark:bg-rose-950/40 border border-rose-200 dark:border-rose-800/60 text-rose-700 dark:text-rose-300 text-xs font-bold flex items-center justify-between gap-3">
+                  <div className="flex items-center gap-2">
+                    <AlertCircle size={16} className="shrink-0" />
+                    <span>{issueError}</span>
+                  </div>
+                  <button type="button" onClick={() => setIssueError(null)} className="p-1 hover:bg-rose-100 dark:hover:bg-rose-900/50 rounded-lg">
+                    <X size={14} />
+                  </button>
+                </div>
+              )}
+
+              {/* Step 01: Select Credential Rank */}
+              <section className="space-y-3.5">
+                <div className="flex items-center gap-2.5">
+                  <span className="inline-flex items-center justify-center w-6 h-6 rounded-lg bg-indigo-50 dark:bg-indigo-950/50 border border-indigo-200/70 dark:border-indigo-800/50 text-[10px] font-black text-[var(--color-primary)] dark:text-indigo-300 tabular-nums">
+                    01
+                  </span>
+                  <h4 className="text-xs font-black uppercase tracking-wider text-slate-700 dark:text-slate-200">
+                    {isSomali ? 'Nooca Shahaadada (Credential Rank)' : 'Credential Category'}
+                  </h4>
+                </div>
+
+                <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-2.5">
                   {[
-                    { id: 'student', label: isSomali ? 'Arday (Student)' : 'Student' },
-                    { id: 'instructor', label: isSomali ? 'Macallin / Shaqaale (Instructor/Staff)' : 'Instructor/Staff' },
-                    { id: 'other', label: isSomali ? 'Qof Kale / Gacan ku qor (Custom Entry)' : 'External / Custom Entry' },
-                  ].map(target => (
-                    <button
-                      key={target.id}
-                      type="button"
-                      onClick={() => {
-                        setTargetRecipientType(target.id as RecipientType);
-                        setFormData(prev => ({ ...prev, recipientType: target.id as RecipientType }));
-                      }}
-                      className={`px-4 py-2 rounded-xl text-xs font-bold transition-all ${
-                        targetRecipientType === target.id
-                          ? 'bg-amber-600 text-white shadow-md'
-                          : 'bg-gray-100 dark:bg-slate-800 text-gray-600 dark:text-gray-400'
-                      }`}
-                    >
-                      {target.label}
-                    </button>
-                  ))}
+                    { id: 'doctorate', label: 'Doctorate (Ph.D.)', icon: GraduationCap },
+                    { id: 'master', label: "Master's Degree", icon: BookOpen },
+                    { id: 'bachelor', label: "Bachelor's Degree", icon: Scroll },
+                    { id: 'diploma', label: 'Diploma', icon: FileText },
+                    { id: 'course', label: 'Course Cert', icon: Award },
+                    { id: 'honorary', label: 'Shahaado Sharaf', icon: Star },
+                  ].map(cat => {
+                    const isSelected = formData.certificateType === cat.id;
+                    return (
+                      <button
+                        key={cat.id}
+                        type="button"
+                        onClick={() => handleTypeChange(cat.id as CertificateType)}
+                        className={`p-3.5 rounded-2xl border text-center transition-all flex flex-col items-center justify-center gap-2 cursor-pointer relative ${
+                          isSelected
+                            ? 'border-[var(--color-primary)] bg-indigo-50/60 dark:bg-indigo-950/40 text-[var(--color-primary)] dark:text-indigo-200 ring-2 ring-[var(--color-primary)]/15 shadow-sm'
+                            : 'border-slate-200/80 dark:border-slate-700/80 bg-slate-50/70 dark:bg-slate-900/50 text-slate-600 dark:text-slate-300 hover:border-slate-300 dark:hover:border-slate-600 hover:bg-white dark:hover:bg-slate-800'
+                        }`}
+                      >
+                        <div className={`w-9 h-9 rounded-xl flex items-center justify-center transition-colors ${
+                          isSelected
+                            ? 'bg-[var(--color-primary)] text-white shadow-sm'
+                            : 'bg-white dark:bg-slate-800 text-slate-400 border border-slate-200/70 dark:border-slate-700'
+                        }`}>
+                          <cat.icon size={18} />
+                        </div>
+                        <span className="text-[11px] font-black leading-tight">{cat.label}</span>
+                      </button>
+                    );
+                  })}
+                </div>
+              </section>
+
+              {/* Step 02: Recipient Target & Autofill */}
+              <section className="pt-6 border-t border-slate-100 dark:border-slate-700/70 space-y-4">
+                <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                  <div className="flex items-center gap-2.5">
+                    <span className="inline-flex items-center justify-center w-6 h-6 rounded-lg bg-indigo-50 dark:bg-indigo-950/50 border border-indigo-200/70 dark:border-indigo-800/50 text-[10px] font-black text-[var(--color-primary)] dark:text-indigo-300 tabular-nums">
+                      02
+                    </span>
+                    <h4 className="text-xs font-black uppercase tracking-wider text-slate-700 dark:text-slate-200">
+                      {isSomali ? 'Qofka Shahaadada Qaadanaya (Recipient Target)' : 'Recipient Entity'}
+                    </h4>
+                  </div>
+
+                  <div className="inline-flex flex-wrap gap-1 p-1 rounded-xl bg-slate-100 dark:bg-slate-900 border border-slate-200/80 dark:border-slate-700 self-start sm:self-auto">
+                    {[
+                      { id: 'student', label: isSomali ? 'Arday (Student)' : 'Student' },
+                      { id: 'instructor', label: isSomali ? 'Macallin / Shaqaale' : 'Instructor / Staff' },
+                      { id: 'other', label: isSomali ? 'Qof Kale (Custom)' : 'External / Custom' },
+                    ].map(target => (
+                      <button
+                        key={target.id}
+                        type="button"
+                        onClick={() => {
+                          setTargetRecipientType(target.id as RecipientType);
+                          setFormData(prev => ({ ...prev, recipientType: target.id as RecipientType }));
+                        }}
+                        className={`px-3 py-1.5 rounded-lg text-[11px] font-black transition-all whitespace-nowrap cursor-pointer ${
+                          targetRecipientType === target.id
+                            ? 'bg-[var(--color-primary)] text-white shadow-sm'
+                            : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white'
+                        }`}
+                      >
+                        {target.label}
+                      </button>
+                    ))}
+                  </div>
                 </div>
 
                 {targetRecipientType === 'student' && (
-                  <div className="mb-4">
-                    <label className="block text-[11px] font-bold text-gray-500 mb-1">
+                  <div>
+                    <label className="block text-[11px] font-bold text-slate-500 dark:text-slate-400 mb-1.5">
                       {isSomali ? 'Ka dooro ardayda nidaamka ku jirta (Autofill Student):' : 'Select existing student:'}
                     </label>
                     <select
                       value={selectedStudentId}
                       onChange={e => handleStudentSelect(e.target.value)}
-                      className="w-full px-4 py-3 rounded-2xl bg-gray-50 dark:bg-slate-900 border border-gray-200 dark:border-slate-700 text-xs font-semibold focus:outline-none"
+                      className="w-full h-10 px-3.5 rounded-xl bg-slate-50/70 dark:bg-slate-900/60 border border-slate-200/90 dark:border-slate-700 text-xs font-semibold text-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-[var(--color-primary)]/20 focus:border-[var(--color-primary)] cursor-pointer transition-all"
                     >
                       <option value="">-- {isSomali ? 'Dooro arday si xogtiisu otomaatig ugu buuxsanto' : 'Select a student to auto-populate'} --</option>
                       {students.map(s => (
@@ -956,14 +1105,14 @@ export const Credentials = () => {
                 )}
 
                 {targetRecipientType === 'instructor' && (
-                  <div className="mb-4">
-                    <label className="block text-[11px] font-bold text-gray-500 mb-1">
+                  <div>
+                    <label className="block text-[11px] font-bold text-slate-500 dark:text-slate-400 mb-1.5">
                       {isSomali ? 'Ka dooro macallimiinta (Autofill Instructor):' : 'Select existing instructor:'}
                     </label>
                     <select
                       value={selectedInstructorId}
                       onChange={e => handleInstructorSelect(e.target.value)}
-                      className="w-full px-4 py-3 rounded-2xl bg-gray-50 dark:bg-slate-900 border border-gray-200 dark:border-slate-700 text-xs font-semibold focus:outline-none"
+                      className="w-full h-10 px-3.5 rounded-xl bg-slate-50/70 dark:bg-slate-900/60 border border-slate-200/90 dark:border-slate-700 text-xs font-semibold text-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-[var(--color-primary)]/20 focus:border-[var(--color-primary)] cursor-pointer transition-all"
                     >
                       <option value="">-- {isSomali ? 'Dooro macallin si xogtiisu otomaatig ugu buuxsanto' : 'Select an instructor to auto-populate'} --</option>
                       {instructors.map(i => (
@@ -977,7 +1126,7 @@ export const Credentials = () => {
 
                 <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
                   <div>
-                    <label className="block text-[11px] font-bold text-gray-500 mb-1">
+                    <label className="block text-[11px] font-bold text-slate-500 dark:text-slate-400 mb-1.5">
                       {isSomali ? 'Magaca Buuxa ee Qaataha *' : 'Full Name *'}
                     </label>
                     <input
@@ -985,13 +1134,16 @@ export const Credentials = () => {
                       required
                       placeholder="e.g. Dr. Marian Hassan Sheikh"
                       value={formData.recipientName}
-                      onChange={e => setFormData({ ...formData, recipientName: e.target.value })}
-                      className="w-full px-4 py-3 rounded-2xl bg-gray-50 dark:bg-slate-900 border border-gray-200 dark:border-slate-700 text-xs font-semibold focus:outline-none"
+                      onChange={e => {
+                        setFormData({ ...formData, recipientName: e.target.value });
+                        if (issueError) setIssueError(null);
+                      }}
+                      className="w-full h-10 px-3.5 rounded-xl bg-slate-50/70 dark:bg-slate-900/60 border border-slate-200/90 dark:border-slate-700 text-xs font-semibold text-slate-900 dark:text-white placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-[var(--color-primary)]/20 focus:border-[var(--color-primary)] transition-all"
                     />
                   </div>
 
                   <div>
-                    <label className="block text-[11px] font-bold text-gray-500 mb-1">
+                    <label className="block text-[11px] font-bold text-slate-500 dark:text-slate-400 mb-1.5">
                       {isSomali ? 'Email-ka' : 'Email Address'}
                     </label>
                     <input
@@ -999,12 +1151,12 @@ export const Credentials = () => {
                       placeholder="marian@university.edu"
                       value={formData.recipientEmail}
                       onChange={e => setFormData({ ...formData, recipientEmail: e.target.value })}
-                      className="w-full px-4 py-3 rounded-2xl bg-gray-50 dark:bg-slate-900 border border-gray-200 dark:border-slate-700 text-xs font-semibold focus:outline-none"
+                      className="w-full h-10 px-3.5 rounded-xl bg-slate-50/70 dark:bg-slate-900/60 border border-slate-200/90 dark:border-slate-700 text-xs font-semibold text-slate-900 dark:text-white placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-[var(--color-primary)]/20 focus:border-[var(--color-primary)] transition-all"
                     />
                   </div>
 
                   <div>
-                    <label className="block text-[11px] font-bold text-gray-500 mb-1">
+                    <label className="block text-[11px] font-bold text-slate-500 dark:text-slate-400 mb-1.5">
                       {isSomali ? 'Lambarka Aqoonsiga / National ID' : 'National ID / Student ID'}
                     </label>
                     <input
@@ -1012,21 +1164,26 @@ export const Credentials = () => {
                       placeholder="SO-NID-992100"
                       value={formData.recipientNationalId}
                       onChange={e => setFormData({ ...formData, recipientNationalId: e.target.value })}
-                      className="w-full px-4 py-3 rounded-2xl bg-gray-50 dark:bg-slate-900 border border-gray-200 dark:border-slate-700 text-xs font-semibold focus:outline-none"
+                      className="w-full h-10 px-3.5 rounded-xl bg-slate-50/70 dark:bg-slate-900/60 border border-slate-200/90 dark:border-slate-700 text-xs font-mono font-bold text-slate-900 dark:text-white placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-[var(--color-primary)]/20 focus:border-[var(--color-primary)] transition-all"
                     />
                   </div>
                 </div>
-              </div>
+              </section>
 
-              {/* Step 3: Degree & Academic Merit */}
-              <div>
-                <label className="block text-xs font-black uppercase text-gray-400 tracking-wider mb-3">
-                  3. {isSomali ? 'Cinwaanka Shahaadada & Takhasuska (Degree & Major)' : 'Degree & Specialization'}
-                </label>
+              {/* Step 03: Degree & Academic Merit */}
+              <section className="pt-6 border-t border-slate-100 dark:border-slate-700/70 space-y-4">
+                <div className="flex items-center gap-2.5">
+                  <span className="inline-flex items-center justify-center w-6 h-6 rounded-lg bg-indigo-50 dark:bg-indigo-950/50 border border-indigo-200/70 dark:border-indigo-800/50 text-[10px] font-black text-[var(--color-primary)] dark:text-indigo-300 tabular-nums">
+                    03
+                  </span>
+                  <h4 className="text-xs font-black uppercase tracking-wider text-slate-700 dark:text-slate-200">
+                    {isSomali ? 'Cinwaanka Shahaadada & Takhasuska (Degree & Major)' : 'Degree & Specialization'}
+                  </h4>
+                </div>
 
-                <div className="grid grid-cols-1 md:grid-cols-2 gap-4 mb-4">
+                <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                   <div>
-                    <label className="block text-[11px] font-bold text-gray-500 mb-1">
+                    <label className="block text-[11px] font-bold text-slate-500 dark:text-slate-400 mb-1.5">
                       {isSomali ? 'Cinwaanka Rasmiga ah ee Shahaadada *' : 'Official Degree / Award Title *'}
                     </label>
                     <input
@@ -1035,12 +1192,12 @@ export const Credentials = () => {
                       placeholder="e.g. Doctor of Philosophy (Ph.D.) in Computer Science"
                       value={formData.titleOrDegree}
                       onChange={e => setFormData({ ...formData, titleOrDegree: e.target.value })}
-                      className="w-full px-4 py-3 rounded-2xl bg-gray-50 dark:bg-slate-900 border border-gray-200 dark:border-slate-700 text-xs font-semibold focus:outline-none"
+                      className="w-full h-10 px-3.5 rounded-xl bg-slate-50/70 dark:bg-slate-900/60 border border-slate-200/90 dark:border-slate-700 text-xs font-semibold text-slate-900 dark:text-white placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-[var(--color-primary)]/20 focus:border-[var(--color-primary)] transition-all"
                     />
                   </div>
 
                   <div>
-                    <label className="block text-[11px] font-bold text-gray-500 mb-1">
+                    <label className="block text-[11px] font-bold text-slate-500 dark:text-slate-400 mb-1.5">
                       {isSomali ? 'Takhasuska / Qaybta (Field of Study)' : 'Specialization / Field'}
                     </label>
                     <input
@@ -1048,20 +1205,20 @@ export const Credentials = () => {
                       placeholder="e.g. Distributed Computational Systems"
                       value={formData.majorOrField}
                       onChange={e => setFormData({ ...formData, majorOrField: e.target.value })}
-                      className="w-full px-4 py-3 rounded-2xl bg-gray-50 dark:bg-slate-900 border border-gray-200 dark:border-slate-700 text-xs font-semibold focus:outline-none"
+                      className="w-full h-10 px-3.5 rounded-xl bg-slate-50/70 dark:bg-slate-900/60 border border-slate-200/90 dark:border-slate-700 text-xs font-semibold text-slate-900 dark:text-white placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-[var(--color-primary)]/20 focus:border-[var(--color-primary)] transition-all"
                     />
                   </div>
                 </div>
 
-                <div className="grid grid-cols-1 md:grid-cols-3 gap-4 mb-4">
+                <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
                   <div>
-                    <label className="block text-[11px] font-bold text-gray-500 mb-1">
+                    <label className="block text-[11px] font-bold text-slate-500 dark:text-slate-400 mb-1.5">
                       {isSomali ? 'Kulliyadda (Faculty)' : 'Faculty'}
                     </label>
                     <select
                       value={formData.faculty}
                       onChange={e => setFormData({ ...formData, faculty: e.target.value })}
-                      className="w-full px-4 py-3 rounded-2xl bg-gray-50 dark:bg-slate-900 border border-gray-200 dark:border-slate-700 text-xs font-semibold focus:outline-none"
+                      className="w-full h-10 px-3.5 rounded-xl bg-slate-50/70 dark:bg-slate-900/60 border border-slate-200/90 dark:border-slate-700 text-xs font-semibold text-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-[var(--color-primary)]/20 focus:border-[var(--color-primary)] cursor-pointer transition-all"
                     >
                       <option value="">-- {isSomali ? 'Dooro Kulliyad' : 'Select Faculty'} --</option>
                       {faculties.map(f => (
@@ -1071,7 +1228,7 @@ export const Credentials = () => {
                   </div>
 
                   <div>
-                    <label className="block text-[11px] font-bold text-gray-500 mb-1">
+                    <label className="block text-[11px] font-bold text-slate-500 dark:text-slate-400 mb-1.5">
                       {isSomali ? 'Darajada Sharafta / Natiijada (Honors)' : 'Honors / Distinction Grade'}
                     </label>
                     <input
@@ -1079,26 +1236,26 @@ export const Credentials = () => {
                       placeholder="e.g. Summa Cum Laude / First Class Honours"
                       value={formData.honorsOrGrade}
                       onChange={e => setFormData({ ...formData, honorsOrGrade: e.target.value })}
-                      className="w-full px-4 py-3 rounded-2xl bg-gray-50 dark:bg-slate-900 border border-gray-200 dark:border-slate-700 text-xs font-semibold focus:outline-none"
+                      className="w-full h-10 px-3.5 rounded-xl bg-slate-50/70 dark:bg-slate-900/60 border border-slate-200/90 dark:border-slate-700 text-xs font-semibold text-slate-900 dark:text-white placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-[var(--color-primary)]/20 focus:border-[var(--color-primary)] transition-all"
                     />
                   </div>
 
                   <div>
-                    <label className="block text-[11px] font-bold text-gray-500 mb-1">
+                    <label className="block text-[11px] font-bold text-slate-500 dark:text-slate-400 mb-1.5">
                       {isSomali ? 'Taariikhda Bixinta (Issue Date)' : 'Issue Date'}
                     </label>
                     <input
                       type="date"
                       value={formData.issueDate}
                       onChange={e => setFormData({ ...formData, issueDate: e.target.value })}
-                      className="w-full px-4 py-3 rounded-2xl bg-gray-50 dark:bg-slate-900 border border-gray-200 dark:border-slate-700 text-xs font-semibold focus:outline-none"
+                      className="w-full h-10 px-3.5 rounded-xl bg-slate-50/70 dark:bg-slate-900/60 border border-slate-200/90 dark:border-slate-700 text-xs font-semibold tabular-nums text-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-[var(--color-primary)]/20 focus:border-[var(--color-primary)] transition-all"
                     />
                   </div>
                 </div>
 
                 {(formData.certificateType === 'doctorate' || formData.certificateType === 'master') && (
-                  <div className="mb-4">
-                    <label className="block text-[11px] font-bold text-gray-500 mb-1">
+                  <div>
+                    <label className="block text-[11px] font-bold text-slate-500 dark:text-slate-400 mb-1.5">
                       {isSomali ? 'Cinwaanka Cilmi-baarista (Dissertation / Thesis Title):' : 'Dissertation / Thesis Defense Title:'}
                     </label>
                     <input
@@ -1106,72 +1263,90 @@ export const Credentials = () => {
                       placeholder="e.g. Resilience Protocols for High-Throughput Public Distributed Networks"
                       value={formData.dissertationOrThesis}
                       onChange={e => setFormData({ ...formData, dissertationOrThesis: e.target.value })}
-                      className="w-full px-4 py-3 rounded-2xl bg-gray-50 dark:bg-slate-900 border border-gray-200 dark:border-slate-700 text-xs font-semibold focus:outline-none"
+                      className="w-full h-10 px-3.5 rounded-xl bg-slate-50/70 dark:bg-slate-900/60 border border-slate-200/90 dark:border-slate-700 text-xs font-semibold text-slate-900 dark:text-white placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-[var(--color-primary)]/20 focus:border-[var(--color-primary)] transition-all"
                     />
                   </div>
                 )}
 
                 <div>
-                  <label className="block text-[11px] font-bold text-gray-500 mb-1">
+                  <label className="block text-[11px] font-bold text-slate-500 dark:text-slate-400 mb-1.5">
                     {isSomali ? 'Qoraalka Rasmiga ah ee Shahaadada (Official Conferral Citation):' : 'Conferral Citation / Institutional Narrative:'}
                   </label>
                   <textarea
                     rows={3}
                     value={formData.citation}
                     onChange={e => setFormData({ ...formData, citation: e.target.value })}
-                    className="w-full px-4 py-3 rounded-2xl bg-gray-50 dark:bg-slate-900 border border-gray-200 dark:border-slate-700 text-xs font-semibold focus:outline-none leading-relaxed"
+                    className="w-full p-3.5 rounded-xl bg-slate-50/70 dark:bg-slate-900/60 border border-slate-200/90 dark:border-slate-700 text-xs font-semibold text-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-[var(--color-primary)]/20 focus:border-[var(--color-primary)] leading-relaxed transition-all"
                   />
                 </div>
-              </div>
+              </section>
 
-              {/* Step 4: Styling & Signatories */}
-              <div>
-                <label className="block text-xs font-black uppercase text-gray-400 tracking-wider mb-3">
-                  4. {isSomali ? 'Qaabka Shaabadda & Naqshadda (Seal & Theme)' : 'Seal & Template Palette'}
-                </label>
-                <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
+              {/* Step 04: Styling & Seal Palette */}
+              <section className="pt-6 border-t border-slate-100 dark:border-slate-700/70 space-y-3.5">
+                <div className="flex items-center gap-2.5">
+                  <span className="inline-flex items-center justify-center w-6 h-6 rounded-lg bg-indigo-50 dark:bg-indigo-950/50 border border-indigo-200/70 dark:border-indigo-800/50 text-[10px] font-black text-[var(--color-primary)] dark:text-indigo-300 tabular-nums">
+                    04
+                  </span>
+                  <h4 className="text-xs font-black uppercase tracking-wider text-slate-700 dark:text-slate-200">
+                    {isSomali ? 'Qaabka Shaabadda & Naqshadda (Seal & Theme)' : 'Seal & Template Palette'}
+                  </h4>
+                </div>
+
+                <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
                   {[
                     { id: 'gold', label: 'Classic Royal Gold', bg: 'bg-amber-500' },
-                    { id: 'royal-blue', label: 'Modern Executive Blue', bg: 'bg-blue-600' },
+                    { id: 'royal-blue', label: 'Executive Blue', bg: 'bg-[var(--color-primary)]' },
                     { id: 'emerald', label: 'Academic Emerald', bg: 'bg-emerald-600' },
-                    { id: 'crimson', label: 'Distinguished Crimson', bg: 'bg-rose-700' },
-                  ].map(style => (
-                    <button
-                      key={style.id}
-                      type="button"
-                      onClick={() => setFormData({ ...formData, sealStyle: style.id as any })}
-                      className={`p-3 rounded-2xl border flex items-center gap-3 transition-all ${
-                        formData.sealStyle === style.id
-                          ? 'border-amber-600 bg-amber-50/50 dark:bg-slate-900'
-                          : 'border-gray-200 dark:border-slate-700'
-                      }`}
-                    >
-                      <div className={`w-6 h-6 rounded-full ${style.bg} shrink-0 shadow-sm`} />
-                      <span className="text-xs font-bold text-gray-700 dark:text-gray-300">{style.label}</span>
-                    </button>
-                  ))}
+                    { id: 'crimson', label: 'Royal Crimson', bg: 'bg-rose-700' },
+                  ].map(style => {
+                    const isSelected = formData.sealStyle === style.id;
+                    return (
+                      <button
+                        key={style.id}
+                        type="button"
+                        onClick={() => setFormData({ ...formData, sealStyle: style.id as any })}
+                        className={`p-3 rounded-xl border flex items-center gap-2.5 text-start transition-all cursor-pointer ${
+                          isSelected
+                            ? 'border-[var(--color-primary)] bg-indigo-50/50 dark:bg-indigo-950/30 ring-2 ring-[var(--color-primary)]/15'
+                            : 'border-slate-200/80 dark:border-slate-700 bg-slate-50/60 dark:bg-slate-900/50 hover:border-slate-300 dark:hover:border-slate-600'
+                        }`}
+                      >
+                        <div className={`w-5 h-5 rounded-full ${style.bg} shrink-0 shadow-xs ring-2 ring-white dark:ring-slate-800`} />
+                        <span className={`text-xs font-bold truncate ${isSelected ? 'text-[var(--color-primary)] dark:text-indigo-200' : 'text-slate-700 dark:text-slate-300'}`}>
+                          {style.label}
+                        </span>
+                      </button>
+                    );
+                  })}
                 </div>
-              </div>
+              </section>
 
-              {/* Step 5: Reusable Certificate Template Layout */}
-              <div>
-                <div className="flex items-center justify-between mb-2">
-                  <label className="block text-xs font-black uppercase text-gray-400 tracking-wider">
-                    5. {isSomali ? 'Habka Naqshadda Shahaadada (Certificate Template Layout)' : 'Certificate Template Layout'}
-                  </label>
+              {/* Step 05: Reusable Certificate Template Layout */}
+              <section className="pt-6 border-t border-slate-100 dark:border-slate-700/70 space-y-2.5">
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <div className="flex items-center gap-2.5">
+                    <span className="inline-flex items-center justify-center w-6 h-6 rounded-lg bg-indigo-50 dark:bg-indigo-950/50 border border-indigo-200/70 dark:border-indigo-800/50 text-[10px] font-black text-[var(--color-primary)] dark:text-indigo-300 tabular-nums">
+                      05
+                    </span>
+                    <h4 className="text-xs font-black uppercase tracking-wider text-slate-700 dark:text-slate-200">
+                      {isSomali ? 'Habka Naqshadda Shahaadada (Template Layout)' : 'Certificate Template Layout'}
+                    </h4>
+                  </div>
+
                   <button
                     type="button"
                     onClick={() => setActiveTab('templates')}
-                    className="text-[11px] font-bold text-amber-600 hover:underline flex items-center gap-1"
+                    className="text-xs font-bold text-[var(--color-primary)] dark:text-indigo-400 hover:underline flex items-center gap-1.5 cursor-pointer"
                   >
-                    <Sparkles size={12} />
-                    <span>{isSomali ? 'Qorshee Naqshad Cusub' : 'Design in Templates Studio'}</span>
+                    <Layout size={13} />
+                    <span>{isSomali ? 'Qorshee Naqshad Cusub' : 'Open Templates Studio'}</span>
                   </button>
                 </div>
+
                 <select
                   value={selectedTemplateIdForIssue}
                   onChange={e => setSelectedTemplateIdForIssue(e.target.value)}
-                  className="w-full px-4 py-3 rounded-2xl bg-gray-50 dark:bg-slate-900 border border-gray-200 dark:border-slate-700 text-xs font-semibold focus:outline-none"
+                  className="w-full h-10 px-3.5 rounded-xl bg-slate-50/70 dark:bg-slate-900/60 border border-slate-200/90 dark:border-slate-700 text-xs font-semibold text-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-[var(--color-primary)]/20 focus:border-[var(--color-primary)] cursor-pointer transition-all"
                 >
                   <option value="">
                     {isSomali ? '-- Naqshadda Rasmiga ah (Default Parchment) --' : '-- Default Classical Parchment --'}
@@ -1182,120 +1357,207 @@ export const Credentials = () => {
                     </option>
                   ))}
                 </select>
-                <p className="text-[11px] text-gray-400 mt-1">
-                  {isSomali 
-                    ? 'Dooro mid ka mid ah naqshadaha dib-loo-isticmaali karo ee HTML/CSS oo ay ku jiraan magacyada iyo taariikhaha ardayda.' 
+                <p className="text-[11px] text-slate-400 dark:text-slate-400">
+                  {isSomali
+                    ? 'Dooro mid ka mid ah naqshadaha dib-loo-isticmaali karo ee HTML/CSS oo ay ku jiraan magacyada iyo taariikhaha ardayda.'
                     : 'Choose a reusable designed HTML/CSS template with dynamic placeholders for this credential.'}
                 </p>
+              </section>
+            </div>
+
+            {/* Right Sticky Issuance Dossier Rail (4 cols) */}
+            <aside className="xl:col-span-4 xl:sticky xl:top-6 bg-slate-50/80 dark:bg-slate-900/60 rounded-2xl border border-slate-200/80 dark:border-slate-700/80 p-5 space-y-5">
+              <div className="flex items-center justify-between gap-2 pb-3.5 border-b border-slate-200/80 dark:border-slate-700/80">
+                <div>
+                  <p className="text-[10px] font-black uppercase tracking-[0.16em] text-[var(--color-primary)] dark:text-indigo-400">
+                    {isSomali ? 'Koobitaanka Shahaadada' : 'Issuance Dossier'}
+                  </p>
+                  <h4 className="text-sm font-black text-slate-900 dark:text-white mt-0.5">
+                    {getTypeLabel(formData.certificateType || 'bachelor')}
+                  </h4>
+                </div>
+                <div className="w-10 h-10 rounded-xl bg-indigo-50 dark:bg-indigo-950/60 border border-indigo-200/70 dark:border-indigo-800/50 text-[var(--color-primary)] dark:text-indigo-300 flex items-center justify-center shrink-0">
+                  <Stamp size={18} />
+                </div>
               </div>
 
-              <div className="flex items-center justify-end gap-3 pt-6 border-t border-gray-100 dark:border-slate-700">
-                <Button 
-                  type="button" 
-                  variant="ghost" 
+              <div className="space-y-3 text-xs">
+                <div className="flex items-start justify-between gap-3">
+                  <span className="text-slate-400 font-bold shrink-0">{isSomali ? 'Qaataha:' : 'Recipient:'}</span>
+                  <span className="font-black text-slate-900 dark:text-white text-end">
+                    {formData.recipientName?.trim() || (isSomali ? 'Lama gelin weli' : 'Not specified yet')}
+                  </span>
+                </div>
+                <div className="flex items-start justify-between gap-3">
+                  <span className="text-slate-400 font-bold shrink-0">{isSomali ? 'Darajada:' : 'Award Title:'}</span>
+                  <span className="font-bold text-slate-700 dark:text-slate-200 text-end line-clamp-2">
+                    {formData.titleOrDegree || '—'}
+                  </span>
+                </div>
+                {formData.faculty && (
+                  <div className="flex items-start justify-between gap-3">
+                    <span className="text-slate-400 font-bold shrink-0">{isSomali ? 'Kulliyadda:' : 'Faculty:'}</span>
+                    <span className="font-semibold text-slate-600 dark:text-slate-300 text-end">{formData.faculty}</span>
+                  </div>
+                )}
+                {formData.honorsOrGrade && (
+                  <div className="flex items-start justify-between gap-3">
+                    <span className="text-slate-400 font-bold shrink-0">{isSomali ? 'Sharafta:' : 'Honors:'}</span>
+                    <span className="font-bold text-[var(--color-primary)] dark:text-indigo-300 text-end">{formData.honorsOrGrade}</span>
+                  </div>
+                )}
+                <div className="flex items-center justify-between gap-3">
+                  <span className="text-slate-400 font-bold shrink-0">{isSomali ? 'Taariikhda:' : 'Issue Date:'}</span>
+                  <span className="font-mono font-bold text-slate-700 dark:text-slate-200 tabular-nums">{formData.issueDate}</span>
+                </div>
+                <div className="flex items-start justify-between gap-3">
+                  <span className="text-slate-400 font-bold shrink-0">{isSomali ? 'Naqshadda:' : 'Template:'}</span>
+                  <span className="font-semibold text-slate-700 dark:text-slate-200 text-end">
+                    {selectedTemplateIdForIssue
+                      ? (certificateTemplates.find(tpl => tpl.id === selectedTemplateIdForIssue)?.name || 'Custom Template')
+                      : (isSomali ? 'Parchment Rasmiga ah' : 'Classic Parchment')}
+                  </span>
+                </div>
+              </div>
+
+              <div className="p-3.5 rounded-xl bg-white dark:bg-slate-800/90 border border-slate-200/80 dark:border-slate-700/80 flex items-start gap-2.5 text-[11px] text-slate-500 dark:text-slate-400">
+                <QrCode size={16} className="text-[var(--color-primary)] dark:text-indigo-400 shrink-0 mt-0.5" />
+                <span>
+                  {isSomali
+                    ? 'Marka la diiwaangeliyo, shahaadadu waxay si otomaatig ah u yeelanaysaa Serial Number, Verification Hash, iyo QR Code la hubin karo.'
+                    : 'Upon issuance, a unique Serial Number, cryptographic hash, and scannable QR code are permanently recorded.'}
+                </span>
+              </div>
+
+              <div className="space-y-2.5 pt-2">
+                <button
+                  type="submit"
+                  className="w-full h-11 px-5 rounded-xl bg-[var(--color-primary)] hover:opacity-95 text-white font-black text-xs uppercase tracking-wider shadow-lg shadow-[var(--color-primary)]/20 transition-all flex items-center justify-center gap-2 active:scale-[0.99] cursor-pointer"
+                >
+                  <Award size={17} />
+                  <span>{isSomali ? 'Diiwaangeli & Daabac Shahaadada' : 'Issue & Generate Credential'}</span>
+                </button>
+
+                <button
+                  type="button"
                   onClick={() => setActiveTab('registry')}
+                  className="w-full h-10 px-4 rounded-xl bg-white dark:bg-slate-800 border border-slate-200/80 dark:border-slate-700 text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-700 text-xs font-bold transition-colors cursor-pointer"
                 >
                   {isSomali ? 'Ka noqo' : 'Cancel'}
-                </Button>
-
-                <Button 
-                  type="submit" 
-                  className="bg-amber-600 hover:bg-amber-700 text-white font-black text-xs uppercase px-8 h-12 rounded-2xl shadow-xl shadow-amber-600/25"
-                >
-                  <Award size={18} className="mr-2" />
-                  <span>{isSomali ? 'Diiwaangeli & Daabac Shahaadada' : 'Issue & Generate Credential'}</span>
-                </Button>
+                </button>
               </div>
-            </form>
-          </div>
+            </aside>
+          </form>
         </div>
       )}
 
       {/* TAB 3: VERIFICATION PORTAL */}
       {activeTab === 'verify' && (
-        <div className="bg-white dark:bg-slate-800 rounded-3xl p-8 border border-gray-100 dark:border-slate-700 shadow-sm">
-          <div className="max-w-2xl mx-auto text-center space-y-6">
-            <div className="w-16 h-16 bg-emerald-50 dark:bg-emerald-950/40 text-emerald-600 rounded-3xl mx-auto flex items-center justify-center shadow-lg shadow-emerald-600/20">
-              <ShieldCheck size={36} />
+        <div className="bg-white dark:bg-slate-800/95 rounded-[2rem] border border-slate-200/80 dark:border-slate-700/80 shadow-sm overflow-hidden">
+          <div className="h-1 w-full bg-gradient-to-r from-emerald-500 via-[var(--color-primary)] to-sky-500 opacity-90" />
+          <div className="p-6 sm:p-10 max-w-2xl mx-auto text-center space-y-6">
+            <div className="w-16 h-16 bg-emerald-50 dark:bg-emerald-950/40 border border-emerald-200/70 dark:border-emerald-800/50 text-emerald-600 dark:text-emerald-400 rounded-2xl mx-auto flex items-center justify-center shadow-lg shadow-emerald-600/15">
+              <ShieldCheck size={34} />
             </div>
 
             <div>
-              <h3 className="text-2xl font-black text-gray-900 dark:text-white">
+              <h3 className="text-xl sm:text-2xl font-black text-slate-900 dark:text-white tracking-tight">
                 {isSomali ? 'Albaabka Hubinta & Xaqiijinta Shahaadooyinka' : 'Public Credential Verification Portal'}
               </h3>
-              <p className="text-xs text-gray-500 dark:text-gray-400 max-w-md mx-auto mt-2">
-                {isSomali 
+              <p className="text-xs sm:text-sm text-slate-500 dark:text-slate-400 max-w-md mx-auto mt-2">
+                {isSomali
                   ? 'Geli Serial Number-ka shahaadada (tusaale: EDU-DOC-2026-0042) ama lambarka sirta ah ee verification-ka si aad u xaqiijiso saxnimadeeda'
                   : 'Instant tamper-proof cryptographic validation for all institutional academic credentials and awards'}
               </p>
             </div>
 
-            <form onSubmit={handleVerify} className="flex gap-2">
-              <input
-                type="text"
-                placeholder="e.g. EDU-DOC-2026-0042 or VER-8821-DOC-92"
-                value={verifyQuery}
-                onChange={e => setVerifyQuery(e.target.value)}
-                className="flex-1 px-5 py-3.5 rounded-2xl bg-gray-50 dark:bg-slate-900 border border-gray-200 dark:border-slate-700 text-sm font-mono font-bold focus:outline-none focus:ring-2 focus:ring-emerald-500/30"
-              />
-              <Button type="submit" className="bg-emerald-600 hover:bg-emerald-700 text-white font-black text-xs uppercase px-8 rounded-2xl">
-                <span>{isSomali ? 'Hubi Hadda' : 'Verify'}</span>
-              </Button>
+            <form onSubmit={handleVerify} className="flex flex-col sm:flex-row gap-2.5">
+              <div className="relative flex-1">
+                <Search className="absolute start-3.5 top-1/2 -translate-y-1/2 text-slate-400 pointer-events-none" size={16} />
+                <input
+                  type="text"
+                  placeholder="e.g. EDU-DOC-2026-0042 or VER-8821-DOC-92"
+                  value={verifyQuery}
+                  onChange={e => setVerifyQuery(e.target.value)}
+                  className="w-full h-11 ps-10 pe-9 rounded-xl bg-slate-50/70 dark:bg-slate-900/60 border border-slate-200/90 dark:border-slate-700 text-sm font-mono font-bold text-slate-900 dark:text-white placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-[var(--color-primary)]/20 focus:border-[var(--color-primary)] transition-all"
+                />
+                {verifyQuery && (
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setVerifyQuery('');
+                      setHasSearchedVerify(false);
+                      setVerifiedCert(null);
+                    }}
+                    aria-label="Clear verification query"
+                    className="absolute end-2.5 top-1/2 -translate-y-1/2 p-1 rounded-lg text-slate-400 hover:text-slate-600 dark:hover:text-slate-200 hover:bg-slate-200/70 dark:hover:bg-slate-700 transition-colors"
+                  >
+                    <X size={14} />
+                  </button>
+                )}
+              </div>
+              <button
+                type="submit"
+                className="h-11 px-7 rounded-xl bg-[var(--color-primary)] hover:opacity-95 text-white font-black text-xs uppercase tracking-wider shadow-lg shadow-[var(--color-primary)]/20 transition-all cursor-pointer shrink-0"
+              >
+                {isSomali ? 'Hubi Hadda' : 'Verify'}
+              </button>
             </form>
 
             {hasSearchedVerify && (
-              <div className="pt-6 animate-in fade-in duration-300">
+              <div className="pt-4 animate-in fade-in duration-300">
                 {verifiedCert ? (
-                  <div className={`p-6 rounded-3xl border text-left ${
+                  <div className={`p-6 rounded-2xl border text-start ${
                     verifiedCert.status === 'Valid'
-                      ? 'bg-emerald-50/60 dark:bg-emerald-950/30 border-emerald-200 dark:border-emerald-800'
-                      : 'bg-rose-50/60 dark:bg-rose-950/30 border-rose-200 dark:border-rose-800'
+                      ? 'bg-emerald-50/60 dark:bg-emerald-950/30 border-emerald-200 dark:border-emerald-800/60'
+                      : 'bg-rose-50/60 dark:bg-rose-950/30 border-rose-200 dark:border-rose-800/60'
                   }`}>
-                    <div className="flex items-center justify-between mb-4">
-                      <div className="flex items-center gap-2">
+                    <div className="flex flex-wrap items-center justify-between gap-3 mb-4">
+                      <div className="flex items-center gap-2.5">
                         {verifiedCert.status === 'Valid' ? (
-                          <CheckCircle2 size={24} className="text-emerald-600" />
+                          <CheckCircle2 size={24} className="text-emerald-600 shrink-0" />
                         ) : (
-                          <XCircle size={24} className="text-rose-600" />
+                          <XCircle size={24} className="text-rose-600 shrink-0" />
                         )}
                         <div>
-                          <h4 className="text-base font-black text-gray-900 dark:text-white">
+                          <h4 className="text-base font-black text-slate-900 dark:text-white">
                             {verifiedCert.status === 'Valid' ? 'VERIFIED AUTHENTIC CREDENTIAL' : 'REVOKED / INVALID RECORD'}
                           </h4>
-                          <p className="text-[10px] text-gray-500 font-mono">
+                          <p className="text-[11px] text-slate-500 dark:text-slate-400 font-mono">
                             {verifiedCert.serialNumber} • Verified with Senate Ledger
                           </p>
                         </div>
                       </div>
 
                       <button
+                        type="button"
                         onClick={() => {
                           setSelectedCertificate(verifiedCert);
                           setIsViewModalOpen(true);
                         }}
-                        className="px-3 py-1.5 rounded-xl bg-white dark:bg-slate-900 border border-gray-200 dark:border-slate-700 text-xs font-bold text-gray-700 dark:text-gray-300 hover:text-amber-600 flex items-center gap-1.5"
+                        className="h-9 px-3.5 rounded-xl bg-white dark:bg-slate-900 border border-slate-200/80 dark:border-slate-700 text-xs font-bold text-slate-700 dark:text-slate-200 hover:text-[var(--color-primary)] hover:border-[var(--color-primary)]/40 flex items-center gap-1.5 transition-colors cursor-pointer"
                       >
                         <Eye size={14} />
                         <span>{isSomali ? 'Eeg Shahaadada' : 'View Record'}</span>
                       </button>
                     </div>
 
-                    <div className="grid grid-cols-2 gap-4 text-xs">
+                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 text-xs">
                       <div>
-                        <span className="text-gray-400 font-bold block">{isSomali ? 'Magaca Qaataha:' : 'Recipient:'}</span>
-                        <span className="font-black text-gray-800 dark:text-gray-200">{verifiedCert.recipientName}</span>
+                        <span className="text-slate-400 font-bold block">{isSomali ? 'Magaca Qaataha:' : 'Recipient:'}</span>
+                        <span className="font-black text-slate-800 dark:text-slate-100">{verifiedCert.recipientName}</span>
                       </div>
                       <div>
-                        <span className="text-gray-400 font-bold block">{isSomali ? 'Darajada / Shahaadada:' : 'Degree / Title:'}</span>
-                        <span className="font-black text-gray-800 dark:text-gray-200">{verifiedCert.titleOrDegree}</span>
+                        <span className="text-slate-400 font-bold block">{isSomali ? 'Darajada / Shahaadada:' : 'Degree / Title:'}</span>
+                        <span className="font-black text-slate-800 dark:text-slate-100">{verifiedCert.titleOrDegree}</span>
                       </div>
                       <div>
-                        <span className="text-gray-400 font-bold block">{isSomali ? 'Kulliyadda & Takhasuska:' : 'Faculty & Field:'}</span>
-                        <span className="text-gray-700 dark:text-gray-300">{verifiedCert.faculty} — {verifiedCert.majorOrField}</span>
+                        <span className="text-slate-400 font-bold block">{isSomali ? 'Kulliyadda & Takhasuska:' : 'Faculty & Field:'}</span>
+                        <span className="text-slate-700 dark:text-slate-300">{verifiedCert.faculty} — {verifiedCert.majorOrField}</span>
                       </div>
                       <div>
-                        <span className="text-gray-400 font-bold block">{isSomali ? 'Taariikhda Bixinta:' : 'Issuance Date:'}</span>
-                        <span className="text-gray-700 dark:text-gray-300">{verifiedCert.issueDate}</span>
+                        <span className="text-slate-400 font-bold block">{isSomali ? 'Taariikhda Bixinta:' : 'Issuance Date:'}</span>
+                        <span className="text-slate-700 dark:text-slate-300 font-mono tabular-nums">{verifiedCert.issueDate}</span>
                       </div>
                     </div>
 
@@ -1306,14 +1568,14 @@ export const Credentials = () => {
                     )}
                   </div>
                 ) : (
-                  <div className="p-6 rounded-3xl bg-rose-50 dark:bg-rose-950/30 border border-rose-200 dark:border-rose-800 text-center">
+                  <div className="p-6 rounded-2xl bg-rose-50 dark:bg-rose-950/30 border border-rose-200 dark:border-rose-800/60 text-center">
                     <AlertCircle size={32} className="text-rose-500 mx-auto mb-2" />
                     <h4 className="text-sm font-black text-rose-700 dark:text-rose-300">
                       {isSomali ? 'Shahaado Laga Helo Ma Jirto' : 'No Verification Match Found'}
                     </h4>
                     <p className="text-xs text-rose-600 dark:text-rose-400 mt-1">
-                      {isSomali 
-                        ? 'Serial Number-ka aad gelisay kuma jiro diiwaanka rasmiga ah ee jaamacadda.' 
+                      {isSomali
+                        ? 'Serial Number-ka aad gelisay kuma jiro diiwaanka rasmiga ah ee jaamacadda.'
                         : 'The supplied serial or verification code is not registered in the active university ledger.'}
                     </p>
                   </div>
@@ -1351,23 +1613,23 @@ export const Credentials = () => {
             <div className="flex flex-wrap items-center justify-between gap-3 p-3 rounded-2xl bg-gray-50 dark:bg-slate-900 border border-gray-200 dark:border-slate-700">
               <div className="flex items-center gap-2">
                 <span className="text-xs font-bold text-gray-500">{isSomali ? 'Qaabka Daabacaadda:' : 'Layout Style:'}</span>
-                <div className="flex rounded-xl bg-gray-200/80 dark:bg-slate-800 p-0.5">
+                <div className="flex rounded-xl bg-slate-200/80 dark:bg-slate-800 p-0.5">
                   <button
                     onClick={() => setViewLayoutMode('parchment')}
-                    className={`px-3 py-1.5 rounded-lg text-xs font-bold transition-all ${
+                    className={`px-3 py-1.5 rounded-lg text-xs font-bold transition-all cursor-pointer ${
                       viewLayoutMode === 'parchment'
-                        ? 'bg-white dark:bg-slate-700 text-amber-700 dark:text-amber-300 shadow-xs'
-                        : 'text-gray-500 hover:text-gray-900 dark:hover:text-white'
+                        ? 'bg-white dark:bg-slate-700 text-[var(--color-primary)] dark:text-indigo-300 shadow-xs'
+                        : 'text-slate-500 hover:text-slate-900 dark:hover:text-white'
                     }`}
                   >
                     {isSomali ? 'Parchment Rasmiga ah' : 'Classic Parchment'}
                   </button>
                   <button
                     onClick={() => setViewLayoutMode('custom-template')}
-                    className={`px-3 py-1.5 rounded-lg text-xs font-bold transition-all ${
+                    className={`px-3 py-1.5 rounded-lg text-xs font-bold transition-all cursor-pointer ${
                       viewLayoutMode === 'custom-template'
-                        ? 'bg-white dark:bg-slate-700 text-amber-700 dark:text-amber-300 shadow-xs'
-                        : 'text-gray-500 hover:text-gray-900 dark:hover:text-white'
+                        ? 'bg-white dark:bg-slate-700 text-[var(--color-primary)] dark:text-indigo-300 shadow-xs'
+                        : 'text-slate-500 hover:text-slate-900 dark:hover:text-white'
                     }`}
                   >
                     {isSomali ? 'Naqshadaha Gaarka ah (Template)' : 'Custom Template Layout'}
@@ -1577,7 +1839,7 @@ export const Credentials = () => {
                 <Button 
                   onClick={() => handleExportPDF(selectedCertificate, modalDiplomaRef.current)} 
                   disabled={isExportingPdf}
-                  className="rounded-xl text-xs font-black uppercase bg-amber-600 hover:bg-amber-700 text-white shadow-lg"
+                  className="rounded-xl text-xs font-black uppercase bg-[var(--color-primary)] hover:opacity-95 text-white shadow-lg shadow-[var(--color-primary)]/20"
                 >
                   <Download size={16} className="mr-1.5" />
                   <span>{isExportingPdf ? (isSomali ? 'Diyaarinta PDF...' : 'Rendering...') : (isSomali ? 'Soo deji PDF (jsPDF)' : 'Download as PDF (jsPDF)')}</span>

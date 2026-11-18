@@ -105,6 +105,9 @@ export const Finance = () => {
   
   // State Logic for switching views
   const [activeView, setActiveView] = useState<FinanceTab>(allowedTabs[0] || 'Overview');
+  const [overviewRange, setOverviewRange] = useState<'6M' | '12M'>('6M');
+  const [overviewChartMode, setOverviewChartMode] = useState<'cashflow' | 'net'>('cashflow');
+  const [overviewRecentFilter, setOverviewRecentFilter] = useState<'All' | 'Income' | 'Outflow'>('All');
   
   const [isModalOpen, setIsModalOpen] = useState(false);
   const [searchTerm, setSearchTerm] = useState('');
@@ -395,36 +398,180 @@ export const Finance = () => {
     return { income, expense, net: income - expense, count: rangeItems.length, items: rangeItems };
   }, [activeTransactions, closingStartDate, closingEndDate]);
 
-  // Area Chart Data (Global Overview)
+  // Cashflow & Net Trajectory Data (Year-safe monthly aggregation)
   const chartData = useMemo(() => {
-    const last6Months = Array.from({ length: 6 }, (_, i) => {
-      const d = new Date(); d.setMonth(d.getMonth() - (5 - i)); return d.toLocaleString('default', { month: 'short' });
+    const monthCount = overviewRange === '12M' ? 12 : 6;
+    const now = new Date();
+    const months = Array.from({ length: monthCount }, (_, i) => {
+      const d = new Date(now.getFullYear(), now.getMonth() - (monthCount - 1 - i), 1);
+      const key = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}`;
+      const label = d.toLocaleString(isRTL ? 'ar' : 'default', { month: 'short' });
+      return { key, name: monthCount === 12 ? `${label} '${String(d.getFullYear()).slice(2)}` : label };
     });
-    const monthlyMap = last6Months.reduce((acc, month) => {
-      acc[month] = { name: month, income: 0, expense: 0, net: 0 }; return acc;
-    }, {} as Record<string, any>);
-    activeTransactions.forEach(t => {
-      const m = new Date(t.date).toLocaleString('default', { month: 'short' });
-      if (monthlyMap[m]) {
-        if (t.type === 'Income') monthlyMap[m].income += t.amount;
-        else monthlyMap[m].expense += t.amount;
-        monthlyMap[m].net = monthlyMap[m].income - monthlyMap[m].expense;
+
+    const monthlyMap = months.reduce((acc, m) => {
+      acc[m.key] = { name: m.name, income: 0, expense: 0, net: 0 };
+      return acc;
+    }, {} as Record<string, { name: string; income: number; expense: number; net: number }>);
+
+    activeTransactions.forEach(tx => {
+      const d = new Date(tx.date);
+      if (isNaN(d.getTime())) return;
+      const key = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}`;
+      if (monthlyMap[key]) {
+        if (tx.type === 'Income') monthlyMap[key].income += tx.amount;
+        else monthlyMap[key].expense += tx.amount;
+        monthlyMap[key].net = monthlyMap[key].income - monthlyMap[key].expense;
       }
     });
     return Object.values(monthlyMap);
-  }, [activeTransactions]);
+  }, [activeTransactions, overviewRange, isRTL]);
 
-  // Pie Chart Data
+  // Pie Chart Data (sorted descending with share percentages)
   const incomeCategoryData = useMemo(() => {
     const totals: Record<string, number> = {};
-    activeTransactions.filter(t => t.type === 'Income').forEach(t => { 
-      totals[t.category] = (totals[t.category] || 0) + t.amount; 
+    let grandTotal = 0;
+    activeTransactions.filter(tx => tx.type === 'Income').forEach(tx => {
+      totals[tx.category] = (totals[tx.category] || 0) + tx.amount;
+      grandTotal += tx.amount;
     });
-    return Object.entries(totals).map(([name, value]) => ({ 
-      name: getCategoryLabel(name), 
-      value 
-    }));
+    return Object.entries(totals)
+      .map(([rawKey, value]) => ({
+        rawKey,
+        name: getCategoryLabel(rawKey),
+        value,
+        share: grandTotal > 0 ? Math.round((value / grandTotal) * 100) : 0,
+      }))
+      .sort((a, b) => b.value - a.value);
   }, [activeTransactions, isRTL, theme?.language]);
+
+  // Comprehensive Overview Telemetry
+  const overviewAnalytics = useMemo(() => {
+    let operatingExpense = 0;
+    let payrollExpense = 0;
+    let incomeCount = 0;
+    let expenseCount = 0;
+    let payrollCount = 0;
+    let pendingBalance = 0;
+    let pendingCount = 0;
+    let totalBilled = 0;
+
+    const methodMap: Record<string, { method: string; count: number; total: number }> = {};
+    const outflowCategoryMap: Record<string, number> = {};
+
+    activeTransactions.forEach(tx => {
+      if (tx.type === 'Income') {
+        incomeCount++;
+        totalBilled += tx.totalAmount && tx.totalAmount > 0 ? tx.totalAmount : tx.amount;
+      } else if (tx.type === 'Payroll') {
+        payrollExpense += tx.amount;
+        payrollCount++;
+        outflowCategoryMap[tx.category] = (outflowCategoryMap[tx.category] || 0) + tx.amount;
+      } else {
+        operatingExpense += tx.amount;
+        expenseCount++;
+        outflowCategoryMap[tx.category] = (outflowCategoryMap[tx.category] || 0) + tx.amount;
+      }
+
+      if ((tx.balance || 0) > 0 || tx.status === 'Pending') {
+        pendingBalance += tx.balance || 0;
+        pendingCount++;
+      }
+
+      const rawMethod = (tx.paymentMethod as string) === 'Cheque' ? 'Check' : (tx.paymentMethod || 'Cash');
+      if (!methodMap[rawMethod]) {
+        methodMap[rawMethod] = { method: rawMethod, count: 0, total: 0 };
+      }
+      methodMap[rawMethod].count += 1;
+      methodMap[rawMethod].total += tx.amount;
+    });
+
+    const totalOutflow = operatingExpense + payrollExpense;
+    const operatingMargin = globalStats.income > 0 ? (globalStats.net / globalStats.income) * 100 : 0;
+    const collectionRate = totalBilled > 0 ? Math.min(100, (globalStats.income / totalBilled) * 100) : 100;
+
+    const paymentMethods = Object.values(methodMap).sort((a, b) => b.total - a.total);
+    const totalPaymentVolume = paymentMethods.reduce((sum, m) => sum + m.total, 0);
+
+    const topOutflowCategories = Object.entries(outflowCategoryMap)
+      .map(([rawKey, value]) => ({
+        rawKey,
+        name: getCategoryLabel(rawKey),
+        value,
+        share: totalOutflow > 0 ? Math.round((value / totalOutflow) * 100) : 0,
+      }))
+      .sort((a, b) => b.value - a.value)
+      .slice(0, 4);
+
+    const recentTransactions = activeTransactions
+      .filter(tx => {
+        if (overviewRecentFilter === 'Income') return tx.type === 'Income';
+        if (overviewRecentFilter === 'Outflow') return tx.type !== 'Income';
+        return true;
+      })
+      .sort((a, b) => new Date(b.date).getTime() - new Date(a.date).getTime())
+      .slice(0, 6);
+
+    return {
+      operatingExpense,
+      payrollExpense,
+      totalOutflow,
+      incomeCount,
+      expenseCount,
+      payrollCount,
+      pendingBalance,
+      pendingCount,
+      operatingMargin,
+      collectionRate,
+      paymentMethods,
+      totalPaymentVolume,
+      topOutflowCategories,
+      recentTransactions,
+    };
+  }, [activeTransactions, globalStats, overviewRecentFilter, isRTL, theme?.language]);
+
+  const ovText = (key: string) => {
+    const lang = theme?.language || 'en';
+    const dict: Record<string, { en: string; so: string; ar: string; am: string }> = {
+      cashflowMode: { en: 'Cashflow', so: 'Socodka Lacagta', ar: 'التدفق النقدي', am: 'የገንዘብ ፍሰት' },
+      netMode: { en: 'Net Balance', so: 'Haraaga Saafiga', ar: 'صافي الرصيد', am: 'የተጣራ ቀሪ' },
+      pendingReceivables: { en: 'Pending Balances', so: 'Baaqiga Sugaya', ar: 'الأرصدة المعلقة', am: 'ቀሪ ክፍያዎች' },
+      accountsPending: { en: 'accounts pending', so: 'koontooyin sugaya', ar: 'حسابات معلقة', am: 'በመጠባበቅ ላይ' },
+      allSettled: { en: 'All accounts settled', so: 'Dhammaan waa la bixiyay', ar: 'جميع الحسابات مسددة', am: 'ሁሉም ተከፍሏል' },
+      entries: { en: 'entries', so: 'diiwaan', ar: 'سجل', am: 'መዝገቦች' },
+      collectionRate: { en: 'collected', so: 'la ururiyay', ar: 'محصل', am: 'ተሰብስቧል' },
+      operatingMargin: { en: 'Net margin', so: 'Faa’iidada saafiga', ar: 'صافي الهامش', am: 'የተጣራ ትርፍ' },
+      surplusState: { en: 'Surplus', so: 'Dheeraad', ar: 'فائض', am: 'ትርፍ' },
+      deficitState: { en: 'Deficit', so: 'Khasaare', ar: 'عجز', am: 'ጉድለት' },
+      opsLabel: { en: 'Operations', so: 'Hawlgalka', ar: 'التشغيل', am: 'ሥራ ማስኬጃ' },
+      payrollLabel: { en: 'Payroll', so: 'Mushaharka', ar: 'الرواتب', am: 'ደመወዝ' },
+      outflowAllocation: { en: 'Expenditure Breakdown', so: 'Qaybinta Kharashka', ar: 'توزيع المصروفات', am: 'የወጪ ክፍፍል' },
+      paymentChannels: { en: 'Payment Channels', so: 'Hababka Lacag-bixinta', ar: 'قنوات الدفع', am: 'የክፍያ መንገዶች' },
+      recentTransactions: { en: 'Recent Transactions', so: 'Dhaqdhaqaaqa Ugu Dambeeyay', ar: 'أحدث المعاملات', am: 'የቅርብ ጊዜ ግብይቶች' },
+      viewFullLedger: { en: 'View Full Ledger', so: 'Eeg Diiwaanka Oo Dhan', ar: 'عرض السجل الكامل', am: 'ሙሉ መዝገብ ይመልከቱ' },
+      outflowFilter: { en: 'Outflow', so: 'Kharash & Mushahar', ar: 'المصروفات', am: 'ወጪ' },
+      noIncomeRecorded: { en: 'No income categories recorded yet.', so: 'Weli dakhli lama diiwaangelin.', ar: 'لا توجد إيرادات مسجلة بعد.', am: 'እስካሁን የተመዘገበ ገቢ የለም።' },
+      noOutflowRecorded: { en: 'No expenses or payroll recorded yet.', so: 'Weli kharash ama mushahar lama diiwaangelin.', ar: 'لا توجد مصروفات أو رواتب مسجلة بعد.', am: 'እስካሁን የተመዘገበ ወጪ የለም።' },
+      recordFirstTx: { en: 'Record First Transaction', so: 'Diiwaangeli Xogtii Ugu Horeysay', ar: 'تسجيل أول معاملة', am: 'የመጀመሪያውን ግብይት ይመዝግቡ' },
+      totalVolume: { en: 'Total Volume', so: 'Wadarta Guud', ar: 'الحجم الكلي', am: 'ጠቅላላ መጠን' },
+      lastMonths6: { en: 'Last 6 months', so: '6-dii bilood ee u dambeeyay', ar: 'آخر 6 أشهر', am: 'ያለፉት 6 ወራት' },
+      lastMonths12: { en: 'Last 12 months', so: '12-kii bilood ee u dambeeyay', ar: 'آخر 12 شهراً', am: 'ያለፉት 12 ወራት' },
+      statusSettled: { en: 'Settled', so: 'La Bixiyay', ar: 'مكتمل', am: 'ተከፍሏል' },
+      statusPending: { en: 'Pending', so: 'Sugaya', ar: 'معلق', am: 'በመጠባበቅ ላይ' },
+    };
+    const item = dict[key];
+    if (!item) return key;
+    return (item as any)[lang] || item.en;
+  };
+
+  const formatAxisCurrency = (val: number) => {
+    const symbol = financeSettings.currencySymbol || '$';
+    const abs = Math.abs(val);
+    const sign = val < 0 ? '-' : '';
+    if (abs >= 1000000) return `${sign}${symbol}${(abs / 1000000).toFixed(1)}M`;
+    if (abs >= 1000) return `${sign}${symbol}${(abs / 1000).toFixed(abs % 1000 === 0 ? 0 : 1)}k`;
+    return `${sign}${symbol}${abs}`;
+  };
 
   const modalEntityOptions = useMemo(() => {
     if (formData.type === 'Income') return students.map(s => ({ value: s.id, label: `${s.firstName} ${s.lastName} (${s.studentId})`, amount: s.tuitionFee || 0 }));
@@ -645,34 +792,57 @@ export const Finance = () => {
   return (
     <div className="space-y-8 pb-20 animate-in fade-in duration-500" dir={isRTL ? 'rtl' : 'ltr'}>
       {/* Header Container */}
-      <div className="bg-white dark:bg-slate-800 p-8 rounded-[2.5rem] border border-gray-100 dark:border-slate-700 shadow-sm relative overflow-hidden flex flex-col gap-10">
-        <div className="flex flex-col md:flex-row justify-between items-start md:items-center gap-6 relative z-10">
-          <div className="flex items-center gap-6">
-            <div className="p-4 bg-indigo-600 text-white rounded-[1.5rem] shadow-xl shadow-indigo-600/20 shrink-0">
-              <Wallet size={40} />
-            </div>
-            <div>
-              <h2 className="text-3xl font-black text-gray-900 dark:text-white tracking-tight">{t('financeManagement')}</h2>
-              <p className="text-sm text-gray-500 font-medium italic mt-0.5">{t('financeSubtitle')}</p>
-            </div>
-          </div>
-          
-          <Button 
-            onClick={() => { 
-              setFormData(initialFormData); 
-              setDraftId('REC-' + Math.random().toString(36).substr(2, 6).toUpperCase()); 
-              setIsModalOpen(true); 
-            }} 
-            className="h-16 px-10 rounded-2xl shadow-2xl shadow-indigo-500/20 bg-indigo-600 hover:bg-indigo-700 text-white font-black uppercase text-xs tracking-wider transition-all active:scale-95 group shrink-0 flex items-center gap-3"
-          >
-            <Plus size={22} className="group-hover:rotate-90 transition-transform" />
-            <span>{t('addNewRecord')}</span>
-          </Button>
+      <div className="bg-white dark:bg-slate-800/95 rounded-[2rem] border border-slate-200/80 dark:border-slate-700/80 shadow-sm relative">
+        <div className="overflow-hidden rounded-t-[2rem]">
+          <div className="h-1 w-full bg-gradient-to-r from-[var(--color-primary)] via-indigo-500 to-emerald-500 opacity-90" />
         </div>
 
-        {/* Navigation Bar */}
-        <div className="flex flex-wrap items-center justify-between gap-4 pt-8 border-t border-gray-50 dark:border-slate-700 relative z-10">
-          <div className="flex flex-wrap bg-gray-50 dark:bg-slate-900/50 p-1.5 rounded-2xl border border-gray-100 dark:border-slate-800 shadow-inner">
+        {/* Tier 1: Identity, Net Snapshot & Primary CTA */}
+        <div className="p-5 sm:p-6 flex flex-col lg:flex-row justify-between items-start lg:items-center gap-4 border-b border-slate-100 dark:border-slate-700/70">
+          <div className="flex items-center gap-4 min-w-0">
+            <div className="w-12 h-12 sm:w-14 sm:h-14 rounded-2xl bg-gradient-to-br from-[var(--color-primary)] to-indigo-600 text-white shadow-lg shadow-[var(--color-primary)]/25 ring-1 ring-white/15 flex items-center justify-center shrink-0">
+              <Wallet size={26} />
+            </div>
+            <div className="min-w-0">
+              <div className="flex flex-wrap items-center gap-2.5">
+                <h2 className="text-xl sm:text-2xl font-black text-slate-900 dark:text-white tracking-tight leading-tight">
+                  {t('financeManagement')}
+                </h2>
+                <span className="inline-flex items-center px-2.5 py-0.5 rounded-lg text-[11px] font-black tabular-nums bg-slate-100 dark:bg-slate-700/80 text-slate-700 dark:text-slate-200 border border-slate-200/80 dark:border-slate-600/70">
+                  {activeTransactions.length}
+                </span>
+              </div>
+              <p className="text-xs sm:text-sm text-slate-500 dark:text-slate-400 font-medium mt-0.5">
+                {t('financeSubtitle')}
+              </p>
+            </div>
+          </div>
+
+          <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-3 w-full lg:w-auto shrink-0">
+            <div className="flex items-center justify-between sm:justify-start gap-2.5 px-4 h-11 rounded-xl bg-slate-50 dark:bg-slate-900/60 border border-slate-200/80 dark:border-slate-700/80">
+              <span className="text-[10px] font-black uppercase tracking-wider text-slate-400">{t('moneyRemaining')}</span>
+              <span className={`text-sm font-black ${globalStats.net >= 0 ? 'text-emerald-600 dark:text-emerald-400' : 'text-rose-600 dark:text-rose-400'}`}>
+                {formatCurrency(globalStats.net)}
+              </span>
+            </div>
+
+            <Button
+              onClick={() => {
+                setFormData(initialFormData);
+                setDraftId('REC-' + Math.random().toString(36).substr(2, 6).toUpperCase());
+                setIsModalOpen(true);
+              }}
+              className="h-11 px-6 rounded-xl shadow-lg shadow-[var(--color-primary)]/20 bg-[var(--color-primary)] hover:opacity-95 text-white font-black uppercase text-[11px] tracking-wider transition-all active:scale-95 group shrink-0 flex items-center justify-center gap-2"
+            >
+              <Plus size={18} className="group-hover:rotate-90 transition-transform" />
+              <span>{t('addNewRecord')}</span>
+            </Button>
+          </div>
+        </div>
+
+        {/* Tier 2: Integrated Finance Tab Navigation */}
+        <div className="px-5 sm:px-6 py-3 bg-slate-50/70 dark:bg-slate-900/40 rounded-b-[2rem] flex flex-wrap items-center justify-between gap-3">
+          <div className="flex flex-wrap gap-1 p-1 bg-white dark:bg-slate-800 rounded-xl border border-slate-200/80 dark:border-slate-700/80 shadow-2xs w-full lg:w-auto">
             {[
               { id: 'Overview', icon: LayoutDashboard },
               { id: 'Payment List', icon: ListOrdered },
@@ -680,114 +850,667 @@ export const Finance = () => {
               { id: 'Download Reports', icon: PieChartIcon },
               { id: 'Finish Month', icon: CalendarCheck },
               { id: 'Settings', icon: Settings }
-            ].filter(tab => allowedTabs.includes(tab.id as FinanceTab)).map(tab => (
-              <button 
-                key={tab.id} 
-                onClick={() => setActiveView(tab.id as FinanceTab)} 
-                className={`flex items-center gap-2 px-5 py-3 rounded-xl text-xs font-black tracking-wide transition-all whitespace-nowrap ${
-                  activeView === tab.id 
-                  ? 'bg-white dark:bg-slate-800 text-indigo-600 shadow-md border border-slate-100 dark:border-slate-700' 
-                  : 'text-gray-400 hover:text-gray-600'
-                }`}
-              >
-                <tab.icon size={16} />
-                <span>{getTabLabel(tab.id as FinanceTab)}</span>
-              </button>
-            ))}
+            ].filter(tab => allowedTabs.includes(tab.id as FinanceTab)).map(tab => {
+              const isActive = activeView === tab.id;
+              return (
+                <button
+                  key={tab.id}
+                  onClick={() => setActiveView(tab.id as FinanceTab)}
+                  className={`flex items-center gap-2 px-3.5 py-2 rounded-lg text-[11px] font-black uppercase tracking-wider transition-all whitespace-nowrap ${
+                    isActive
+                      ? 'bg-[var(--color-primary)] text-white shadow-sm'
+                      : 'text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-700/70'
+                  }`}
+                >
+                  <tab.icon size={14} />
+                  <span>{getTabLabel(tab.id as FinanceTab)}</span>
+                </button>
+              );
+            })}
           </div>
-        </div>
-        <div className={`absolute top-0 ${isRTL ? 'left-0' : 'right-0'} p-8 opacity-[0.03] pointer-events-none transition-transform`}>
-          <Wallet size={400} />
         </div>
       </div>
 
       {/* Overview Tab */}
       {activeView === 'Overview' && (
-        <div className="space-y-8 animate-in fade-in duration-700">
-          <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-6">
-            <div className="bg-white dark:bg-slate-800 p-8 rounded-[2.5rem] border border-gray-100 dark:border-slate-700 shadow-sm flex flex-col justify-between group hover:shadow-xl transition-all">
-              <div className="flex items-center gap-4 mb-4">
-                <div className="p-3 bg-emerald-50 dark:bg-emerald-900/30 text-emerald-600 rounded-2xl group-hover:scale-110 transition-transform">
-                  <ArrowUpRight size={24}/>
+        <div className="space-y-6 animate-in fade-in duration-500">
+          {/* Row 1: 4-Column Executive Financial KPI Strip */}
+          <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-4">
+            {/* KPI 1: Total Inflow */}
+            <div className="bg-white dark:bg-slate-800/95 p-5 rounded-2xl border border-slate-200/80 dark:border-slate-700/80 shadow-sm flex flex-col justify-between gap-4 hover:border-slate-300 dark:hover:border-slate-600 transition-colors">
+              <div className="flex items-start justify-between gap-3">
+                <div className="min-w-0">
+                  <p className="text-xs font-bold text-slate-500 dark:text-slate-400 truncate">
+                    {t('moneyIn')}
+                  </p>
+                  <h3 className="text-2xl font-black text-slate-900 dark:text-white tabular-nums mt-1.5 tracking-tight">
+                    {formatCurrency(globalStats.income)}
+                  </h3>
                 </div>
-                <p className="text-[11px] font-black text-gray-400 uppercase tracking-widest">{t('moneyIn')}</p>
+                <div className="w-10 h-10 rounded-xl bg-emerald-50 dark:bg-emerald-950/50 border border-emerald-200/60 dark:border-emerald-800/40 text-emerald-600 dark:text-emerald-400 flex items-center justify-center shrink-0">
+                  <ArrowUpRight size={18} />
+                </div>
               </div>
-              <h3 className="text-3xl font-black text-gray-900 dark:text-white tabular-nums">
-                {formatCurrency(globalStats.income)}
-              </h3>
+              <div className="flex items-center gap-2 text-xs text-slate-500 dark:text-slate-400 pt-3 border-t border-slate-100 dark:border-slate-700/60 tabular-nums">
+                <span className="font-semibold text-emerald-600 dark:text-emerald-400">
+                  {overviewAnalytics.collectionRate.toFixed(0)}% {ovText('collectionRate')}
+                </span>
+                <span aria-hidden="true" className="text-slate-300 dark:text-slate-600">·</span>
+                <span>{overviewAnalytics.incomeCount} {ovText('entries')}</span>
+              </div>
             </div>
 
-            <div className="bg-white dark:bg-slate-800 p-8 rounded-[2.5rem] border border-gray-100 dark:border-slate-700 shadow-sm flex flex-col justify-between group hover:shadow-xl transition-all">
-              <div className="flex items-center gap-4 mb-4">
-                <div className="p-3 bg-rose-50 dark:bg-rose-900/30 text-rose-600 rounded-2xl group-hover:scale-110 transition-transform">
-                  <ArrowDownRight size={24}/>
+            {/* KPI 2: Total Outflow */}
+            <div className="bg-white dark:bg-slate-800/95 p-5 rounded-2xl border border-slate-200/80 dark:border-slate-700/80 shadow-sm flex flex-col justify-between gap-4 hover:border-slate-300 dark:hover:border-slate-600 transition-colors">
+              <div className="flex items-start justify-between gap-3">
+                <div className="min-w-0">
+                  <p className="text-xs font-bold text-slate-500 dark:text-slate-400 truncate">
+                    {t('moneyOut')}
+                  </p>
+                  <h3 className="text-2xl font-black text-slate-900 dark:text-white tabular-nums mt-1.5 tracking-tight">
+                    {formatCurrency(globalStats.expense)}
+                  </h3>
                 </div>
-                <p className="text-[11px] font-black text-gray-400 uppercase tracking-widest">{t('moneyOut')}</p>
+                <div className="w-10 h-10 rounded-xl bg-rose-50 dark:bg-rose-950/50 border border-rose-200/60 dark:border-rose-800/40 text-rose-600 dark:text-rose-400 flex items-center justify-center shrink-0">
+                  <ArrowDownRight size={18} />
+                </div>
               </div>
-              <h3 className="text-3xl font-black text-gray-900 dark:text-white tabular-nums">
-                {formatCurrency(globalStats.expense)}
-              </h3>
+              <div className="flex items-center gap-2 text-xs text-slate-500 dark:text-slate-400 pt-3 border-t border-slate-100 dark:border-slate-700/60 tabular-nums truncate">
+                <span>{ovText('opsLabel')}: {formatCurrency(overviewAnalytics.operatingExpense)}</span>
+                <span aria-hidden="true" className="text-slate-300 dark:text-slate-600">·</span>
+                <span>{ovText('payrollLabel')}: {formatCurrency(overviewAnalytics.payrollExpense)}</span>
+              </div>
             </div>
 
-            <div className="bg-white dark:bg-slate-800 p-8 rounded-[2.5rem] border border-gray-100 dark:border-slate-700 shadow-sm flex flex-col justify-between group hover:shadow-xl transition-all border-b-8 border-b-indigo-600">
-              <div className="flex items-center gap-4 mb-4">
-                <div className="p-3 bg-indigo-50 dark:bg-indigo-900/30 text-indigo-600 rounded-2xl group-hover:scale-110 transition-transform">
-                  <Scale size={24}/>
+            {/* KPI 3: Net Position */}
+            <div className="bg-white dark:bg-slate-800/95 p-5 rounded-2xl border border-slate-200/80 dark:border-slate-700/80 shadow-sm flex flex-col justify-between gap-4 hover:border-slate-300 dark:hover:border-slate-600 transition-colors">
+              <div className="flex items-start justify-between gap-3">
+                <div className="min-w-0">
+                  <p className="text-xs font-bold text-slate-500 dark:text-slate-400 truncate">
+                    {t('moneyRemaining')}
+                  </p>
+                  <h3 className={`text-2xl font-black tabular-nums mt-1.5 tracking-tight ${globalStats.net >= 0 ? 'text-[var(--color-primary)] dark:text-indigo-400' : 'text-rose-600 dark:text-rose-400'}`}>
+                    {formatCurrency(globalStats.net)}
+                  </h3>
                 </div>
-                <p className="text-[11px] font-black text-gray-400 uppercase tracking-widest">{t('moneyRemaining')}</p>
+                <div className="w-10 h-10 rounded-xl bg-[var(--color-primary-50)] dark:bg-indigo-950/50 border border-[var(--color-primary-100)] dark:border-indigo-800/40 text-[var(--color-primary)] dark:text-indigo-400 flex items-center justify-center shrink-0">
+                  <Scale size={18} />
+                </div>
               </div>
-              <h3 className={`text-3xl font-black tabular-nums ${globalStats.net >= 0 ? 'text-indigo-600' : 'text-rose-600'}`}>
-                {formatCurrency(globalStats.net)}
-              </h3>
+              <div className="flex items-center gap-2 text-xs text-slate-500 dark:text-slate-400 pt-3 border-t border-slate-100 dark:border-slate-700/60 tabular-nums">
+                <span className={`inline-flex items-center gap-1 font-semibold ${globalStats.net >= 0 ? 'text-emerald-600 dark:text-emerald-400' : 'text-rose-600 dark:text-rose-400'}`}>
+                  {globalStats.net >= 0 ? <CheckCircle2 size={13} /> : <AlertCircle size={13} />}
+                  {globalStats.net >= 0 ? ovText('surplusState') : ovText('deficitState')}
+                </span>
+                <span aria-hidden="true" className="text-slate-300 dark:text-slate-600">·</span>
+                <span>{ovText('operatingMargin')}: {overviewAnalytics.operatingMargin.toFixed(1)}%</span>
+              </div>
+            </div>
+
+            {/* KPI 4: Pending Balances / Receivables */}
+            <div className="bg-white dark:bg-slate-800/95 p-5 rounded-2xl border border-slate-200/80 dark:border-slate-700/80 shadow-sm flex flex-col justify-between gap-4 hover:border-slate-300 dark:hover:border-slate-600 transition-colors">
+              <div className="flex items-start justify-between gap-3">
+                <div className="min-w-0">
+                  <p className="text-xs font-bold text-slate-500 dark:text-slate-400 truncate">
+                    {ovText('pendingReceivables')}
+                  </p>
+                  <h3 className={`text-2xl font-black tabular-nums mt-1.5 tracking-tight ${overviewAnalytics.pendingBalance > 0 ? 'text-amber-600 dark:text-amber-400' : 'text-slate-900 dark:text-white'}`}>
+                    {formatCurrency(overviewAnalytics.pendingBalance)}
+                  </h3>
+                </div>
+                <div className="w-10 h-10 rounded-xl bg-amber-50 dark:bg-amber-950/50 border border-amber-200/60 dark:border-amber-800/40 text-amber-600 dark:text-amber-400 flex items-center justify-center shrink-0">
+                  <Receipt size={18} />
+                </div>
+              </div>
+              <div className="flex items-center gap-2 text-xs text-slate-500 dark:text-slate-400 pt-3 border-t border-slate-100 dark:border-slate-700/60 tabular-nums">
+                {overviewAnalytics.pendingCount > 0 ? (
+                  <>
+                    <span className="font-semibold text-amber-600 dark:text-amber-400">{overviewAnalytics.pendingCount} {ovText('accountsPending')}</span>
+                  </>
+                ) : (
+                  <span className="font-semibold text-emerald-600 dark:text-emerald-400">{ovText('allSettled')}</span>
+                )}
+                <span aria-hidden="true" className="text-slate-300 dark:text-slate-600">·</span>
+                <span>{activeTransactions.length} {ovText('entries')}</span>
+              </div>
             </div>
           </div>
 
-          {/* Charts */}
-          <div className="grid grid-cols-1 lg:grid-cols-3 gap-8">
-            <div className="lg:col-span-2 bg-white dark:bg-slate-800 p-8 rounded-[3rem] border border-gray-100 dark:border-slate-700 shadow-sm flex flex-col h-[480px]">
-              <div className="flex justify-between items-center mb-6">
-                <h4 className="text-xs font-black uppercase tracking-widest text-gray-400 flex items-center gap-2">
-                  <LineChart size={18} className="text-indigo-500" />
-                  <span>{t('financialTrend')}</span>
-                </h4>
+          {/* Row 2: Interactive Cashflow Trend & Revenue Mix */}
+          <div className="grid grid-cols-1 lg:grid-cols-12 gap-5 items-stretch">
+            {/* Primary Chart Panel (8 cols) */}
+            <div className="lg:col-span-8 bg-white dark:bg-slate-800/95 p-6 rounded-2xl border border-slate-200/80 dark:border-slate-700/80 shadow-sm flex flex-col">
+              <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-5 border-b border-slate-100 dark:border-slate-700/70">
+                <div>
+                  <div className="flex items-center gap-2">
+                    <LineChart size={18} className="text-[var(--color-primary)] dark:text-indigo-400 shrink-0" />
+                    <h4 className="text-base font-bold text-slate-900 dark:text-white tracking-tight">
+                      {t('financialTrend')}
+                    </h4>
+                  </div>
+                  <p className="text-xs text-slate-500 dark:text-slate-400 mt-0.5">
+                    {overviewRange === '12M' ? ovText('lastMonths12') : ovText('lastMonths6')}
+                    <span aria-hidden="true" className="mx-1.5 text-slate-300 dark:text-slate-600">·</span>
+                    <span className="tabular-nums">{activeTransactions.length} {ovText('entries')}</span>
+                  </p>
+                </div>
+
+                <div className="flex flex-wrap items-center gap-2 shrink-0">
+                  {/* Chart Mode Toggle */}
+                  <div className="flex items-center p-1 bg-slate-100 dark:bg-slate-900/70 rounded-xl border border-slate-200/70 dark:border-slate-700/70">
+                    <button
+                      type="button"
+                      onClick={() => setOverviewChartMode('cashflow')}
+                      className={`px-3 py-1.5 rounded-lg text-xs font-bold transition-colors whitespace-nowrap shrink-0 ${
+                        overviewChartMode === 'cashflow'
+                          ? 'bg-white dark:bg-slate-800 text-slate-900 dark:text-white shadow-2xs'
+                          : 'text-slate-500 dark:text-slate-400 hover:text-slate-800 dark:hover:text-slate-200'
+                      }`}
+                    >
+                      {ovText('cashflowMode')}
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => setOverviewChartMode('net')}
+                      className={`px-3 py-1.5 rounded-lg text-xs font-bold transition-colors whitespace-nowrap shrink-0 ${
+                        overviewChartMode === 'net'
+                          ? 'bg-white dark:bg-slate-800 text-slate-900 dark:text-white shadow-2xs'
+                          : 'text-slate-500 dark:text-slate-400 hover:text-slate-800 dark:hover:text-slate-200'
+                      }`}
+                    >
+                      {ovText('netMode')}
+                    </button>
+                  </div>
+
+                  {/* Time Range Toggle */}
+                  <div className="flex items-center p-1 bg-slate-100 dark:bg-slate-900/70 rounded-xl border border-slate-200/70 dark:border-slate-700/70">
+                    {(['6M', '12M'] as const).map(range => (
+                      <button
+                        key={range}
+                        type="button"
+                        onClick={() => setOverviewRange(range)}
+                        className={`px-2.5 py-1.5 rounded-lg text-xs font-bold tabular-nums transition-colors whitespace-nowrap shrink-0 ${
+                          overviewRange === range
+                            ? 'bg-[var(--color-primary)] text-white shadow-2xs'
+                            : 'text-slate-500 dark:text-slate-400 hover:text-slate-800 dark:hover:text-slate-200'
+                        }`}
+                      >
+                        {range}
+                      </button>
+                    ))}
+                  </div>
+                </div>
               </div>
-              <div className="flex-1 min-h-0" dir="ltr">
+
+              {/* Chart Legend */}
+              <div className="flex flex-wrap items-center justify-end gap-5 pt-4 pb-2 text-xs font-semibold text-slate-600 dark:text-slate-300">
+                {overviewChartMode === 'cashflow' ? (
+                  <>
+                    <div className="flex items-center gap-2">
+                      <span className="w-2.5 h-2.5 rounded-xs bg-emerald-500 shrink-0" />
+                      <span>{t('filterIncome')}</span>
+                    </div>
+                    <div className="flex items-center gap-2">
+                      <span className="w-2.5 h-2.5 rounded-xs bg-rose-500 shrink-0" />
+                      <span>{ovText('outflowFilter')}</span>
+                    </div>
+                  </>
+                ) : (
+                  <div className="flex items-center gap-2">
+                    <span className="w-2.5 h-2.5 rounded-xs bg-indigo-500 shrink-0" />
+                    <span>{t('moneyRemaining')}</span>
+                  </div>
+                )}
+              </div>
+
+              <div className="h-[300px] w-full pt-2" dir="ltr">
                 <ResponsiveContainer width="100%" height="100%">
-                  <AreaChart data={chartData}>
-                    <defs>
-                      <linearGradient id="colorNet" x1="0" y1="0" x2="0" y2="1">
-                        <stop offset="5%" stopColor="#6366f1" stopOpacity={0.25}/>
-                        <stop offset="95%" stopColor="#6366f1" stopOpacity={0}/>
-                      </linearGradient>
-                    </defs>
-                    <RechartsGrid strokeDasharray="3 3" vertical={false} stroke="#f1f5f9" />
-                    <RechartsXAxis dataKey="name" stroke="#94a3b8" axisLine={false} tickLine={false} tick={{fontSize: 11, fontWeight: 800}} />
-                    <RechartsYAxis hide />
-                    <RechartsTooltip cursor={{stroke: '#6366f1', strokeWidth: 2}} contentStyle={{borderRadius: '1.25rem', border: 'none', boxShadow: '0 20px 25px -5px rgb(0 0 0 / 0.1)'}} />
-                    <Area type="monotone" dataKey="net" stroke="#6366f1" strokeWidth={5} fillOpacity={1} fill="url(#colorNet)" />
-                  </AreaChart>
+                  {overviewChartMode === 'cashflow' ? (
+                    <BarChart data={chartData} barGap={6}>
+                      <RechartsGrid strokeDasharray="3 3" vertical={false} stroke="rgba(148, 163, 184, 0.18)" />
+                      <RechartsXAxis
+                        dataKey="name"
+                        stroke="#94a3b8"
+                        axisLine={false}
+                        tickLine={false}
+                        tick={{ fontSize: 11, fontWeight: 600 }}
+                      />
+                      <RechartsYAxis
+                        stroke="#94a3b8"
+                        axisLine={false}
+                        tickLine={false}
+                        width={58}
+                        tickFormatter={formatAxisCurrency}
+                        tick={{ fontSize: 11, fontWeight: 600 }}
+                      />
+                      <RechartsTooltip
+                        cursor={{ fill: 'rgba(148, 163, 184, 0.08)' }}
+                        content={({ active, payload, label }) => {
+                          if (!active || !payload || !payload.length) return null;
+                          const row = payload[0]?.payload;
+                          return (
+                            <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 rounded-xl shadow-lg px-3.5 py-2.5 text-xs space-y-1.5 min-w-[165px]">
+                              <p className="font-bold text-slate-900 dark:text-white border-b border-slate-100 dark:border-slate-800 pb-1">
+                                {label}
+                              </p>
+                              <div className="flex items-center justify-between gap-4">
+                                <span className="text-emerald-600 dark:text-emerald-400 font-medium">{t('filterIncome')}</span>
+                                <span className="font-mono font-bold tabular-nums text-slate-900 dark:text-white">
+                                  {formatCurrency(row?.income || 0)}
+                                </span>
+                              </div>
+                              <div className="flex items-center justify-between gap-4">
+                                <span className="text-rose-600 dark:text-rose-400 font-medium">{ovText('outflowFilter')}</span>
+                                <span className="font-mono font-bold tabular-nums text-slate-900 dark:text-white">
+                                  {formatCurrency(row?.expense || 0)}
+                                </span>
+                              </div>
+                              <div className="flex items-center justify-between gap-4 pt-1 border-t border-slate-100 dark:border-slate-800">
+                                <span className="text-slate-500 dark:text-slate-400 font-semibold">{t('netMetric')}</span>
+                                <span className={`font-mono font-bold tabular-nums ${(row?.net || 0) >= 0 ? 'text-indigo-600 dark:text-indigo-400' : 'text-rose-600 dark:text-rose-400'}`}>
+                                  {formatCurrency(row?.net || 0, (row?.net || 0) < 0 ? '-' : '')}
+                                </span>
+                              </div>
+                            </div>
+                          );
+                        }}
+                      />
+                      <Bar dataKey="income" fill="#10b981" radius={[6, 6, 0, 0]} maxBarSize={26} />
+                      <Bar dataKey="expense" fill="#f43f5e" radius={[6, 6, 0, 0]} maxBarSize={26} />
+                    </BarChart>
+                  ) : (
+                    <AreaChart data={chartData}>
+                      <defs>
+                        <linearGradient id="colorNetOverview" x1="0" y1="0" x2="0" y2="1">
+                          <stop offset="5%" stopColor="#4f46e5" stopOpacity={0.22} />
+                          <stop offset="95%" stopColor="#4f46e5" stopOpacity={0} />
+                        </linearGradient>
+                      </defs>
+                      <RechartsGrid strokeDasharray="3 3" vertical={false} stroke="rgba(148, 163, 184, 0.18)" />
+                      <RechartsXAxis
+                        dataKey="name"
+                        stroke="#94a3b8"
+                        axisLine={false}
+                        tickLine={false}
+                        tick={{ fontSize: 11, fontWeight: 600 }}
+                      />
+                      <RechartsYAxis
+                        stroke="#94a3b8"
+                        axisLine={false}
+                        tickLine={false}
+                        width={58}
+                        tickFormatter={formatAxisCurrency}
+                        tick={{ fontSize: 11, fontWeight: 600 }}
+                      />
+                      <RechartsTooltip
+                        cursor={{ stroke: '#4f46e5', strokeWidth: 1.5 }}
+                        content={({ active, payload, label }) => {
+                          if (!active || !payload || !payload.length) return null;
+                          const row = payload[0]?.payload;
+                          return (
+                            <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 rounded-xl shadow-lg px-3.5 py-2.5 text-xs space-y-1.5 min-w-[165px]">
+                              <p className="font-bold text-slate-900 dark:text-white border-b border-slate-100 dark:border-slate-800 pb-1">
+                                {label}
+                              </p>
+                              <div className="flex items-center justify-between gap-4">
+                                <span className="text-slate-500 dark:text-slate-400 font-medium">{t('netMetric')}</span>
+                                <span className={`font-mono font-bold tabular-nums ${(row?.net || 0) >= 0 ? 'text-indigo-600 dark:text-indigo-400' : 'text-rose-600 dark:text-rose-400'}`}>
+                                  {formatCurrency(row?.net || 0, (row?.net || 0) < 0 ? '-' : '')}
+                                </span>
+                              </div>
+                            </div>
+                          );
+                        }}
+                      />
+                      <Area type="monotone" dataKey="net" stroke="#4f46e5" strokeWidth={2.5} fillOpacity={1} fill="url(#colorNetOverview)" />
+                    </AreaChart>
+                  )}
                 </ResponsiveContainer>
               </div>
             </div>
 
-            <div className="bg-white dark:bg-slate-800 p-8 rounded-[3rem] border border-gray-100 dark:border-slate-700 shadow-sm flex flex-col h-[480px]">
-              <div className="flex justify-between items-center mb-6">
-                <h4 className="text-xs font-black uppercase tracking-widest text-gray-400 flex items-center gap-2">
-                  <PieChartIcon size={18} className="text-indigo-500" />
-                  <span>{t('incomeByCategory')}</span>
-                </h4>
+            {/* Revenue Mix Panel (4 cols) */}
+            <div className="lg:col-span-4 bg-white dark:bg-slate-800/95 p-6 rounded-2xl border border-slate-200/80 dark:border-slate-700/80 shadow-sm flex flex-col justify-between">
+              <div className="flex items-center justify-between pb-4 border-b border-slate-100 dark:border-slate-700/70">
+                <div className="flex items-center gap-2">
+                  <PieChartIcon size={18} className="text-[var(--color-primary)] dark:text-indigo-400 shrink-0" />
+                  <h4 className="text-base font-bold text-slate-900 dark:text-white tracking-tight">
+                    {t('incomeByCategory')}
+                  </h4>
+                </div>
+                <span className="text-xs font-bold text-slate-500 dark:text-slate-400 tabular-nums">
+                  {incomeCategoryData.length} {ovText('entries')}
+                </span>
               </div>
-              <div className="flex-1 min-h-0 relative" dir="ltr">
-                <ResponsiveContainer width="100%" height="100%">
-                  <PieChart>
-                    <Pie data={incomeCategoryData} cx="50%" cy="50%" innerRadius={70} outerRadius={105} paddingAngle={6} dataKey="value" stroke="none">
-                      {incomeCategoryData.map((entry, index) => (
-                        <Cell key={`cell-${index}`} fill={PIE_COLORS[index % PIE_COLORS.length]} />
+
+              {incomeCategoryData.length > 0 ? (
+                <>
+                  <div className="h-[195px] w-full relative my-2" dir="ltr">
+                    <ResponsiveContainer width="100%" height="100%">
+                      <PieChart>
+                        <Pie
+                          data={incomeCategoryData}
+                          cx="50%"
+                          cy="50%"
+                          innerRadius={56}
+                          outerRadius={80}
+                          paddingAngle={3}
+                          dataKey="value"
+                          stroke="none"
+                        >
+                          {incomeCategoryData.map((entry, index) => (
+                            <Cell key={`cell-${index}`} fill={PIE_COLORS[index % PIE_COLORS.length]} />
+                          ))}
+                        </Pie>
+                        <RechartsTooltip
+                          content={({ active, payload }) => {
+                            if (!active || !payload || !payload.length) return null;
+                            const item = payload[0]?.payload;
+                            return (
+                              <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 rounded-xl shadow-lg px-3 py-2 text-xs">
+                                <p className="font-bold text-slate-900 dark:text-white">{item?.name}</p>
+                                <p className="font-mono font-bold tabular-nums text-slate-600 dark:text-slate-300 mt-0.5">
+                                  {formatCurrency(item?.value || 0)} · {item?.share || 0}%
+                                </p>
+                              </div>
+                            );
+                          }}
+                        />
+                      </PieChart>
+                    </ResponsiveContainer>
+                    <div className="absolute inset-0 flex flex-col items-center justify-center pointer-events-none">
+                      <span className="text-[11px] font-semibold text-slate-400">{ovText('totalVolume')}</span>
+                      <span className="text-sm font-black text-slate-900 dark:text-white tabular-nums mt-0.5">
+                        {formatCurrency(globalStats.income)}
+                      </span>
+                    </div>
+                  </div>
+
+                  <div className="divide-y divide-slate-100 dark:divide-slate-700/60 border-t border-slate-100 dark:border-slate-700/70 pt-2">
+                    {incomeCategoryData.slice(0, 5).map((cat, idx) => (
+                      <div key={cat.rawKey} className="py-2 flex items-center justify-between gap-3 text-xs">
+                        <div className="flex items-center gap-2.5 min-w-0">
+                          <span
+                            className="w-2.5 h-2.5 rounded-xs shrink-0"
+                            style={{ backgroundColor: PIE_COLORS[idx % PIE_COLORS.length] }}
+                          />
+                          <span className="font-semibold text-slate-700 dark:text-slate-200 truncate">
+                            {cat.name}
+                          </span>
+                        </div>
+                        <div className="flex items-center gap-2.5 shrink-0 tabular-nums">
+                          <span className="text-slate-400 dark:text-slate-500 font-medium">{cat.share}%</span>
+                          <span className="font-mono font-bold text-slate-900 dark:text-white">
+                            {formatCurrency(cat.value)}
+                          </span>
+                        </div>
+                      </div>
+                    ))}
+                  </div>
+                </>
+              ) : (
+                <div className="flex-1 flex flex-col items-center justify-center py-10 text-center gap-3">
+                  <p className="text-sm text-slate-500 dark:text-slate-400">{ovText('noIncomeRecorded')}</p>
+                  <Button
+                    type="button"
+                    onClick={() => {
+                      setFormData({ ...initialFormData, type: 'Income' });
+                      setDraftId('REC-' + Math.random().toString(36).substr(2, 6).toUpperCase());
+                      setIsModalOpen(true);
+                    }}
+                    className="h-9 px-4 rounded-xl bg-[var(--color-primary)] text-white text-xs font-bold whitespace-nowrap"
+                  >
+                    {ovText('recordFirstTx')}
+                  </Button>
+                </div>
+              )}
+            </div>
+          </div>
+
+          {/* Row 3: Outflow & Payment Channels (5 cols) + Recent Ledger Snapshot (7 cols) */}
+          <div className="grid grid-cols-1 lg:grid-cols-12 gap-5 items-stretch">
+            {/* Left Operational Breakdown (5 cols) */}
+            <div className="lg:col-span-5 bg-white dark:bg-slate-800/95 p-6 rounded-2xl border border-slate-200/80 dark:border-slate-700/80 shadow-sm flex flex-col justify-between gap-6">
+              {/* Outflow Allocation Section */}
+              <div>
+                <div className="flex items-center justify-between pb-3 border-b border-slate-100 dark:border-slate-700/70">
+                  <div className="flex items-center gap-2">
+                    <BarChart3 size={18} className="text-[var(--color-primary)] dark:text-indigo-400 shrink-0" />
+                    <h4 className="text-base font-bold text-slate-900 dark:text-white tracking-tight">
+                      {ovText('outflowAllocation')}
+                    </h4>
+                  </div>
+                  <span className="text-xs font-mono font-bold text-slate-700 dark:text-slate-200 tabular-nums">
+                    {formatCurrency(overviewAnalytics.totalOutflow)}
+                  </span>
+                </div>
+
+                {overviewAnalytics.totalOutflow > 0 ? (
+                  <div className="mt-4 space-y-4">
+                    {/* Dual Proportion Bar: Operations vs Payroll */}
+                    <div>
+                      <div className="flex items-center justify-between text-xs mb-1.5 tabular-nums">
+                        <span className="font-semibold text-slate-600 dark:text-slate-300">
+                          {ovText('opsLabel')} ({Math.round((overviewAnalytics.operatingExpense / overviewAnalytics.totalOutflow) * 100)}%)
+                        </span>
+                        <span className="font-semibold text-slate-600 dark:text-slate-300">
+                          {ovText('payrollLabel')} ({Math.round((overviewAnalytics.payrollExpense / overviewAnalytics.totalOutflow) * 100)}%)
+                        </span>
+                      </div>
+                      <div className="h-2.5 w-full rounded-md bg-slate-100 dark:bg-slate-700/70 overflow-hidden flex">
+                        <div
+                          className="h-full bg-rose-500 transition-all duration-300"
+                          style={{ width: `${(overviewAnalytics.operatingExpense / overviewAnalytics.totalOutflow) * 100}%` }}
+                        />
+                        <div
+                          className="h-full bg-indigo-500 transition-all duration-300"
+                          style={{ width: `${(overviewAnalytics.payrollExpense / overviewAnalytics.totalOutflow) * 100}%` }}
+                        />
+                      </div>
+                    </div>
+
+                    {/* Top Outflow Categories */}
+                    <div className="space-y-2.5 pt-1">
+                      {overviewAnalytics.topOutflowCategories.map(cat => (
+                        <div key={cat.rawKey} className="space-y-1">
+                          <div className="flex items-center justify-between text-xs">
+                            <span className="font-medium text-slate-700 dark:text-slate-300 truncate">{cat.name}</span>
+                            <span className="font-mono font-bold text-slate-900 dark:text-white tabular-nums shrink-0">
+                              {formatCurrency(cat.value)}
+                              <span className="text-slate-400 font-sans font-medium mx-1.5">·</span>
+                              <span className="text-slate-500 dark:text-slate-400 font-sans font-medium">{cat.share}%</span>
+                            </span>
+                          </div>
+                          <div className="h-1.5 w-full rounded-full bg-slate-100 dark:bg-slate-700/60 overflow-hidden">
+                            <div
+                              className="h-full bg-slate-400 dark:bg-slate-500 rounded-full"
+                              style={{ width: `${Math.max(4, cat.share)}%` }}
+                            />
+                          </div>
+                        </div>
                       ))}
-                    </Pie>
-                    <RechartsTooltip contentStyle={{borderRadius: '1rem', border: 'none'}} />
-                  </PieChart>
-                </ResponsiveContainer>
+                    </div>
+                  </div>
+                ) : (
+                  <p className="text-xs text-slate-500 dark:text-slate-400 py-5">
+                    {ovText('noOutflowRecorded')}
+                  </p>
+                )}
+              </div>
+
+              {/* Payment Channels Distribution */}
+              <div className="pt-4 border-t border-slate-100 dark:border-slate-700/70">
+                <div className="flex items-center justify-between mb-3">
+                  <div className="flex items-center gap-2">
+                    <CreditCard size={16} className="text-slate-500 dark:text-slate-400 shrink-0" />
+                    <h5 className="text-sm font-bold text-slate-900 dark:text-white">
+                      {ovText('paymentChannels')}
+                    </h5>
+                  </div>
+                  <span className="text-xs text-slate-400 tabular-nums">
+                    {activeTransactions.length} {ovText('entries')}
+                  </span>
+                </div>
+
+                {overviewAnalytics.paymentMethods.length > 0 ? (
+                  <div className="divide-y divide-slate-100 dark:divide-slate-700/60">
+                    {overviewAnalytics.paymentMethods.map(pm => {
+                      const pct = overviewAnalytics.totalPaymentVolume > 0
+                        ? Math.round((pm.total / overviewAnalytics.totalPaymentVolume) * 100)
+                        : 0;
+                      return (
+                        <div key={pm.method} className="py-2 flex items-center justify-between gap-3 text-xs">
+                          <div className="flex items-center gap-2 min-w-0">
+                            <span className="font-semibold text-slate-700 dark:text-slate-200 truncate">
+                              {getPaymentMethodLabel(pm.method)}
+                            </span>
+                            <span aria-hidden="true" className="text-slate-300 dark:text-slate-600">·</span>
+                            <span className="text-slate-400 tabular-nums shrink-0">{pm.count}</span>
+                          </div>
+                          <div className="flex items-center gap-2.5 shrink-0 tabular-nums">
+                            <span className="text-slate-400">{pct}%</span>
+                            <span className="font-mono font-bold text-slate-900 dark:text-white">
+                              {formatCurrency(pm.total)}
+                            </span>
+                          </div>
+                        </div>
+                      );
+                    })}
+                  </div>
+                ) : (
+                  <p className="text-xs text-slate-500 dark:text-slate-400 py-2">{t('noTransactionsFound')}</p>
+                )}
+              </div>
+            </div>
+
+            {/* Right Recent Transactions Ledger (7 cols) */}
+            <div className="lg:col-span-7 bg-white dark:bg-slate-800/95 rounded-2xl border border-slate-200/80 dark:border-slate-700/80 shadow-sm flex flex-col overflow-hidden">
+              <div className="p-6 pb-4 border-b border-slate-100 dark:border-slate-700/70 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                <div className="flex items-center gap-2.5 min-w-0">
+                  <ListOrdered size={18} className="text-[var(--color-primary)] dark:text-indigo-400 shrink-0" />
+                  <h4 className="text-base font-bold text-slate-900 dark:text-white tracking-tight truncate">
+                    {ovText('recentTransactions')}
+                  </h4>
+                </div>
+
+                <div className="flex flex-wrap items-center gap-2 shrink-0">
+                  <div className="flex items-center p-1 bg-slate-100 dark:bg-slate-900/70 rounded-xl border border-slate-200/70 dark:border-slate-700/70">
+                    {([
+                      { id: 'All', label: t('filterAll') },
+                      { id: 'Income', label: t('filterIncome') },
+                      { id: 'Outflow', label: ovText('outflowFilter') },
+                    ] as const).map(f => (
+                      <button
+                        key={f.id}
+                        type="button"
+                        onClick={() => setOverviewRecentFilter(f.id)}
+                        className={`px-2.5 py-1 rounded-lg text-xs font-bold transition-colors whitespace-nowrap shrink-0 ${
+                          overviewRecentFilter === f.id
+                            ? 'bg-white dark:bg-slate-800 text-slate-900 dark:text-white shadow-2xs'
+                            : 'text-slate-500 dark:text-slate-400 hover:text-slate-800 dark:hover:text-slate-200'
+                        }`}
+                      >
+                        {f.label}
+                      </button>
+                    ))}
+                  </div>
+
+                  {allowedTabs.includes('Payment List') && (
+                    <button
+                      type="button"
+                      onClick={() => setActiveView('Payment List')}
+                      className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-bold text-[var(--color-primary)] dark:text-indigo-400 hover:bg-slate-100 dark:hover:bg-slate-700/60 transition-colors whitespace-nowrap shrink-0"
+                    >
+                      <span>{ovText('viewFullLedger')}</span>
+                      <ChevronRight size={14} className={isRTL ? 'rotate-180' : ''} />
+                    </button>
+                  )}
+                </div>
+              </div>
+
+              <div className="flex-1 overflow-x-auto">
+                <table className="w-full border-collapse">
+                  <thead className="bg-slate-50/80 dark:bg-slate-900/40 border-b border-slate-100 dark:border-slate-700/70">
+                    <tr>
+                      <th className={`px-5 py-3 text-xs font-semibold text-slate-500 dark:text-slate-400 ${isRTL ? 'text-right' : 'text-left'}`}>
+                        {t('tableEntityPayer')}
+                      </th>
+                      <th className={`px-4 py-3 text-xs font-semibold text-slate-500 dark:text-slate-400 ${isRTL ? 'text-right' : 'text-left'}`}>
+                        {t('tableDate')}
+                      </th>
+                      <th className={`px-4 py-3 text-xs font-semibold text-slate-500 dark:text-slate-400 ${isRTL ? 'text-left' : 'text-right'}`}>
+                        {t('tableAmount')}
+                      </th>
+                      <th className={`px-5 py-3 text-xs font-semibold text-slate-500 dark:text-slate-400 ${isRTL ? 'text-left' : 'text-right'}`}>
+                        {t('tableAction')}
+                      </th>
+                    </tr>
+                  </thead>
+                  <tbody className="divide-y divide-slate-100 dark:divide-slate-700/60">
+                    {overviewAnalytics.recentTransactions.map(tx => {
+                      const isIncome = tx.type === 'Income';
+                      const isPending = (tx.balance || 0) > 0 || tx.status === 'Pending';
+                      return (
+                        <tr key={tx.id} className="hover:bg-slate-50/70 dark:hover:bg-slate-700/25 transition-colors">
+                          <td className={`px-5 py-3.5 ${isRTL ? 'text-right' : 'text-left'}`}>
+                            <p className="text-sm font-semibold text-slate-900 dark:text-white truncate max-w-[230px]">
+                              {tx.relatedName || tx.description}
+                            </p>
+                            <div className="flex items-center gap-1.5 text-xs text-slate-500 dark:text-slate-400 mt-0.5 truncate max-w-[260px]">
+                              <span className={isIncome ? 'text-emerald-600 dark:text-emerald-400 font-semibold' : 'text-rose-600 dark:text-rose-400 font-semibold'}>
+                                {getTypeLabel(tx.type)}
+                              </span>
+                              <span aria-hidden="true" className="text-slate-300 dark:text-slate-600">·</span>
+                              <span className="truncate">{getCategoryLabel(tx.category)}</span>
+                              <span aria-hidden="true" className="text-slate-300 dark:text-slate-600">·</span>
+                              <span className={isPending ? 'text-amber-600 dark:text-amber-400 font-medium' : 'text-slate-400'}>
+                                {isPending ? ovText('statusPending') : ovText('statusSettled')}
+                              </span>
+                            </div>
+                          </td>
+                          <td className={`px-4 py-3.5 whitespace-nowrap ${isRTL ? 'text-right' : 'text-left'}`}>
+                            <p className="text-xs font-medium text-slate-700 dark:text-slate-300 tabular-nums">{tx.date}</p>
+                            <p className="text-[11px] font-mono text-slate-400 tabular-nums" dir="ltr">{tx.id.substring(0, 10)}</p>
+                          </td>
+                          <td className={`px-4 py-3.5 whitespace-nowrap text-sm font-bold tabular-nums ${isRTL ? 'text-left' : 'text-right'} ${isIncome ? 'text-emerald-600 dark:text-emerald-400' : 'text-rose-600 dark:text-rose-400'}`}>
+                            {formatCurrency(tx.amount, isIncome ? '+' : '-')}
+                          </td>
+                          <td className={`px-5 py-3.5 whitespace-nowrap ${isRTL ? 'text-left' : 'text-right'}`}>
+                            <button
+                              type="button"
+                              onClick={() => generateTransactionReceipt(tx)}
+                              className="inline-flex items-center justify-center w-8 h-8 rounded-lg text-slate-500 dark:text-slate-400 hover:text-[var(--color-primary)] dark:hover:text-indigo-400 hover:bg-slate-100 dark:hover:bg-slate-700/60 transition-colors"
+                              title={t('printStatement')}
+                              aria-label={t('printStatement')}
+                            >
+                              <Printer size={15} />
+                            </button>
+                          </td>
+                        </tr>
+                      );
+                    })}
+                    {overviewAnalytics.recentTransactions.length === 0 && (
+                      <tr>
+                        <td colSpan={4} className="px-6 py-12 text-center">
+                          <div className="flex flex-col items-center gap-3">
+                            <p className="text-sm text-slate-500 dark:text-slate-400">{t('noTransactionsFound')}</p>
+                            <Button
+                              type="button"
+                              onClick={() => {
+                                setFormData(initialFormData);
+                                setDraftId('REC-' + Math.random().toString(36).substr(2, 6).toUpperCase());
+                                setIsModalOpen(true);
+                              }}
+                              className="h-9 px-4 rounded-xl bg-[var(--color-primary)] text-white text-xs font-bold whitespace-nowrap"
+                            >
+                              {ovText('recordFirstTx')}
+                            </Button>
+                          </div>
+                        </td>
+                      </tr>
+                    )}
+                  </tbody>
+                </table>
               </div>
             </div>
           </div>

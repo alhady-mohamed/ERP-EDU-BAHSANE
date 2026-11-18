@@ -202,51 +202,129 @@ export const Settings = () => {
     { code: 'am', label: 'Amharic', native: 'አማርኛ' },
   ];
 
+  const activeLang = languages.find(l => l.code === theme.language) || languages[0];
+  const currentLang = theme?.language || 'en';
+  const settingsSubtitle = isRTL
+    ? 'إدارة الملف الشخصي، هوية المؤسسة، المظهر وتفضيلات النظام'
+    : currentLang === 'so'
+    ? 'Maamul astaanta shakhsiga, hay’adda, muuqaalka iyo doorbidyada nidaamka'
+    : currentLang === 'am'
+    ? 'የግል መገለጫ፣ የተቋም ማንነት፣ ገጽታ እና የሲስተም ቅንብሮችን ያስተዳድሩ'
+    : 'Manage personal identity, institutional branding, appearance, and system preferences';
+
   return (
-    <div className="max-w-2xl mx-auto space-y-8 animate-in fade-in duration-500 pb-20" dir={isRTL ? 'rtl' : 'ltr'}>
-      {/* Tabs Navigation */}
-      <div className="flex p-1 bg-gray-100/80 dark:bg-slate-800/80 backdrop-blur-md rounded-2xl w-full sm:w-max overflow-x-auto">
-        <button
-          onClick={() => setActiveTab('personal')}
-          className={`flex items-center gap-2 px-6 py-3 rounded-xl text-xs font-black uppercase tracking-widest transition-all ${activeTab === 'personal' ? 'bg-white dark:bg-slate-700 text-indigo-600 dark:text-indigo-400 shadow-sm' : 'text-gray-500 dark:text-gray-400 hover:text-gray-900 dark:hover:text-white hover:bg-gray-200/50 dark:hover:bg-slate-700/50'}`}
-        >
-          <User size={16} /> {t('personalTab')}
-        </button>
-        {canEditIdentityMetadata && (
-          <button
-            onClick={() => setActiveTab('institution')}
-            className={`flex items-center gap-2 px-6 py-3 rounded-xl text-xs font-black uppercase tracking-widest transition-all ${activeTab === 'institution' ? 'bg-white dark:bg-slate-700 text-indigo-600 dark:text-indigo-400 shadow-sm' : 'text-gray-500 dark:text-gray-400 hover:text-gray-900 dark:hover:text-white hover:bg-gray-200/50 dark:hover:bg-slate-700/50'}`}
-          >
-            <Briefcase size={16} /> {t('institutionTab')}
-          </button>
-        )}
-        <button
-          onClick={() => setActiveTab('appearance')}
-          className={`flex items-center gap-2 px-6 py-3 rounded-xl text-xs font-black uppercase tracking-widest transition-all ${activeTab === 'appearance' ? 'bg-white dark:bg-slate-700 text-indigo-600 dark:text-indigo-400 shadow-sm' : 'text-gray-500 dark:text-gray-400 hover:text-gray-900 dark:hover:text-white hover:bg-gray-200/50 dark:hover:bg-slate-700/50'}`}
-        >
-          <Moon size={16} /> {t('appearanceTab')}
-        </button>
-        <button
-          onClick={() => setActiveTab('system')}
-          className={`flex items-center gap-2 px-6 py-3 rounded-xl text-xs font-black uppercase tracking-widest transition-all ${activeTab === 'system' ? 'bg-white dark:bg-slate-700 text-indigo-600 dark:text-indigo-400 shadow-sm' : 'text-gray-500 dark:text-gray-400 hover:text-gray-900 dark:hover:text-white hover:bg-gray-200/50 dark:hover:bg-slate-700/50'}`}
-        >
-          <SettingsIcon size={16} /> {t('systemTab')}
-        </button>
+    <div className="max-w-4xl mx-auto space-y-8 animate-in fade-in duration-500 pb-20" dir={isRTL ? 'rtl' : 'ltr'}>
+      {/* Unified Enterprise Header & Segmented Tab Dock */}
+      <div className="bg-white dark:bg-slate-800/95 rounded-[2rem] border border-slate-200/80 dark:border-slate-700/80 shadow-sm relative">
+        <div className="overflow-hidden rounded-t-[2rem]">
+          <div className="h-1 w-full bg-gradient-to-r from-[var(--color-primary)] via-indigo-500 to-sky-500 opacity-90" />
+        </div>
+
+        {/* Tier 1: Workspace Identity & Live Configuration Summary */}
+        <div className="p-5 sm:p-6 flex flex-col lg:flex-row justify-between items-start lg:items-center gap-4 border-b border-slate-100 dark:border-slate-700/70">
+          <div className="flex items-center gap-4 min-w-0">
+            <div className="w-12 h-12 sm:w-14 sm:h-14 rounded-2xl bg-gradient-to-br from-[var(--color-primary)] to-indigo-600 text-white shadow-lg shadow-[var(--color-primary)]/25 ring-1 ring-white/15 flex items-center justify-center shrink-0">
+              <SettingsIcon size={26} />
+            </div>
+            <div className="min-w-0">
+              <div className="flex flex-wrap items-center gap-2.5">
+                <h2 className="text-xl sm:text-2xl font-black text-slate-900 dark:text-white tracking-tight leading-tight">
+                  {t('settings')}
+                </h2>
+                {userProfile?.role && (
+                  <span className="inline-flex items-center px-2.5 py-0.5 rounded-lg text-[10px] font-black uppercase tracking-wider bg-slate-100 dark:bg-slate-700/80 text-slate-700 dark:text-slate-200 border border-slate-200/80 dark:border-slate-600/70">
+                    {userProfile.role}
+                  </span>
+                )}
+              </div>
+              <p className="text-xs sm:text-sm text-slate-500 dark:text-slate-400 font-medium mt-0.5">
+                {settingsSubtitle}
+              </p>
+            </div>
+          </div>
+
+          <div className="flex flex-wrap items-center gap-2 text-[11px] font-bold shrink-0">
+            <div className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-slate-100/80 dark:bg-slate-900/60 text-slate-700 dark:text-slate-200 border border-slate-200/80 dark:border-slate-700/80">
+              {theme.mode === 'dark' ? (
+                <Moon size={14} className="text-indigo-500" />
+              ) : theme.mode === 'light' ? (
+                <Sun size={14} className="text-amber-500" />
+              ) : (
+                <Monitor size={14} className="text-sky-500" />
+              )}
+              <span className="uppercase tracking-wider text-[10px] font-black">
+                {theme.mode === 'dark' ? t('midnightModeLabel') : theme.mode === 'light' ? t('dayModeLabel') : t('systemModeLabel')}
+              </span>
+            </div>
+            <div className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-indigo-50/70 dark:bg-indigo-950/30 text-indigo-700 dark:text-indigo-300 border border-indigo-200/70 dark:border-indigo-800/50">
+              <Globe size={14} className="text-[var(--color-primary)]" />
+              <span className="text-[11px] font-black">{activeLang.native}</span>
+            </div>
+          </div>
+        </div>
+
+        {/* Tier 2: Integrated Segmented Navigation Tabs */}
+        <div className="px-5 sm:px-6 py-3 bg-slate-50/70 dark:bg-slate-900/40 rounded-b-[2rem] flex flex-wrap items-center justify-between gap-3">
+          <div className="flex flex-wrap gap-1 p-1 bg-white dark:bg-slate-800 rounded-xl border border-slate-200/80 dark:border-slate-700/80 shadow-2xs w-full lg:w-auto">
+            <button
+              onClick={() => setActiveTab('personal')}
+              className={`flex items-center gap-2 px-4 py-2 rounded-lg text-[11px] font-black uppercase tracking-wider transition-all ${
+                activeTab === 'personal'
+                  ? 'bg-[var(--color-primary)] text-white shadow-sm'
+                  : 'text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-700/70'
+              }`}
+            >
+              <User size={15} /> {t('personalTab')}
+            </button>
+            {canEditIdentityMetadata && (
+              <button
+                onClick={() => setActiveTab('institution')}
+                className={`flex items-center gap-2 px-4 py-2 rounded-lg text-[11px] font-black uppercase tracking-wider transition-all ${
+                  activeTab === 'institution'
+                    ? 'bg-[var(--color-primary)] text-white shadow-sm'
+                    : 'text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-700/70'
+                }`}
+              >
+                <Briefcase size={15} /> {t('institutionTab')}
+              </button>
+            )}
+            <button
+              onClick={() => setActiveTab('appearance')}
+              className={`flex items-center gap-2 px-4 py-2 rounded-lg text-[11px] font-black uppercase tracking-wider transition-all ${
+                activeTab === 'appearance'
+                  ? 'bg-[var(--color-primary)] text-white shadow-sm'
+                  : 'text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-700/70'
+              }`}
+            >
+              <Moon size={15} /> {t('appearanceTab')}
+            </button>
+            <button
+              onClick={() => setActiveTab('system')}
+              className={`flex items-center gap-2 px-4 py-2 rounded-lg text-[11px] font-black uppercase tracking-wider transition-all ${
+                activeTab === 'system'
+                  ? 'bg-[var(--color-primary)] text-white shadow-sm'
+                  : 'text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-700/70'
+              }`}
+            >
+              <SettingsIcon size={15} /> {t('systemTab')}
+            </button>
+          </div>
+        </div>
       </div>
 
       {/* PERSONAL TAB */}
       {activeTab === 'personal' && (
-      <div className="bg-white dark:bg-slate-800 p-8 rounded-[2rem] shadow-sm border border-gray-100 dark:border-slate-700 animate-in fade-in slide-in-from-bottom-4 duration-300">
+      <div className="bg-white dark:bg-slate-800/95 p-6 sm:p-8 rounded-[2rem] shadow-sm border border-slate-200/80 dark:border-slate-700/80 animate-in fade-in slide-in-from-bottom-4 duration-300">
         {/* Profile & Identity Section */}
-        <div className="flex justify-between items-center mb-8">
+        <div className="flex flex-wrap justify-between items-center gap-3 mb-8 pb-5 border-b border-slate-100 dark:border-slate-700/70">
            <div>
-              <h3 className="text-xl font-black text-gray-900 dark:text-white uppercase tracking-tight">{t('identityManagementTitle')}</h3>
-              <p className="text-xs text-gray-500 font-medium italic">{t('identityManagementSubtitle')}</p>
+              <h3 className="text-lg sm:text-xl font-black text-slate-900 dark:text-white uppercase tracking-tight">{t('identityManagementTitle')}</h3>
+              <p className="text-xs text-slate-500 dark:text-slate-400 font-medium mt-0.5">{t('identityManagementSubtitle')}</p>
            </div>
            {!canEditIdentityMetadata && (
-              <div className="flex items-center gap-2 px-3 py-1 bg-amber-50 dark:bg-amber-900/20 border border-amber-100 dark:border-amber-900/40 rounded-full">
+              <div className="flex items-center gap-2 px-3 py-1.5 bg-amber-50 dark:bg-amber-900/20 border border-amber-200/80 dark:border-amber-800/40 rounded-xl">
                  <Lock size={12} className="text-amber-600" />
-                 <span className="text-[9px] font-black uppercase tracking-widest text-amber-700 dark:text-amber-400">{t('identityVerifiedBadge')}</span>
+                 <span className="text-[10px] font-black uppercase tracking-wider text-amber-700 dark:text-amber-400">{t('identityVerifiedBadge')}</span>
               </div>
            )}
         </div>
@@ -407,8 +485,8 @@ export const Settings = () => {
       {/* APPEARANCE TAB */}
       {activeTab === 'appearance' && (
       <>
-      <div className="bg-white dark:bg-slate-800 p-5 sm:p-8 rounded-2xl sm:rounded-[2rem] shadow-sm border border-gray-100 dark:border-slate-700 animate-in fade-in slide-in-from-bottom-4 duration-300">
-        <h3 className="text-xl font-black text-gray-900 dark:text-white uppercase tracking-tight mb-6 sm:mb-8">{t('systemAestheticsTitle')}</h3>
+      <div className="bg-white dark:bg-slate-800/95 p-6 sm:p-8 rounded-[2rem] shadow-sm border border-slate-200/80 dark:border-slate-700/80 animate-in fade-in slide-in-from-bottom-4 duration-300">
+        <h3 className="text-lg sm:text-xl font-black text-slate-900 dark:text-white uppercase tracking-tight mb-6 pb-4 border-b border-slate-100 dark:border-slate-700/70">{t('systemAestheticsTitle')}</h3>
         
         <div className="grid grid-cols-1 md:grid-cols-2 gap-6 sm:gap-8 lg:gap-12">
            <div className="space-y-3 sm:space-y-4">
@@ -515,8 +593,8 @@ export const Settings = () => {
       </div>
 
       {/* Localization & Support Section */}
-      <div className="bg-white dark:bg-slate-800 p-8 rounded-[2rem] shadow-sm border border-gray-100 dark:border-slate-700">
-        <h3 className="text-xl font-black text-gray-900 dark:text-white uppercase tracking-tight mb-8">{t('localizationSupportTitle')}</h3>
+      <div className="bg-white dark:bg-slate-800/95 p-6 sm:p-8 rounded-[2rem] shadow-sm border border-slate-200/80 dark:border-slate-700/80">
+        <h3 className="text-lg sm:text-xl font-black text-slate-900 dark:text-white uppercase tracking-tight mb-6 pb-4 border-b border-slate-100 dark:border-slate-700/70">{t('localizationSupportTitle')}</h3>
         
         <div className="space-y-10">
            {/* Language */}
@@ -592,14 +670,14 @@ export const Settings = () => {
 
       {/* SYSTEM TAB */}
       {activeTab === 'system' && (
-      <div className={`bg-white dark:bg-slate-800 p-5 sm:p-8 rounded-2xl sm:rounded-[2rem] shadow-sm border border-gray-100 dark:border-slate-700 transition-opacity animate-in fade-in slide-in-from-bottom-4 duration-300 ${!hasPower('MANAGEMENT') ? 'opacity-40' : ''}`}>
+      <div className={`bg-white dark:bg-slate-800/95 p-6 sm:p-8 rounded-[2rem] shadow-sm border border-slate-200/80 dark:border-slate-700/80 transition-opacity animate-in fade-in slide-in-from-bottom-4 duration-300 ${!hasPower('MANAGEMENT') ? 'opacity-40' : ''}`}>
         {/* Advanced System Prefs (Read Only for non-mgmt) */}
-        <div className="flex justify-between items-center mb-6">
+        <div className="flex justify-between items-center mb-6 pb-4 border-b border-slate-100 dark:border-slate-700/70">
            <div>
-              <h3 className="text-xl font-black text-gray-900 dark:text-white uppercase tracking-tight">{t('systemPreferencesTitle')}</h3>
-              <p className="text-xs text-gray-500 font-medium italic">{t('systemPreferencesSubtitle')}</p>
+              <h3 className="text-lg sm:text-xl font-black text-slate-900 dark:text-white uppercase tracking-tight">{t('systemPreferencesTitle')}</h3>
+              <p className="text-xs text-slate-500 dark:text-slate-400 font-medium mt-0.5">{t('systemPreferencesSubtitle')}</p>
            </div>
-           {!hasPower('MANAGEMENT') && <Lock size={16} className="text-gray-400" />}
+           {!hasPower('MANAGEMENT') && <Lock size={16} className="text-slate-400" />}
         </div>
         
         <div className="space-y-3 sm:space-y-4">
@@ -723,11 +801,11 @@ export const Settings = () => {
 
       {/* INSTITUTION TAB */}
       {activeTab === 'institution' && canEditIdentityMetadata && (
-      <div className="bg-white dark:bg-slate-800 p-8 rounded-[2rem] shadow-sm border border-gray-100 dark:border-slate-700 animate-in fade-in slide-in-from-bottom-4 duration-300">
-        <div className="flex justify-between items-center mb-8">
+      <div className="bg-white dark:bg-slate-800/95 p-6 sm:p-8 rounded-[2rem] shadow-sm border border-slate-200/80 dark:border-slate-700/80 animate-in fade-in slide-in-from-bottom-4 duration-300">
+        <div className="flex justify-between items-center mb-8 pb-4 border-b border-slate-100 dark:border-slate-700/70">
            <div>
-              <h3 className="text-xl font-black text-gray-900 dark:text-white uppercase tracking-tight">{t('institutionDetailsTitle')}</h3>
-              <p className="text-xs text-gray-500 font-medium italic">{t('institutionDetailsSubtitle')}</p>
+              <h3 className="text-lg sm:text-xl font-black text-slate-900 dark:text-white uppercase tracking-tight">{t('institutionDetailsTitle')}</h3>
+              <p className="text-xs text-slate-500 dark:text-slate-400 font-medium mt-0.5">{t('institutionDetailsSubtitle')}</p>
            </div>
         </div>
         

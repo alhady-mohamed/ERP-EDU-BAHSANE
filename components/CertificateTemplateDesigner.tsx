@@ -31,7 +31,8 @@ import {
   Save,
   CheckCircle2,
   FileCode,
-  Brush
+  Brush,
+  X
 } from 'lucide-react';
 import { Button, Modal } from './ui';
 
@@ -493,135 +494,181 @@ export const CertificateTemplateDesigner: React.FC<CertificateTemplateDesignerPr
     return renderTemplateHTML(previewingTemplate.htmlContent, currentPreviewVariables);
   }, [previewingTemplate, currentPreviewVariables]);
 
+  const getTemplateAccentBar = (category: CertificateType | 'general') => {
+    switch (category) {
+      case 'doctorate':
+        return 'from-[var(--color-primary)] to-indigo-600';
+      case 'master':
+        return 'from-emerald-500 to-teal-600';
+      case 'bachelor':
+        return 'from-[var(--color-primary)] to-blue-600';
+      case 'diploma':
+        return 'from-blue-500 to-sky-600';
+      case 'course':
+        return 'from-purple-500 to-indigo-600';
+      case 'honorary':
+        return 'from-rose-500 to-pink-600';
+      default:
+        return 'from-[var(--color-primary)] to-indigo-500';
+    }
+  };
+
   return (
     <div className="space-y-6">
       
       {/* 1. Header Toolbar */}
-      <div className="bg-white dark:bg-slate-800 p-6 rounded-3xl border border-gray-100 dark:border-slate-700 shadow-sm flex flex-col md:flex-row items-start md:items-center justify-between gap-4">
-        <div>
-          <div className="flex items-center gap-2.5">
-            <div className="p-2.5 rounded-2xl bg-amber-50 dark:bg-amber-950/40 text-amber-600">
+      <div className="bg-white dark:bg-slate-800/95 rounded-[2rem] border border-slate-200/80 dark:border-slate-700/80 shadow-sm overflow-hidden">
+        <div className="h-1 w-full bg-gradient-to-r from-[var(--color-primary)] via-indigo-500 to-sky-500 opacity-90" />
+
+        <div className="p-5 sm:p-6 flex flex-col md:flex-row items-start md:items-center justify-between gap-4">
+          <div className="flex items-center gap-3.5 min-w-0">
+            <div className="w-12 h-12 rounded-2xl bg-gradient-to-br from-[var(--color-primary)] to-indigo-600 text-white shadow-lg shadow-[var(--color-primary)]/20 flex items-center justify-center shrink-0">
               <Layout size={22} />
             </div>
-            <div>
-              <h3 className="text-xl font-black text-gray-900 dark:text-white">
-                {isSomali ? 'Qaybta Naqshadaha Shahaadooyinka (Templates Studio)' : 'Certificate Templates Studio'}
-              </h3>
-              <p className="text-xs text-gray-500 dark:text-gray-400">
-                {isSomali 
+            <div className="min-w-0">
+              <div className="flex flex-wrap items-center gap-2">
+                <h3 className="text-lg sm:text-xl font-black text-slate-900 dark:text-white tracking-tight">
+                  {isSomali ? 'Qaybta Naqshadaha Shahaadooyinka (Templates Studio)' : 'Certificate Templates Studio'}
+                </h3>
+                <span className="inline-flex items-center px-2 py-0.5 rounded-lg text-[11px] font-black tabular-nums bg-slate-100 dark:bg-slate-700/80 text-slate-700 dark:text-slate-200 border border-slate-200/80 dark:border-slate-600/70">
+                  {certificateTemplates.length}
+                </span>
+              </div>
+              <p className="text-xs sm:text-sm text-slate-500 dark:text-slate-400 font-medium mt-0.5">
+                {isSomali
                   ? 'Qorshee, badal, oo kaydi hababka HTML/CSS ee shahaadooyinka kala duwan (Diploma, Course Completion, Degrees) adigoo isticmaalaya xogta tooska ah'
                   : 'Design, customize, and save reusable HTML/CSS layouts with dynamic placeholders & export to print-ready PDF'}
               </p>
             </div>
           </div>
-        </div>
 
-        <div className="flex items-center gap-3 w-full md:w-auto">
-          <Button
+          <button
+            type="button"
             onClick={handleOpenCreateNew}
-            className="w-full md:w-auto rounded-2xl px-6 py-3 bg-gradient-to-r from-amber-600 to-amber-700 hover:from-amber-700 hover:to-amber-800 text-white font-black text-xs uppercase tracking-wider shadow-lg shadow-amber-600/20 flex items-center justify-center gap-2"
+            className="w-full md:w-auto h-11 px-6 rounded-xl bg-[var(--color-primary)] hover:opacity-95 text-white font-black text-[11px] uppercase tracking-wider shadow-lg shadow-[var(--color-primary)]/20 flex items-center justify-center gap-2 transition-all active:scale-95 shrink-0 cursor-pointer"
           >
-            <Plus size={16} />
+            <Plus size={17} />
             <span>{isSomali ? 'Naqshad Cusub (New Template)' : 'Create New Template'}</span>
-          </Button>
+          </button>
         </div>
       </div>
 
       {/* 2. Filters & Search Bar */}
-      <div className="bg-white dark:bg-slate-800 p-4 rounded-3xl border border-gray-100 dark:border-slate-700 shadow-sm flex flex-col lg:flex-row items-center justify-between gap-3">
-        {/* Search */}
-        <div className="relative w-full lg:w-80">
-          <Search className={`absolute ${isRTL ? 'right-4' : 'left-4'} top-1/2 -translate-y-1/2 text-gray-400`} size={16} />
-          <input
-            type="text"
-            placeholder={isSomali ? "Raadi magaca naqshadda ama faahfaahinta..." : "Search templates by name, keyword..."}
-            value={searchQuery}
-            onChange={e => setSearchQuery(e.target.value)}
-            className={`w-full ${isRTL ? 'pr-11 pl-4' : 'pl-11 pr-4'} py-2.5 rounded-2xl bg-gray-50 dark:bg-slate-900 border border-gray-200 dark:border-slate-700 text-xs font-semibold focus:outline-none`}
-          />
+      <div className="bg-white dark:bg-slate-800/95 p-3.5 sm:p-4 rounded-2xl border border-slate-200/80 dark:border-slate-700/80 shadow-sm flex flex-col xl:flex-row items-stretch xl:items-center justify-between gap-3">
+        <div className="flex items-center gap-2.5 flex-1 min-w-0">
+          <div className="relative flex-1 min-w-[220px] xl:max-w-sm">
+            <Search className="absolute start-3.5 top-1/2 -translate-y-1/2 text-slate-400 pointer-events-none" size={16} />
+            <input
+              type="text"
+              placeholder={isSomali ? "Raadi magaca naqshadda ama faahfaahinta..." : "Search templates by name, keyword..."}
+              value={searchQuery}
+              onChange={e => setSearchQuery(e.target.value)}
+              className="w-full h-10 ps-10 pe-9 rounded-xl bg-slate-50/70 dark:bg-slate-900/60 border border-slate-200/90 dark:border-slate-700 text-xs sm:text-sm font-semibold text-slate-900 dark:text-white placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-[var(--color-primary)]/20 focus:border-[var(--color-primary)] transition-all"
+            />
+            {searchQuery && (
+              <button
+                type="button"
+                onClick={() => setSearchQuery('')}
+                aria-label="Clear template search"
+                className="absolute end-2.5 top-1/2 -translate-y-1/2 p-1 rounded-lg text-slate-400 hover:text-slate-600 dark:hover:text-slate-200 hover:bg-slate-200/70 dark:hover:bg-slate-700 transition-colors"
+              >
+                <X size={14} />
+              </button>
+            )}
+          </div>
+
+          <span className="hidden sm:inline-flex items-center h-10 px-3 rounded-xl bg-slate-50 dark:bg-slate-900/60 border border-slate-200/80 dark:border-slate-700 text-[11px] font-black uppercase tracking-wider text-slate-500 dark:text-slate-300 tabular-nums shrink-0">
+            {filteredTemplates.length} / {certificateTemplates.length}
+          </span>
         </div>
 
-        {/* Category Pills */}
-        <div className="flex items-center gap-2 overflow-x-auto w-full lg:w-auto pb-1 lg:pb-0 scrollbar-none">
+        {/* Segmented Category Filter Pills */}
+        <div className="flex items-center gap-1 p-1 rounded-xl bg-slate-100/90 dark:bg-slate-900/70 border border-slate-200/80 dark:border-slate-700/80 overflow-x-auto scrollbar-none">
           {[
             { id: 'all', label: isSomali ? 'Dhammaan' : 'All Types' },
             { id: 'diploma', label: 'Diploma' },
-            { id: 'course', label: isSomali ? 'Koorsooyin (Course)' : 'Course Completion' },
-            { id: 'bachelor', label: "Bachelor's Degree" },
-            { id: 'master', label: "Master's Degree" },
-            { id: 'doctorate', label: 'Doctorate (Ph.D.)' },
-            { id: 'honorary', label: isSomali ? 'Shahaado Sharaf' : 'Honorary Award' },
-          ].map(pill => (
-            <button
-              key={pill.id}
-              onClick={() => setFilterCategory(pill.id)}
-              className={`px-3.5 py-1.5 rounded-xl text-xs font-black whitespace-nowrap transition-all ${
-                filterCategory === pill.id
-                  ? 'bg-amber-600 text-white shadow-md shadow-amber-600/20'
-                  : 'bg-gray-100 dark:bg-slate-700/60 text-gray-600 dark:text-gray-300 hover:bg-gray-200 dark:hover:bg-slate-700'
-              }`}
-            >
-              {pill.label}
-            </button>
-          ))}
+            { id: 'course', label: isSomali ? 'Koorsooyin' : 'Course' },
+            { id: 'bachelor', label: "Bachelor's" },
+            { id: 'master', label: "Master's" },
+            { id: 'doctorate', label: 'Doctorate' },
+            { id: 'honorary', label: isSomali ? 'Shahaado Sharaf' : 'Honorary' },
+          ].map(pill => {
+            const isActive = filterCategory === pill.id;
+            return (
+              <button
+                key={pill.id}
+                type="button"
+                onClick={() => setFilterCategory(pill.id)}
+                className={`px-3 py-1.5 rounded-lg text-[11px] font-black whitespace-nowrap shrink-0 transition-all cursor-pointer ${
+                  isActive
+                    ? 'bg-[var(--color-primary)] text-white shadow-sm'
+                    : 'text-slate-600 dark:text-slate-300 hover:bg-white/70 dark:hover:bg-slate-800'
+                }`}
+              >
+                {pill.label}
+              </button>
+            );
+          })}
         </div>
       </div>
 
       {/* 3. Templates Grid Showcase */}
-      <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-6">
+      <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-5">
         {filteredTemplates.map(tpl => {
-          // Pre-generate scaled mini preview for this template card
           const miniRenderedHtml = renderTemplateHTML(tpl.htmlContent, currentPreviewVariables);
 
           return (
-            <div 
-              key={tpl.id} 
-              className="bg-white dark:bg-slate-800 rounded-[2rem] border border-gray-100 dark:border-slate-700 border-t-8 border-t-amber-500 shadow-sm overflow-hidden flex flex-col justify-between hover:shadow-2xl hover:-translate-y-2 hover:border-amber-500/30 transition-all duration-300 group relative"
+            <div
+              key={tpl.id}
+              className="bg-white dark:bg-slate-800/95 rounded-[1.5rem] border border-slate-200/80 dark:border-slate-700/80 shadow-sm hover:shadow-lg hover:-translate-y-0.5 transition-all duration-200 flex flex-col justify-between group relative overflow-hidden"
             >
-              {/* Top Accent Sheen on hover */}
-              <div className="absolute top-0 inset-x-0 h-1.5 bg-gradient-to-r from-transparent via-white/50 to-transparent opacity-0 group-hover:opacity-100 transition-opacity duration-300 pointer-events-none" />
+              {/* Sleek Category Accent Bar */}
+              <div className={`h-1 w-full bg-gradient-to-r ${getTemplateAccentBar(tpl.category)} opacity-90`} />
+
               <div>
                 {/* Header card meta */}
-                <div className="p-5 pb-3 border-b border-gray-100 dark:border-slate-700/70 flex items-start justify-between gap-3">
-                  <div>
-                    <div className="flex items-center gap-2 mb-1">
-                      <span className="text-[10px] font-black uppercase tracking-wider px-2.5 py-0.5 rounded-lg bg-amber-100 dark:bg-amber-950/40 text-amber-800 dark:text-amber-300">
+                <div className="p-5 pb-3 border-b border-slate-100 dark:border-slate-700/70 flex items-start justify-between gap-3">
+                  <div className="min-w-0 flex-1">
+                    <div className="flex flex-wrap items-center gap-1.5 mb-2">
+                      <span className="text-[10px] font-black uppercase tracking-wider px-2.5 py-0.5 rounded-lg bg-indigo-50 dark:bg-indigo-950/40 text-[var(--color-primary)] dark:text-indigo-300 border border-indigo-200/70 dark:border-indigo-800/50">
                         {tpl.category.toUpperCase()}
                       </span>
                       {tpl.isDefault && (
-                        <span className="text-[9px] font-bold uppercase tracking-wider px-2 py-0.5 rounded-lg bg-emerald-100 dark:bg-emerald-950/40 text-emerald-800 dark:text-emerald-300 flex items-center gap-1">
+                        <span className="text-[10px] font-black uppercase tracking-wider px-2 py-0.5 rounded-lg bg-emerald-50 dark:bg-emerald-950/40 text-emerald-700 dark:text-emerald-300 border border-emerald-200/70 dark:border-emerald-800/40 flex items-center gap-1">
                           <CheckCircle2 size={10} />
-                          Default
+                          <span>Default</span>
                         </span>
                       )}
-                      <span className="text-[9px] font-mono uppercase text-gray-400">
+                      <span className="text-[10px] font-mono font-bold uppercase text-slate-400">
                         {tpl.paperOrientation || 'landscape'}
                       </span>
                     </div>
-                    <h4 className="text-base font-black text-gray-900 dark:text-white group-hover:text-amber-600 transition-colors">
+                    <h4 className="text-base font-black text-slate-900 dark:text-white leading-snug group-hover:text-[var(--color-primary)] dark:group-hover:text-indigo-400 transition-colors truncate" title={tpl.name}>
                       {tpl.name}
                     </h4>
                   </div>
 
-                  <div className="flex items-center gap-1">
+                  <div className="flex items-center gap-1 shrink-0">
                     <button
+                      type="button"
                       onClick={() => handleDuplicate(tpl)}
                       title={isSomali ? "Nuqul ka sameyso" : "Duplicate template"}
-                      className="p-2 rounded-xl text-gray-400 hover:text-gray-600 dark:hover:text-gray-200 hover:bg-gray-100 dark:hover:bg-slate-700"
+                      className="w-8 h-8 rounded-xl bg-slate-50 dark:bg-slate-900/60 border border-slate-200/80 dark:border-slate-700 text-slate-400 hover:text-[var(--color-primary)] hover:border-indigo-300 dark:hover:border-indigo-700 flex items-center justify-center transition-colors cursor-pointer"
                     >
-                      <Copy size={15} />
+                      <Copy size={14} />
                     </button>
                     {!tpl.isDefault && (
                       <button
+                        type="button"
                         onClick={() => {
                           if (confirm(isSomali ? `Ma hubtaa inaad tirtirto naqshadda "${tpl.name}"?` : `Delete template "${tpl.name}"?`)) {
                             deleteCertificateTemplate(tpl.id);
                           }
                         }}
                         title={isSomali ? "Tirtir" : "Delete template"}
-                        className="p-2 rounded-xl text-gray-400 hover:text-rose-600 hover:bg-rose-50 dark:hover:bg-rose-950/30"
+                        className="w-8 h-8 rounded-xl bg-slate-50 dark:bg-slate-900/60 border border-slate-200/80 dark:border-slate-700 text-slate-400 hover:text-rose-600 hover:border-rose-300 dark:hover:border-rose-700 flex items-center justify-center transition-colors cursor-pointer"
                       >
-                        <Trash2 size={15} />
+                        <Trash2 size={14} />
                       </button>
                     )}
                   </div>
@@ -629,15 +676,15 @@ export const CertificateTemplateDesigner: React.FC<CertificateTemplateDesignerPr
 
                 {/* Description */}
                 <div className="px-5 pt-3">
-                  <p className="text-xs text-gray-500 dark:text-gray-400 line-clamp-2 min-h-[32px]">
-                    {tpl.desc || tpl.description || (isSomali ? 'Naqshad heersare ah oo leh xuduudo iyo shaabado rasmi ah.' : 'Production-ready academic template layout.')}
+                  <p className="text-xs text-slate-500 dark:text-slate-400 line-clamp-2 min-h-[32px]">
+                    {tpl.description || (isSomali ? 'Naqshad heersare ah oo leh xuduudo iyo shaabado rasmi ah.' : 'Production-ready academic template layout.')}
                   </p>
                 </div>
 
                 {/* Mini live visual preview container */}
                 <div className="p-5 pt-3">
-                  <div className="relative rounded-2xl overflow-hidden border border-gray-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-900 aspect-[16/10] shadow-inner flex items-center justify-center p-2 group-hover:border-amber-400/50 transition-all">
-                    <div 
+                  <div className="relative rounded-2xl overflow-hidden border border-slate-200/80 dark:border-slate-700 bg-slate-50 dark:bg-slate-900/70 aspect-[16/10] shadow-inner flex items-center justify-center p-2 group-hover:border-[var(--color-primary)]/40 transition-all">
+                    <div
                       className="w-full h-full pointer-events-none transform scale-[0.38] sm:scale-[0.42] origin-top-left overflow-hidden"
                       style={{ width: '240%', height: '240%' }}
                     >
@@ -646,20 +693,22 @@ export const CertificateTemplateDesigner: React.FC<CertificateTemplateDesignerPr
                     </div>
 
                     {/* Hover Quick Overlay */}
-                    <div className="absolute inset-0 bg-slate-950/40 opacity-0 group-hover:opacity-100 transition-opacity backdrop-blur-[1px] flex items-center justify-center gap-2">
+                    <div className="absolute inset-0 bg-slate-950/45 opacity-0 group-hover:opacity-100 transition-opacity backdrop-blur-[1px] flex items-center justify-center gap-2">
                       <button
+                        type="button"
                         onClick={() => {
                           setPreviewingTemplate(tpl);
                           setIsPreviewModalOpen(true);
                         }}
-                        className="px-3 py-2 rounded-xl bg-white text-gray-900 font-bold text-xs shadow-lg hover:bg-gray-100 flex items-center gap-1.5"
+                        className="h-9 px-3.5 rounded-xl bg-white text-slate-900 font-bold text-xs shadow-lg hover:bg-slate-100 flex items-center gap-1.5 cursor-pointer"
                       >
                         <Eye size={14} />
                         <span>{isSomali ? 'Eeg & PDF' : 'Preview & PDF'}</span>
                       </button>
                       <button
+                        type="button"
                         onClick={() => handleOpenEdit(tpl)}
-                        className="px-3 py-2 rounded-xl bg-amber-600 text-white font-bold text-xs shadow-lg hover:bg-amber-700 flex items-center gap-1.5"
+                        className="h-9 px-3.5 rounded-xl bg-[var(--color-primary)] text-white font-bold text-xs shadow-lg hover:opacity-95 flex items-center gap-1.5 cursor-pointer"
                       >
                         <Code2 size={14} />
                         <span>{isSomali ? 'Beddel Code' : 'Edit Layout'}</span>
@@ -670,26 +719,25 @@ export const CertificateTemplateDesigner: React.FC<CertificateTemplateDesignerPr
               </div>
 
               {/* Footer action buttons */}
-              <div className="p-5 pt-2 border-t border-gray-100 dark:border-slate-700 flex items-center justify-between gap-2">
-                <Button
-                  size="sm"
-                  variant="secondary"
+              <div className="px-5 py-3.5 bg-slate-50/60 dark:bg-slate-900/40 border-t border-slate-100 dark:border-slate-700/70 flex items-center justify-between gap-2">
+                <button
+                  type="button"
                   onClick={() => handleOpenEdit(tpl)}
-                  className="rounded-xl text-xs font-bold flex-1"
+                  className="flex-1 h-9 px-3 rounded-xl bg-white dark:bg-slate-800 border border-slate-200/80 dark:border-slate-700 text-slate-700 dark:text-slate-200 hover:border-[var(--color-primary)]/40 hover:text-[var(--color-primary)] dark:hover:text-indigo-300 font-bold text-xs transition-colors flex items-center justify-center gap-1.5 cursor-pointer"
                 >
-                  <Code2 size={14} className="mr-1.5 text-amber-600" />
+                  <Code2 size={14} className="text-[var(--color-primary)] dark:text-indigo-400" />
                   <span>{isSomali ? 'Beddel Naqshadda' : 'Edit HTML/CSS'}</span>
-                </Button>
+                </button>
 
                 {onSelectTemplateForIssuance && (
-                  <Button
-                    size="sm"
+                  <button
+                    type="button"
                     onClick={() => onSelectTemplateForIssuance(tpl)}
-                    className="rounded-xl text-xs font-bold bg-amber-600 hover:bg-amber-700 text-white flex-1"
+                    className="flex-1 h-9 px-3 rounded-xl bg-[var(--color-primary)] hover:opacity-95 text-white font-black text-xs shadow-sm shadow-[var(--color-primary)]/20 transition-all flex items-center justify-center gap-1.5 cursor-pointer"
                   >
-                    <Award size={14} className="mr-1.5" />
+                    <Award size={14} />
                     <span>{isSomali ? 'Ku Diyaari' : 'Use in Issue'}</span>
-                  </Button>
+                  </button>
                 )}
               </div>
             </div>
@@ -698,14 +746,25 @@ export const CertificateTemplateDesigner: React.FC<CertificateTemplateDesignerPr
       </div>
 
       {filteredTemplates.length === 0 && (
-        <div className="text-center py-16 bg-white dark:bg-slate-800 rounded-3xl border border-gray-100 dark:border-slate-700">
-          <Layout size={48} className="mx-auto text-gray-300 dark:text-gray-600 mb-3" />
-          <h4 className="text-base font-black text-gray-700 dark:text-gray-300">
+        <div className="text-center py-16 px-6 bg-white dark:bg-slate-800/95 rounded-[2rem] border border-slate-200/80 dark:border-slate-700/80 shadow-sm">
+          <div className="w-16 h-16 rounded-2xl bg-slate-50 dark:bg-slate-900/60 border border-slate-200/70 dark:border-slate-700/70 flex items-center justify-center mx-auto mb-4">
+            <Layout size={32} className="text-slate-300 dark:text-slate-600" />
+          </div>
+          <h4 className="text-base font-black text-slate-800 dark:text-white">
             {isSomali ? 'Naqshad lagama helin shuruudahaaga' : 'No templates match your filters'}
           </h4>
-          <p className="text-xs text-gray-500 dark:text-gray-400 mt-1">
+          <p className="text-xs text-slate-500 dark:text-slate-400 mt-1">
             {isSomali ? 'Isku day inaad bedesho ereyada aad raadinayso ama dooro nooc kale.' : 'Try adjusting your search criteria or create a new template.'}
           </p>
+          {(searchQuery || filterCategory !== 'all') && (
+            <button
+              type="button"
+              onClick={() => { setSearchQuery(''); setFilterCategory('all'); }}
+              className="mt-4 h-9 px-4 rounded-xl bg-indigo-50 dark:bg-indigo-950/40 border border-indigo-200/70 dark:border-indigo-800/50 text-xs font-black uppercase tracking-wider text-[var(--color-primary)] dark:text-indigo-300 hover:bg-indigo-100 transition-colors cursor-pointer"
+            >
+              {isSomali ? 'Dib u celi shaandhada' : 'Reset filters'}
+            </button>
+          )}
         </div>
       )}
 
@@ -718,9 +777,9 @@ export const CertificateTemplateDesigner: React.FC<CertificateTemplateDesignerPr
       >
         <div className="space-y-6">
           {/* Metadata Controls */}
-          <div className="grid grid-cols-1 md:grid-cols-3 gap-4 p-4 rounded-2xl bg-gray-50 dark:bg-slate-900 border border-gray-200 dark:border-slate-700">
+          <div className="grid grid-cols-1 md:grid-cols-3 gap-4 p-4 rounded-2xl bg-slate-50/80 dark:bg-slate-900 border border-slate-200/80 dark:border-slate-700">
             <div>
-              <label className="block text-xs font-bold text-gray-700 dark:text-gray-300 mb-1">
+              <label className="block text-xs font-bold text-slate-700 dark:text-slate-300 mb-1">
                 {isSomali ? 'Magaca Naqshadda *' : 'Template Name *'}
               </label>
               <input
@@ -729,18 +788,18 @@ export const CertificateTemplateDesigner: React.FC<CertificateTemplateDesignerPr
                 value={formName}
                 onChange={e => setFormName(e.target.value)}
                 placeholder="e.g. Executive Diploma Layout"
-                className="w-full px-3 py-2 rounded-xl bg-white dark:bg-slate-800 border border-gray-300 dark:border-slate-600 text-xs font-bold focus:outline-none"
+                className="w-full px-3 py-2 rounded-xl bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-600 text-xs font-bold text-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-[var(--color-primary)]/20 focus:border-[var(--color-primary)]"
               />
             </div>
 
             <div>
-              <label className="block text-xs font-bold text-gray-700 dark:text-gray-300 mb-1">
+              <label className="block text-xs font-bold text-slate-700 dark:text-slate-300 mb-1">
                 {isSomali ? 'Nooca Shahaadada' : 'Certificate Category'}
               </label>
               <select
                 value={formCategory}
                 onChange={e => setFormCategory(e.target.value as any)}
-                className="w-full px-3 py-2 rounded-xl bg-white dark:bg-slate-800 border border-gray-300 dark:border-slate-600 text-xs font-bold focus:outline-none"
+                className="w-full px-3 py-2 rounded-xl bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-600 text-xs font-bold text-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-[var(--color-primary)]/20 focus:border-[var(--color-primary)]"
               >
                 <option value="diploma">Diploma</option>
                 <option value="course">Course Completion</option>
@@ -753,13 +812,13 @@ export const CertificateTemplateDesigner: React.FC<CertificateTemplateDesignerPr
             </div>
 
             <div>
-              <label className="block text-xs font-bold text-gray-700 dark:text-gray-300 mb-1">
+              <label className="block text-xs font-bold text-slate-700 dark:text-slate-300 mb-1">
                 {isSomali ? 'Jiheynta Warqadda' : 'Paper Orientation'}
               </label>
               <select
                 value={formOrientation}
                 onChange={e => setFormOrientation(e.target.value as any)}
-                className="w-full px-3 py-2 rounded-xl bg-white dark:bg-slate-800 border border-gray-300 dark:border-slate-600 text-xs font-bold focus:outline-none"
+                className="w-full px-3 py-2 rounded-xl bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-600 text-xs font-bold text-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-[var(--color-primary)]/20 focus:border-[var(--color-primary)]"
               >
                 <option value="landscape">Landscape (297 × 210 mm) - Standard</option>
                 <option value="portrait">Portrait (210 × 297 mm)</option>
@@ -767,7 +826,7 @@ export const CertificateTemplateDesigner: React.FC<CertificateTemplateDesignerPr
             </div>
 
             <div className="md:col-span-3">
-              <label className="block text-xs font-bold text-gray-700 dark:text-gray-300 mb-1">
+              <label className="block text-xs font-bold text-slate-700 dark:text-slate-300 mb-1">
                 {isSomali ? 'Faahfaahin Kooban' : 'Description'}
               </label>
               <input
@@ -775,21 +834,21 @@ export const CertificateTemplateDesigner: React.FC<CertificateTemplateDesignerPr
                 value={formDescription}
                 onChange={e => setFormDescription(e.target.value)}
                 placeholder="e.g. Modern executive diploma with dark cobalt headers and gold guilloche borders"
-                className="w-full px-3 py-2 rounded-xl bg-white dark:bg-slate-800 border border-gray-300 dark:border-slate-600 text-xs font-medium focus:outline-none"
+                className="w-full px-3 py-2 rounded-xl bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-600 text-xs font-medium text-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-[var(--color-primary)]/20 focus:border-[var(--color-primary)]"
               />
             </div>
           </div>
 
           {/* Dynamic Placeholder Variables Toolbar */}
-          <div className="p-4 rounded-2xl bg-amber-50/60 dark:bg-amber-950/30 border border-amber-200/70 dark:border-amber-800/60">
-            <div className="flex items-center justify-between mb-2">
+          <div className="p-4 rounded-2xl bg-indigo-50/60 dark:bg-indigo-950/30 border border-indigo-200/70 dark:border-indigo-800/50">
+            <div className="flex flex-wrap items-center justify-between gap-2 mb-2.5">
               <div className="flex items-center gap-2">
-                <Sparkles size={16} className="text-amber-600" />
-                <h5 className="text-xs font-black text-amber-900 dark:text-amber-300 uppercase tracking-wider">
+                <Sparkles size={15} className="text-[var(--color-primary)] dark:text-indigo-400" />
+                <h5 className="text-xs font-black text-slate-900 dark:text-indigo-200 uppercase tracking-wider">
                   {isSomali ? 'Soo Galinta Xogta Tooska ah (Dynamic Placeholders)' : 'Dynamic Template Variables (Click to Insert / Copy)'}
                 </h5>
               </div>
-              <span className="text-[10px] text-amber-700 dark:text-amber-400 font-medium">
+              <span className="text-[10px] text-[var(--color-primary)] dark:text-indigo-300 font-bold">
                 {isSomali ? 'Guji variable si toos ah loogu daro qoraalka code-ka' : 'Click any placeholder to insert at cursor position'}
               </span>
             </div>
@@ -801,7 +860,7 @@ export const CertificateTemplateDesigner: React.FC<CertificateTemplateDesignerPr
                   type="button"
                   onClick={() => handleInsertVariable(v.key)}
                   title={`${v.label}: ${v.desc}`}
-                  className="px-2.5 py-1 rounded-lg bg-white dark:bg-slate-800 border border-amber-200 dark:border-amber-700/50 text-[11px] font-mono font-bold text-slate-800 dark:text-amber-200 hover:bg-amber-100 hover:border-amber-400 dark:hover:bg-slate-700 transition-all flex items-center gap-1 shadow-xs"
+                  className="px-2.5 py-1 rounded-lg bg-white dark:bg-slate-800 border border-indigo-200/80 dark:border-indigo-700/50 text-[11px] font-mono font-bold text-slate-800 dark:text-indigo-200 hover:bg-indigo-100 hover:border-[var(--color-primary)]/50 dark:hover:bg-slate-700 transition-all flex items-center gap-1 shadow-xs cursor-pointer"
                 >
                   <span>{v.key}</span>
                   {copiedVar === v.key ? (
@@ -815,15 +874,15 @@ export const CertificateTemplateDesigner: React.FC<CertificateTemplateDesignerPr
           </div>
 
           {/* Tabs: HTML Structure vs CSS Styles vs Live Preview */}
-          <div className="flex items-center justify-between border-b border-gray-200 dark:border-slate-700">
-            <div className="flex gap-2">
+          <div className="flex flex-wrap items-center justify-between gap-2 border-b border-slate-200 dark:border-slate-700">
+            <div className="flex gap-1.5">
               <button
                 type="button"
                 onClick={() => setEditorTab('preview')}
-                className={`flex items-center gap-2 py-3 px-4 text-xs font-black uppercase tracking-wider border-b-2 transition-all ${
+                className={`flex items-center gap-2 py-3 px-4 text-xs font-black uppercase tracking-wider border-b-2 transition-all cursor-pointer ${
                   editorTab === 'preview'
-                    ? 'border-amber-600 text-amber-700 dark:text-amber-400'
-                    : 'border-transparent text-gray-400 hover:text-gray-600 dark:hover:text-gray-300'
+                    ? 'border-[var(--color-primary)] text-[var(--color-primary)] dark:text-indigo-400'
+                    : 'border-transparent text-slate-400 hover:text-slate-600 dark:hover:text-slate-300'
                 }`}
               >
                 <Eye size={15} />
@@ -833,10 +892,10 @@ export const CertificateTemplateDesigner: React.FC<CertificateTemplateDesignerPr
               <button
                 type="button"
                 onClick={() => setEditorTab('html')}
-                className={`flex items-center gap-2 py-3 px-4 text-xs font-black uppercase tracking-wider border-b-2 transition-all ${
+                className={`flex items-center gap-2 py-3 px-4 text-xs font-black uppercase tracking-wider border-b-2 transition-all cursor-pointer ${
                   editorTab === 'html'
-                    ? 'border-amber-600 text-amber-700 dark:text-amber-400'
-                    : 'border-transparent text-gray-400 hover:text-gray-600 dark:hover:text-gray-300'
+                    ? 'border-[var(--color-primary)] text-[var(--color-primary)] dark:text-indigo-400'
+                    : 'border-transparent text-slate-400 hover:text-slate-600 dark:hover:text-slate-300'
                 }`}
               >
                 <FileCode size={15} />
@@ -846,10 +905,10 @@ export const CertificateTemplateDesigner: React.FC<CertificateTemplateDesignerPr
               <button
                 type="button"
                 onClick={() => setEditorTab('css')}
-                className={`flex items-center gap-2 py-3 px-4 text-xs font-black uppercase tracking-wider border-b-2 transition-all ${
+                className={`flex items-center gap-2 py-3 px-4 text-xs font-black uppercase tracking-wider border-b-2 transition-all cursor-pointer ${
                   editorTab === 'css'
-                    ? 'border-amber-600 text-amber-700 dark:text-amber-400'
-                    : 'border-transparent text-gray-400 hover:text-gray-600 dark:hover:text-gray-300'
+                    ? 'border-[var(--color-primary)] text-[var(--color-primary)] dark:text-indigo-400'
+                    : 'border-transparent text-slate-400 hover:text-slate-600 dark:hover:text-slate-300'
                 }`}
               >
                 <Brush size={15} />
@@ -891,7 +950,7 @@ export const CertificateTemplateDesigner: React.FC<CertificateTemplateDesignerPr
                 rows={16}
                 value={formHtml}
                 onChange={e => setFormHtml(e.target.value)}
-                className="w-full p-4 rounded-2xl bg-slate-900 text-emerald-400 font-mono text-xs leading-relaxed focus:outline-none focus:ring-2 focus:ring-amber-500/30 resize-y"
+                className="w-full p-4 rounded-2xl bg-slate-900 text-emerald-400 font-mono text-xs leading-relaxed focus:outline-none focus:ring-2 focus:ring-[var(--color-primary)]/30 resize-y"
                 placeholder="<div class='custom-cert'>...</div>"
               />
             </div>
@@ -900,7 +959,7 @@ export const CertificateTemplateDesigner: React.FC<CertificateTemplateDesignerPr
           {/* TAB 2: CSS Textarea */}
           {editorTab === 'css' && (
             <div className="space-y-2">
-              <div className="flex justify-between items-center text-xs text-gray-500">
+              <div className="flex justify-between items-center text-xs text-slate-500">
                 <span>Custom CSS classes applied strictly to the certificate layout</span>
                 <span className="font-mono text-[10px]">{formCss.length} characters</span>
               </div>
@@ -909,7 +968,7 @@ export const CertificateTemplateDesigner: React.FC<CertificateTemplateDesignerPr
                 rows={16}
                 value={formCss}
                 onChange={e => setFormCss(e.target.value)}
-                className="w-full p-4 rounded-2xl bg-slate-900 text-sky-400 font-mono text-xs leading-relaxed focus:outline-none focus:ring-2 focus:ring-amber-500/30 resize-y"
+                className="w-full p-4 rounded-2xl bg-slate-900 text-sky-400 font-mono text-xs leading-relaxed focus:outline-none focus:ring-2 focus:ring-[var(--color-primary)]/30 resize-y"
                 placeholder=".custom-cert-container { ... }"
               />
             </div>
@@ -918,7 +977,7 @@ export const CertificateTemplateDesigner: React.FC<CertificateTemplateDesignerPr
           {/* TAB 3: Interactive Live Preview & Direct PDF Download */}
           {editorTab === 'preview' && (
             <div className="space-y-4">
-              <div className="flex items-center justify-between text-xs text-gray-500 pb-1">
+              <div className="flex flex-wrap items-center justify-between gap-2 text-xs text-slate-500 pb-1">
                 <span>
                   {isSomali ? 'Muuqaalka saxda ah ee daabacaadda iyo soo dejinta PDF' : 'High-fidelity preview as it will be rendered on paper & exported PDF'}
                 </span>
@@ -959,7 +1018,7 @@ export const CertificateTemplateDesigner: React.FC<CertificateTemplateDesignerPr
                     size="sm"
                     disabled={isExportingPdf}
                     onClick={() => handleDownloadPDF(previewContainerRef.current, formName)}
-                    className="rounded-xl text-xs font-black uppercase bg-amber-600 hover:bg-amber-700 text-white shadow-md"
+                    className="rounded-xl text-xs font-black uppercase bg-[var(--color-primary)] hover:opacity-95 text-white shadow-md"
                   >
                     <Download size={14} className="mr-1.5" />
                     <span>{isExportingPdf ? (isSomali ? 'Diyaarinta PDF...' : 'Rendering PDF...') : (isSomali ? 'Soo deji PDF (jsPDF)' : 'Download as PDF (jsPDF)')}</span>
@@ -1006,7 +1065,7 @@ export const CertificateTemplateDesigner: React.FC<CertificateTemplateDesignerPr
 
               <Button
                 onClick={handleSaveTemplate}
-                className="rounded-xl text-xs font-black uppercase bg-emerald-600 hover:bg-emerald-700 text-white shadow-lg shadow-emerald-600/20 px-6"
+                className="rounded-xl text-xs font-black uppercase bg-[var(--color-primary)] hover:opacity-95 text-white shadow-lg shadow-[var(--color-primary)]/20 px-6"
               >
                 <Save size={16} className="mr-1.5" />
                 <span>{editingTemplate ? (isSomali ? 'Kaydi Isbeddelada' : 'Save Changes') : (isSomali ? 'Abuur Naqshad' : 'Save Template')}</span>
@@ -1080,7 +1139,7 @@ export const CertificateTemplateDesigner: React.FC<CertificateTemplateDesignerPr
                   size="sm"
                   disabled={isExportingPdf}
                   onClick={() => handleDownloadPDF(modalPreviewRef.current, previewingTemplate.name)}
-                  className="rounded-xl text-xs font-black uppercase bg-amber-600 hover:bg-amber-700 text-white shadow-lg"
+                  className="rounded-xl text-xs font-black uppercase bg-[var(--color-primary)] hover:opacity-95 text-white shadow-lg shadow-[var(--color-primary)]/20"
                 >
                   <Download size={14} className="mr-1.5" />
                   <span>{isExportingPdf ? (isSomali ? 'Diyaarinta PDF...' : 'Exporting...') : (isSomali ? 'Soo deji PDF (jsPDF)' : 'Download as PDF (jsPDF)')}</span>

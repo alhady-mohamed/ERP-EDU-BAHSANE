@@ -13,7 +13,7 @@ import {
   Mail, User as UserIcon, Building2,
   CheckCircle2, XCircle, AlertTriangle, Download, Filter,
   RotateCcw, Calendar, Laptop, Smartphone, Clock, FileDown, PlusCircle,
-  ArrowUpDown, ExternalLink, UploadCloud
+  ArrowUpDown, ExternalLink, UploadCloud, X
 } from 'lucide-react';
 
 export const Management = () => {
@@ -56,10 +56,14 @@ export const Management = () => {
   const [searchTerm, setSearchTerm] = useState('');
   const [historySearchTerm, setHistorySearchTerm] = useState('');
   const [actionFilter, setActionFilter] = useState('All');
+  const [historyStatusFilter, setHistoryStatusFilter] = useState<'All' | 'Success' | 'Warning' | 'Failed' | 'Flagged'>('All');
+  const [historySortDir, setHistorySortDir] = useState<'desc' | 'asc'>('desc');
+  const [historyPage, setHistoryPage] = useState(1);
+  const [historyPageSize, setHistoryPageSize] = useState(15);
   
   // System-wide audit table states
   const [auditSearchTerm, setAuditSearchTerm] = useState('');
-  const [auditStatusFilter, setAuditStatusFilter] = useState<'All' | 'Success' | 'Warning' | 'Failed' | 'Flagged'>('All');
+  const [auditStatusFilter, setAuditStatusFilter] = useState<'All' | 'Success' | 'Warning' | 'Failed' | 'Flagged' | 'Incidents'>('All');
   const [auditActionFilter, setAuditActionFilter] = useState<string>('All');
   const [auditEntityFilter, setAuditEntityFilter] = useState<string>('All');
   const [auditTimeRange, setAuditTimeRange] = useState<'all' | 'today' | 'week' | 'month'>('all');
@@ -194,7 +198,14 @@ export const Management = () => {
     }
 
     if (auditStatusFilter !== 'All') {
-      list = list.filter(l => getLogStatus(l) === auditStatusFilter);
+      if (auditStatusFilter === 'Incidents') {
+        list = list.filter(l => {
+          const st = getLogStatus(l);
+          return st === 'Flagged' || st === 'Failed';
+        });
+      } else {
+        list = list.filter(l => getLogStatus(l) === auditStatusFilter);
+      }
     }
 
     if (auditActionFilter !== 'All') {
@@ -230,13 +241,21 @@ export const Management = () => {
     });
 
     return list;
-  }, [auditLogs, auditSearchTerm, auditStatusFilter, auditActionFilter, auditEntityFilter, auditTimeRange, auditSortDirection]);
+  }, [auditLogs, auditSearchTerm, auditStatusFilter, auditActionFilter, auditEntityFilter, auditTimeRange, auditSortDirection, currentUser?.id, currentUser?.username]);
 
   const totalAuditPages = Math.max(1, Math.ceil(filteredAuditLogs.length / auditPageSize));
+
+  useEffect(() => {
+    if (auditPage > totalAuditPages) {
+      setAuditPage(totalAuditPages);
+    }
+  }, [auditPage, totalAuditPages]);
+
   const paginatedAuditLogs = useMemo(() => {
-    const start = (auditPage - 1) * auditPageSize;
+    const safePage = Math.min(auditPage, totalAuditPages);
+    const start = (safePage - 1) * auditPageSize;
     return filteredAuditLogs.slice(start, start + auditPageSize);
-  }, [filteredAuditLogs, auditPage, auditPageSize]);
+  }, [filteredAuditLogs, auditPage, auditPageSize, totalAuditPages]);
 
   const handleResetAuditFilters = () => {
     setAuditSearchTerm('');
@@ -287,21 +306,92 @@ export const Management = () => {
     u.email.toLowerCase().includes(searchTerm.toLowerCase())
   );
 
+  const historyStats = useMemo(() => {
+    let creates = 0;
+    let updates = 0;
+    let deletes = 0;
+    let logins = 0;
+    auditLogs.forEach(log => {
+      if (log.action === 'CREATE') creates++;
+      else if (log.action === 'UPDATE') updates++;
+      else if (log.action === 'DELETE') deletes++;
+      else if (log.action === 'LOGIN') logins++;
+    });
+    return { total: auditLogs.length, creates, updates, deletes, logins };
+  }, [auditLogs]);
+
   const filteredHistory = useMemo(() => {
-    let results = auditLogs;
-    if (historySearchTerm) {
+    let results = [...auditLogs];
+    if (historySearchTerm.trim()) {
       const term = historySearchTerm.toLowerCase();
-      results = results.filter(log => 
-        log.username.toLowerCase().includes(term) || 
-        log.details.toLowerCase().includes(term) ||
-        (log.affectedNode || '').toLowerCase().includes(term)
+      results = results.filter(log =>
+        (log.username || '').toLowerCase().includes(term) ||
+        (log.details || '').toLowerCase().includes(term) ||
+        (log.affectedNode || '').toLowerCase().includes(term) ||
+        (log.entity || '').toLowerCase().includes(term) ||
+        (log.ipAddress || '').toLowerCase().includes(term)
       );
     }
     if (actionFilter !== 'All') {
-        results = results.filter(log => log.action === actionFilter);
+      results = results.filter(log => log.action === actionFilter);
     }
+    if (historyStatusFilter !== 'All') {
+      results = results.filter(log => getLogStatus(log) === historyStatusFilter);
+    }
+    results.sort((a, b) => {
+      const tA = new Date(a.timestamp).getTime();
+      const tB = new Date(b.timestamp).getTime();
+      if (!isNaN(tA) && !isNaN(tB)) {
+        return historySortDir === 'desc' ? tB - tA : tA - tB;
+      }
+      return historySortDir === 'desc'
+        ? (b.timestamp || '').localeCompare(a.timestamp || '')
+        : (a.timestamp || '').localeCompare(b.timestamp || '');
+    });
     return results;
-  }, [auditLogs, historySearchTerm, actionFilter]);
+  }, [auditLogs, historySearchTerm, actionFilter, historyStatusFilter, historySortDir]);
+
+  const totalHistoryPages = Math.max(1, Math.ceil(filteredHistory.length / historyPageSize));
+
+  useEffect(() => {
+    if (historyPage > totalHistoryPages) {
+      setHistoryPage(totalHistoryPages);
+    }
+  }, [historyPage, totalHistoryPages]);
+
+  const paginatedHistory = useMemo(() => {
+    const start = (historyPage - 1) * historyPageSize;
+    return filteredHistory.slice(start, start + historyPageSize);
+  }, [filteredHistory, historyPage, historyPageSize]);
+
+  const handleResetHistoryFilters = () => {
+    setHistorySearchTerm('');
+    setActionFilter('All');
+    setHistoryStatusFilter('All');
+    setHistoryPage(1);
+  };
+
+  const handleExportHistoryCsv = () => {
+    if (filteredHistory.length === 0) return;
+    const headers = ['Timestamp', 'Actor', 'Action', 'Status', 'Entity', 'Target Node', 'Details', 'IP Address'];
+    const rows = filteredHistory.map(l => [
+      `"${l.timestamp}"`,
+      `"${l.username}"`,
+      `"${l.action}"`,
+      `"${getLogStatus(l)}"`,
+      `"${l.entity || ''}"`,
+      `"${l.affectedNode || ''}"`,
+      `"${(l.details || '').replace(/"/g, '""')}"`,
+      `"${l.ipAddress || ''}"`
+    ]);
+    const csvContent = 'data:text/csv;charset=utf-8,\uFEFF' + [headers.join(','), ...rows.map(r => r.join(','))].join('\n');
+    const link = document.createElement('a');
+    link.setAttribute('href', encodeURI(csvContent));
+    link.setAttribute('download', `history_actions_${new Date().toISOString().slice(0, 10)}.csv`);
+    document.body.appendChild(link);
+    link.click();
+    document.body.removeChild(link);
+  };
 
   const securityLogs = useMemo(() => {
       return auditLogs.filter(log => 
@@ -513,74 +603,125 @@ export const Management = () => {
 
   return (
     <div className="space-y-8 animate-in fade-in duration-500 pb-20" dir={isRTL ? 'rtl' : 'ltr'}>
-      {/* Header Banner */}
-      <div className="bg-white dark:bg-slate-800 p-8 rounded-[2.5rem] shadow-sm border border-gray-100 dark:border-slate-700 flex flex-col xl:flex-row justify-between items-center gap-8 relative overflow-hidden">
-        <div className="flex items-center gap-6 relative z-10">
-           <div className="p-4 bg-indigo-600 text-white rounded-[1.5rem] shadow-xl shadow-indigo-600/20">
-              <ShieldAlert size={36} />
-           </div>
-           <div>
-              <h2 className="text-3xl font-black text-gray-900 dark:text-white tracking-tight">
-                {t('accessControlCenter')}
-              </h2>
-              <p className="text-sm text-gray-500 font-medium">
+      {/* Unified Enterprise Header & Segmented Tab Dock */}
+      <div className="bg-white dark:bg-slate-800/95 rounded-[2rem] border border-slate-200/80 dark:border-slate-700/80 shadow-sm relative">
+        <div className="overflow-hidden rounded-t-[2rem]">
+          <div className="h-1 w-full bg-gradient-to-r from-[var(--color-primary)] via-indigo-500 to-sky-500 opacity-90" />
+        </div>
+
+        {/* Tier 1: Identity & Administrative Actions */}
+        <div className="p-5 sm:p-6 flex flex-col lg:flex-row justify-between items-start lg:items-center gap-4 border-b border-slate-100 dark:border-slate-700/70">
+          <div className="flex items-center gap-4 min-w-0">
+            <div className="w-12 h-12 sm:w-14 sm:h-14 rounded-2xl bg-gradient-to-br from-[var(--color-primary)] to-indigo-600 text-white shadow-lg shadow-[var(--color-primary)]/25 ring-1 ring-white/15 flex items-center justify-center shrink-0">
+              <ShieldAlert size={26} />
+            </div>
+            <div className="min-w-0">
+              <div className="flex flex-wrap items-center gap-2.5">
+                <h2 className="text-xl sm:text-2xl font-black text-slate-900 dark:text-white tracking-tight leading-tight">
+                  {t('accessControlCenter')}
+                </h2>
+                <span className="inline-flex items-center px-2.5 py-0.5 rounded-lg text-[11px] font-black tabular-nums bg-slate-100 dark:bg-slate-700/80 text-slate-700 dark:text-slate-200 border border-slate-200/80 dark:border-slate-600/70">
+                  {systemUsers.length}
+                </span>
+              </div>
+              <p className="text-xs sm:text-sm text-slate-500 dark:text-slate-400 font-medium mt-0.5">
                 {t('accessControlSubtitle')}
               </p>
-           </div>
-        </div>
-        <div className="flex flex-wrap gap-3 relative z-10">
-           {canWriteRoles && (
-              <Button variant="secondary" onClick={handleOpenAddRole} className="h-14 px-8 rounded-2xl text-indigo-600 font-black uppercase text-[10px] tracking-widest border-indigo-100 hover:bg-indigo-50 transition-all flex items-center gap-2">
-                 <ListPlus size={18} /> {t('defineRolePreset')}
-              </Button>
-           )}
-           {canWriteUsers && (
-              <Button onClick={handleOpenAdd} className="h-14 px-10 rounded-2xl shadow-2xl shadow-indigo-600/20 bg-indigo-600 hover:bg-indigo-700 text-white font-black uppercase text-xs tracking-[0.2em] transition-all active:scale-95 group flex items-center gap-3">
-                 <UserPlus size={20} className="group-hover:scale-110 transition-transform" /> {t('registerPersonnel')}
-              </Button>
-           )}
-        </div>
-        <div className={`absolute top-0 ${isRTL ? 'left-0' : 'right-0'} p-8 opacity-5 pointer-events-none transition-transform group-hover:scale-110`}>
-          <Shield size={200} />
-        </div>
-      </div>
+            </div>
+          </div>
 
-      {/* Tabs Navigation */}
-      <div className="flex flex-wrap gap-2 p-1.5 bg-gray-100 dark:bg-slate-900/50 rounded-[1.5rem] w-fit border border-gray-200 dark:border-slate-800">
-          {accessibleMgmtTabs.map(tab => (
-            <button 
-                key={tab.id}
-                onClick={() => { setActiveTab(tab.id as any); setSearchTerm(''); setHistorySearchTerm(''); }} 
-                className={`flex items-center gap-2 px-8 py-3 rounded-xl text-[10px] font-black uppercase tracking-widest transition-all ${activeTab === tab.id ? 'bg-white dark:bg-slate-800 text-indigo-600 shadow-md border border-slate-100 dark:border-slate-700' : 'text-gray-500 hover:text-gray-700 dark:hover:text-gray-300'}`}
-            >
-              <tab.icon size={16} /> {tab.label}
-            </button>
-          ))}
+          <div className="flex flex-wrap items-center gap-2.5 shrink-0 w-full lg:w-auto justify-start lg:justify-end">
+            {canWriteRoles && (
+              <Button
+                variant="secondary"
+                onClick={handleOpenAddRole}
+                className="h-10 px-4 rounded-xl text-xs font-black uppercase tracking-wider border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-900/60 text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-700/70 transition-all flex items-center gap-2"
+              >
+                <ListPlus size={16} className="text-[var(--color-primary)]" />
+                <span>{t('defineRolePreset')}</span>
+              </Button>
+            )}
+            {canWriteUsers && (
+              <Button
+                onClick={handleOpenAdd}
+                className="h-10 px-5 rounded-xl shadow-md shadow-[var(--color-primary)]/20 bg-[var(--color-primary)] hover:opacity-95 text-white font-black uppercase text-xs tracking-wider transition-all active:scale-95 flex items-center gap-2"
+              >
+                <UserPlus size={16} />
+                <span>{t('registerPersonnel')}</span>
+              </Button>
+            )}
+          </div>
+        </div>
+
+        {/* Tier 2: Integrated Segmented Navigation Tabs */}
+        <div className="px-5 sm:px-6 py-3 bg-slate-50/70 dark:bg-slate-900/40 rounded-b-[2rem] flex flex-wrap items-center justify-between gap-3">
+          <div className="flex flex-wrap gap-1 p-1 bg-white dark:bg-slate-800 rounded-xl border border-slate-200/80 dark:border-slate-700/80 shadow-2xs w-full lg:w-auto">
+            {accessibleMgmtTabs.map(tab => {
+              const isActive = activeTab === tab.id;
+              const tabCount = tab.id === 'users'
+                ? systemUsers.length
+                : tab.id === 'roles'
+                ? roleDefinitions.length
+                : tab.id === 'history'
+                ? auditLogs.length
+                : securityLogs.length;
+              return (
+                <button
+                  key={tab.id}
+                  onClick={() => { setActiveTab(tab.id as any); setSearchTerm(''); setHistorySearchTerm(''); }}
+                  className={`flex items-center gap-2 px-3.5 py-2 rounded-lg text-[11px] font-black uppercase tracking-wider transition-all ${
+                    isActive
+                      ? 'bg-[var(--color-primary)] text-white shadow-sm'
+                      : 'text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-700/70'
+                  }`}
+                >
+                  <tab.icon size={15} />
+                  <span>{tab.label}</span>
+                  <span className={`px-1.5 py-0.5 rounded-md text-[10px] font-black tabular-nums ${
+                    isActive ? 'bg-white/20 text-white' : 'bg-slate-100 dark:bg-slate-700 text-slate-500 dark:text-slate-300'
+                  }`}>
+                    {tabCount}
+                  </span>
+                </button>
+              );
+            })}
+          </div>
+        </div>
       </div>
 
       {/* SYSTEM USERS TAB */}
       {activeTab === 'users' && (
         <div className="space-y-6 animate-in slide-in-from-bottom-4">
-           <div className="bg-gray-50 dark:bg-slate-900/50 p-4 rounded-[2rem] border border-gray-100 dark:border-slate-800 shadow-inner flex flex-wrap items-center gap-4">
-              <div className="relative flex-1 min-w-[300px] group">
-                  <Search className={`absolute ${isRTL ? 'right-4' : 'left-4'} top-1/2 -translate-y-1/2 text-gray-400 group-focus-within:text-indigo-500 transition-colors`} size={20} />
+           <div className="bg-white dark:bg-slate-800/95 p-3.5 sm:p-4 rounded-2xl border border-slate-200/80 dark:border-slate-700/80 shadow-sm flex flex-wrap items-center justify-between gap-3">
+              <div className="relative flex-1 min-w-[260px] group">
+                  <Search className="absolute start-3.5 top-1/2 -translate-y-1/2 text-slate-400 group-focus-within:text-[var(--color-primary)] transition-colors" size={18} />
                   <input 
                     type="text" 
                     placeholder={t('searchUsersPlaceholder')} 
-                    className={`w-full ${isRTL ? 'pr-12 pl-6' : 'pl-12 pr-6'} py-3.5 rounded-2xl border border-gray-100 dark:border-slate-700 bg-white dark:bg-slate-800 text-sm font-bold focus:ring-4 focus:ring-indigo-500/10 outline-none transition-all shadow-sm`}
+                    className="w-full h-10 ps-10 pe-9 rounded-xl border border-slate-200/80 dark:border-slate-700 bg-slate-50/70 dark:bg-slate-900/60 text-sm font-semibold text-slate-900 dark:text-white focus:ring-2 focus:ring-[var(--color-primary)]/20 focus:border-[var(--color-primary)] outline-none transition-all"
                     value={searchTerm}
                     onChange={e => setSearchTerm(e.target.value)}
                   />
+                  {searchTerm && (
+                    <button
+                      type="button"
+                      onClick={() => setSearchTerm('')}
+                      className="absolute end-2.5 top-1/2 -translate-y-1/2 p-1 rounded-lg text-slate-400 hover:text-slate-600 dark:hover:text-slate-200 hover:bg-slate-200/60 dark:hover:bg-slate-700/60 transition-colors"
+                      aria-label="Clear search"
+                    >
+                      <X size={14} />
+                    </button>
+                  )}
               </div>
-              <div className="px-6 py-3.5 bg-white dark:bg-slate-800 rounded-2xl border dark:border-slate-700 shadow-sm flex items-center gap-3">
-                 <VerifiedIcon size={18} className="text-emerald-500" />
-                 <span className="text-[10px] font-black uppercase text-gray-500">
+              <div className="h-10 px-4 bg-emerald-50/70 dark:bg-emerald-950/30 rounded-xl border border-emerald-200/70 dark:border-emerald-800/50 flex items-center gap-2 shrink-0">
+                 <VerifiedIcon size={16} className="text-emerald-500" />
+                 <span className="text-[11px] font-black uppercase tracking-wider text-emerald-700 dark:text-emerald-300 tabular-nums">
                    {t('registryCountBadge', { n: filteredUsers.length })}
                  </span>
               </div>
            </div>
 
-           <div className="bg-white dark:bg-slate-800 rounded-[2.5rem] border border-gray-100 dark:border-slate-700 shadow-sm overflow-hidden">
+           <div className="bg-white dark:bg-slate-800/95 rounded-[2rem] border border-slate-200/80 dark:border-slate-700/80 shadow-sm overflow-hidden">
               <div className="overflow-x-auto">
                  <table className={`w-full ${isRTL ? 'text-right' : 'text-left'}`}>
                     <thead className="bg-gray-50/50 dark:bg-slate-700/30 text-gray-500 font-bold text-[10px] uppercase tracking-[0.2em]">
@@ -662,7 +803,7 @@ export const Management = () => {
                  const totalPerms = Object.values(role.capabilities).flat().length;
                  const accessibleModules = Object.keys(role.capabilities).filter(k => role.capabilities[k].length > 0).length;
                  return (
-                    <div key={role.id} className="bg-white dark:bg-slate-800 p-8 rounded-[2.5rem] border border-gray-100 dark:border-slate-700 shadow-sm hover:shadow-xl transition-all group relative overflow-hidden flex flex-col h-full">
+                    <div key={role.id} className="bg-white dark:bg-slate-800/95 p-6 sm:p-7 rounded-[2rem] border border-slate-200/80 dark:border-slate-700/80 shadow-sm hover:shadow-md transition-all group relative overflow-hidden flex flex-col h-full">
                        <div className="flex justify-between items-start mb-6">
                           <div className="p-3 bg-indigo-50 dark:bg-indigo-900/30 text-indigo-600 rounded-2xl group-hover:scale-110 transition-transform"><ShieldCheck size={28}/></div>
                           {role.isLocked && <Lock size={16} className="text-gray-400" />}
@@ -709,585 +850,929 @@ export const Management = () => {
 
       {/* HISTORY ACTIONS TAB */}
       {activeTab === 'history' && (
-         <div className="space-y-6 animate-in slide-in-from-bottom-4">
-            <div className="bg-gray-50 dark:bg-slate-900/50 p-4 rounded-[2rem] border border-gray-100 dark:border-slate-800 shadow-inner flex flex-wrap items-center gap-4">
-               <div className="relative flex-1 min-w-[300px] group">
-                  <Search className={`absolute ${isRTL ? 'right-4' : 'left-4'} top-1/2 -translate-y-1/2 text-gray-400 group-focus-within:text-indigo-500 transition-colors`} size={20} />
-                  <input 
-                    type="text" 
-                    placeholder={t('searchLogsPlaceholder')} 
-                    className={`w-full ${isRTL ? 'pr-12 pl-6' : 'pl-12 pr-6'} py-3.5 rounded-2xl border border-gray-100 dark:border-slate-700 bg-white dark:bg-slate-800 text-sm font-bold focus:ring-4 focus:ring-indigo-500/10 outline-none transition-all shadow-sm`}
-                    value={historySearchTerm}
-                    onChange={e => setHistorySearchTerm(e.target.value)}
-                  />
-               </div>
-               <select className={`h-[52px] ${isRTL ? 'pr-4 pl-10' : 'pl-4 pr-10'} rounded-2xl border border-gray-100 dark:border-slate-700 bg-white dark:bg-slate-800 text-xs font-black uppercase tracking-widest text-gray-500 outline-none cursor-pointer`} value={actionFilter} onChange={(e) => setActionFilter(e.target.value)}>
-                  <option value="All">{t('allActionsFilter')}</option>
-                  <option value="CREATE">{t('createsFilter')}</option>
-                  <option value="UPDATE">{t('updatesFilter')}</option>
-                  <option value="DELETE">{t('deletesFilter')}</option>
-                  <option value="LOGIN">{t('loginsFilter')}</option>
-               </select>
+        <div className="space-y-5 animate-in slide-in-from-bottom-4">
+          {/* Interactive KPI Summary Cards */}
+          <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
+            <button
+              type="button"
+              onClick={() => { setActionFilter('All'); setHistoryPage(1); }}
+              className={`text-start bg-white dark:bg-slate-800/95 p-4 sm:p-5 rounded-2xl border shadow-sm flex items-center justify-between gap-3 transition-all cursor-pointer group ${
+                actionFilter === 'All'
+                  ? 'border-[var(--color-primary)]/60 ring-2 ring-[var(--color-primary)]/15'
+                  : 'border-slate-200/80 dark:border-slate-700/80 hover:-translate-y-0.5 hover:shadow-md'
+              }`}
+            >
+              <div className="min-w-0">
+                <p className="text-[10px] font-black text-slate-400 uppercase tracking-widest truncate">
+                  {t('auditMetricsTotal') || 'Total Actions'}
+                </p>
+                <p className="text-2xl sm:text-3xl font-black text-slate-900 dark:text-white mt-1 tabular-nums">
+                  {historyStats.total}
+                </p>
+              </div>
+              <div className="p-3 bg-indigo-50 dark:bg-indigo-950/50 text-[var(--color-primary)] dark:text-indigo-400 rounded-xl shrink-0 group-hover:scale-105 transition-transform">
+                <History size={22} />
+              </div>
+            </button>
+
+            <button
+              type="button"
+              onClick={() => { setActionFilter(actionFilter === 'CREATE' ? 'All' : 'CREATE'); setHistoryPage(1); }}
+              className={`text-start bg-white dark:bg-slate-800/95 p-4 sm:p-5 rounded-2xl border shadow-sm flex items-center justify-between gap-3 transition-all cursor-pointer group ${
+                actionFilter === 'CREATE'
+                  ? 'border-emerald-500/60 ring-2 ring-emerald-500/15'
+                  : 'border-slate-200/80 dark:border-slate-700/80 hover:-translate-y-0.5 hover:shadow-md'
+              }`}
+            >
+              <div className="min-w-0">
+                <p className="text-[10px] font-black text-slate-400 uppercase tracking-widest truncate">
+                  {t('createsFilter') || 'Creates'}
+                </p>
+                <p className="text-2xl sm:text-3xl font-black text-emerald-600 dark:text-emerald-400 mt-1 tabular-nums">
+                  {historyStats.creates}
+                </p>
+              </div>
+              <div className="p-3 bg-emerald-50 dark:bg-emerald-950/50 text-emerald-600 dark:text-emerald-400 rounded-xl shrink-0 group-hover:scale-105 transition-transform">
+                <PlusCircle size={22} />
+              </div>
+            </button>
+
+            <button
+              type="button"
+              onClick={() => { setActionFilter(actionFilter === 'UPDATE' ? 'All' : 'UPDATE'); setHistoryPage(1); }}
+              className={`text-start bg-white dark:bg-slate-800/95 p-4 sm:p-5 rounded-2xl border shadow-sm flex items-center justify-between gap-3 transition-all cursor-pointer group ${
+                actionFilter === 'UPDATE'
+                  ? 'border-sky-500/60 ring-2 ring-sky-500/15'
+                  : 'border-slate-200/80 dark:border-slate-700/80 hover:-translate-y-0.5 hover:shadow-md'
+              }`}
+            >
+              <div className="min-w-0">
+                <p className="text-[10px] font-black text-slate-400 uppercase tracking-widest truncate">
+                  {t('updatesFilter') || 'Updates'}
+                </p>
+                <p className="text-2xl sm:text-3xl font-black text-sky-600 dark:text-sky-400 mt-1 tabular-nums">
+                  {historyStats.updates}
+                </p>
+              </div>
+              <div className="p-3 bg-sky-50 dark:bg-sky-950/50 text-sky-600 dark:text-sky-400 rounded-xl shrink-0 group-hover:scale-105 transition-transform">
+                <Pencil size={22} />
+              </div>
+            </button>
+
+            <button
+              type="button"
+              onClick={() => { setActionFilter(actionFilter === 'DELETE' ? 'All' : 'DELETE'); setHistoryPage(1); }}
+              className={`text-start bg-white dark:bg-slate-800/95 p-4 sm:p-5 rounded-2xl border shadow-sm flex items-center justify-between gap-3 transition-all cursor-pointer group ${
+                actionFilter === 'DELETE'
+                  ? 'border-rose-500/60 ring-2 ring-rose-500/15'
+                  : 'border-slate-200/80 dark:border-slate-700/80 hover:-translate-y-0.5 hover:shadow-md'
+              }`}
+            >
+              <div className="min-w-0">
+                <p className="text-[10px] font-black text-slate-400 uppercase tracking-widest truncate">
+                  {t('deletesFilter') || 'Deletes'}
+                </p>
+                <p className="text-2xl sm:text-3xl font-black text-rose-600 dark:text-rose-400 mt-1 tabular-nums">
+                  {historyStats.deletes}
+                </p>
+              </div>
+              <div className="p-3 bg-rose-50 dark:bg-rose-950/50 text-rose-600 dark:text-rose-400 rounded-xl shrink-0 group-hover:scale-105 transition-transform">
+                <Trash2 size={22} />
+              </div>
+            </button>
+          </div>
+
+          {/* Search, Filter & Export Toolbar */}
+          <div className="bg-white dark:bg-slate-800/95 p-3.5 sm:p-4 rounded-2xl border border-slate-200/80 dark:border-slate-700/80 shadow-sm flex flex-col xl:flex-row items-stretch xl:items-center justify-between gap-3">
+            <div className="relative flex-1 max-w-md group">
+              <Search className="absolute start-3.5 top-1/2 -translate-y-1/2 text-slate-400 group-focus-within:text-[var(--color-primary)] transition-colors pointer-events-none" size={16} />
+              <input
+                type="text"
+                placeholder={t('searchLogsPlaceholder')}
+                className="w-full h-10 ps-10 pe-9 rounded-xl border border-slate-200/90 dark:border-slate-700 bg-slate-50/70 dark:bg-slate-900/60 text-sm font-semibold text-slate-900 dark:text-white placeholder:text-slate-400 focus:ring-2 focus:ring-[var(--color-primary)]/20 focus:border-[var(--color-primary)] outline-none transition-all"
+                value={historySearchTerm}
+                onChange={e => { setHistorySearchTerm(e.target.value); setHistoryPage(1); }}
+              />
+              {historySearchTerm && (
+                <button
+                  type="button"
+                  onClick={() => { setHistorySearchTerm(''); setHistoryPage(1); }}
+                  className="absolute end-2.5 top-1/2 -translate-y-1/2 p-1 rounded-lg text-slate-400 hover:text-slate-600 dark:hover:text-slate-200 hover:bg-slate-200/60 dark:hover:bg-slate-700/60 transition-colors"
+                  aria-label="Clear search"
+                >
+                  <X size={14} />
+                </button>
+              )}
             </div>
 
-            <div className="bg-white dark:bg-slate-800 rounded-[2.5rem] border border-gray-100 dark:border-slate-700 shadow-sm overflow-hidden">
-               <div className="max-h-[600px] overflow-auto custom-scrollbar">
-                  <table className={`w-full ${isRTL ? 'text-right' : 'text-left'}`}>
-                     <thead className="bg-gray-50 dark:bg-slate-900/50 sticky top-0 z-10 border-b dark:border-slate-700">
-                        <tr>
-                           <th className="px-8 py-5 text-[10px] font-black text-gray-400 uppercase tracking-widest">{t('colTimestamp')}</th>
-                           <th className="px-6 py-5 text-[10px] font-black text-gray-400 uppercase tracking-widest">{t('colActor')}</th>
-                           <th className="px-6 py-5 text-[10px] font-black text-gray-400 uppercase tracking-widest text-center">{t('colActionType')}</th>
-                           <th className="px-6 py-5 text-[10px] font-black text-gray-400 uppercase tracking-widest">{t('colTargetNode')}</th>
-                           <th className="px-6 py-5 text-[10px] font-black text-gray-400 uppercase tracking-widest">{t('colDetails')}</th>
-                           <th className="px-6 py-5 text-[10px] font-black text-gray-400 uppercase tracking-widest text-center">{t('colStatus')}</th>
-                        </tr>
-                     </thead>
-                     <tbody className="divide-y divide-gray-50 dark:divide-slate-800">
-                        {filteredHistory.map(log => {
-                           const statusConfig = getStatusBadgeConfig(getLogStatus(log));
-                           const StatusIcon = statusConfig.icon;
-                           return (
-                              <tr key={log.id} className="hover:bg-gray-50 dark:hover:bg-slate-700/20 transition-colors cursor-pointer" onClick={() => setViewingLog(log)}>
-                                 <td className="px-8 py-4 text-xs font-mono font-bold text-gray-500">{log.timestamp}</td>
-                                 <td className="px-6 py-4">
-                                    <div className="flex items-center gap-2">
-                                       <UserIcon size={14} className="text-indigo-400" />
-                                       <span className="text-sm font-bold text-gray-900 dark:text-white">{log.username}</span>
-                                    </div>
-                                 </td>
-                                 <td className="px-6 py-4 text-center">
-                                    <span className={`px-3 py-1 rounded-full text-[9px] font-black uppercase tracking-widest border ${getActionStyle(log.action)}`}>
-                                       {formatActionName(log.action)}
-                                    </span>
-                                 </td>
-                                 <td className="px-6 py-4 text-xs font-bold text-gray-600 dark:text-gray-300">{log.affectedNode || t('systemRootNode')}</td>
-                                 <td className="px-6 py-4 text-xs font-medium text-gray-500 max-w-xs truncate" title={log.details}>{log.details}</td>
-                                 <td className="px-6 py-4 text-center">
-                                    <span className={`inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-[10px] font-black tracking-wide border ${statusConfig.bg}`}>
-                                       <span className={`w-1.5 h-1.5 rounded-full ${statusConfig.dot}`}></span>
-                                       <StatusIcon size={11} />
-                                       <span>{statusConfig.label}</span>
-                                    </span>
-                                 </td>
-                              </tr>
-                           );
-                        })}
-                        {filteredHistory.length === 0 && (
-                           <tr><td colSpan={6} className="py-20 text-center opacity-40"><History size={48} className="mx-auto mb-4 text-gray-300"/><p className="text-sm font-black uppercase">{t('noLogsFoundMsg')}</p></td></tr>
-                        )}
-                     </tbody>
-                  </table>
-               </div>
+            <div className="flex flex-wrap items-center gap-2">
+              <select
+                value={actionFilter}
+                onChange={e => { setActionFilter(e.target.value); setHistoryPage(1); }}
+                aria-label={t('auditActionFilter') || 'Filter by action'}
+                className="h-10 px-3 rounded-xl border border-slate-200/90 dark:border-slate-700 bg-slate-50/70 dark:bg-slate-900/60 text-xs font-bold text-slate-700 dark:text-slate-200 outline-none cursor-pointer focus:ring-2 focus:ring-[var(--color-primary)]/20 focus:border-[var(--color-primary)]"
+              >
+                <option value="All">{t('allActionsFilter')}</option>
+                <option value="CREATE">{t('createsFilter')}</option>
+                <option value="UPDATE">{t('updatesFilter')}</option>
+                <option value="DELETE">{t('deletesFilter')}</option>
+                <option value="LOGIN">{t('loginsFilter')}</option>
+                <option value="LOGOUT">LOGOUT</option>
+                <option value="PERMISSION_CHANGE">PERMISSION_CHANGE</option>
+                <option value="SECURITY_EVENT">SECURITY_EVENT</option>
+                <option value="ACCOUNT_LOCK">ACCOUNT_LOCK</option>
+              </select>
+
+              <select
+                value={historyStatusFilter}
+                onChange={e => { setHistoryStatusFilter(e.target.value as any); setHistoryPage(1); }}
+                aria-label={t('auditStatusFilter') || 'Filter by status'}
+                className="h-10 px-3 rounded-xl border border-slate-200/90 dark:border-slate-700 bg-slate-50/70 dark:bg-slate-900/60 text-xs font-bold text-slate-700 dark:text-slate-200 outline-none cursor-pointer focus:ring-2 focus:ring-[var(--color-primary)]/20 focus:border-[var(--color-primary)]"
+              >
+                <option value="All">{t('allStatuses') || 'All Statuses'}</option>
+                <option value="Success">{formatStatusName('Success')}</option>
+                <option value="Warning">{formatStatusName('Warning')}</option>
+                <option value="Failed">{formatStatusName('Failed')}</option>
+                <option value="Flagged">{formatStatusName('Flagged')}</option>
+              </select>
+
+              <button
+                type="button"
+                onClick={() => { setHistorySortDir(prev => prev === 'desc' ? 'asc' : 'desc'); setHistoryPage(1); }}
+                className="h-10 px-3.5 rounded-xl border border-slate-200/90 dark:border-slate-700 bg-slate-50/70 dark:bg-slate-900/60 hover:bg-slate-100 dark:hover:bg-slate-800 text-xs font-bold text-slate-700 dark:text-slate-200 flex items-center gap-1.5 transition-colors cursor-pointer"
+                title="Sort order"
+              >
+                <ArrowUpDown size={14} className="text-[var(--color-primary)] dark:text-indigo-400" />
+                <span>{historySortDir === 'desc' ? 'Newest' : 'Oldest'}</span>
+              </button>
+
+              <button
+                type="button"
+                onClick={handleExportHistoryCsv}
+                disabled={filteredHistory.length === 0}
+                className="h-10 px-3.5 rounded-xl border border-slate-200/90 dark:border-slate-700 bg-slate-50/70 dark:bg-slate-900/60 hover:bg-slate-100 dark:hover:bg-slate-800 disabled:opacity-40 text-xs font-black uppercase tracking-wider text-slate-700 dark:text-slate-200 flex items-center gap-1.5 transition-colors cursor-pointer disabled:cursor-not-allowed"
+              >
+                <FileDown size={14} className="text-[var(--color-primary)] dark:text-indigo-400" />
+                <span>CSV</span>
+              </button>
+
+              {(historySearchTerm || actionFilter !== 'All' || historyStatusFilter !== 'All') && (
+                <button
+                  type="button"
+                  onClick={handleResetHistoryFilters}
+                  className="h-10 px-3 rounded-xl bg-rose-50 dark:bg-rose-950/40 hover:bg-rose-100 dark:hover:bg-rose-900/50 border border-rose-200/80 dark:border-rose-800/60 text-rose-600 dark:text-rose-300 text-[11px] font-black uppercase tracking-wider flex items-center gap-1.5 transition-all cursor-pointer"
+                >
+                  <RotateCcw size={13} />
+                  <span>{t('clearAuditFilters') || 'Reset'}</span>
+                </button>
+              )}
             </div>
-         </div>
+          </div>
+
+          {/* Paginated History Actions Table */}
+          <div className="bg-white dark:bg-slate-800/95 rounded-[2rem] border border-slate-200/80 dark:border-slate-700/80 shadow-sm overflow-hidden">
+            {/* Table Meta Strip & Rows Per Page */}
+            <div className="px-5 sm:px-7 py-3.5 border-b border-slate-100 dark:border-slate-700/70 bg-slate-50/70 dark:bg-slate-900/40 flex flex-wrap items-center justify-between gap-3">
+              <div className="flex items-center gap-2.5 text-xs font-bold text-slate-700 dark:text-slate-200">
+                <History size={15} className="text-[var(--color-primary)] dark:text-indigo-400 shrink-0" />
+                <span>{t('historyActionsTab')}</span>
+                <span aria-hidden="true" className="text-slate-300 dark:text-slate-600">·</span>
+                <span className="font-mono text-slate-500 dark:text-slate-400 tabular-nums">
+                  {filteredHistory.length === 0
+                    ? '0'
+                    : `${(historyPage - 1) * historyPageSize + 1}–${Math.min(filteredHistory.length, historyPage * historyPageSize)}`}{' '}
+                  / {filteredHistory.length}
+                </span>
+              </div>
+
+              <div className="flex items-center gap-2">
+                <span className="text-[10px] font-black uppercase tracking-widest text-slate-400">Rows:</span>
+                <select
+                  value={historyPageSize}
+                  onChange={e => { setHistoryPageSize(Number(e.target.value)); setHistoryPage(1); }}
+                  aria-label="Rows per page"
+                  className="h-8 px-2.5 rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 text-xs font-bold text-slate-700 dark:text-slate-200 outline-none cursor-pointer tabular-nums"
+                >
+                  <option value={10}>10</option>
+                  <option value={15}>15</option>
+                  <option value={25}>25</option>
+                  <option value={50}>50</option>
+                </select>
+              </div>
+            </div>
+
+            <div className="overflow-x-auto">
+              <table className={`w-full ${isRTL ? 'text-right' : 'text-left'}`}>
+                <thead className="bg-slate-50/90 dark:bg-slate-900/50 border-b border-slate-200/70 dark:border-slate-700/70">
+                  <tr>
+                    <th className="px-5 sm:px-7 py-4 text-[10px] font-black text-slate-500 dark:text-slate-400 uppercase tracking-[0.15em]">{t('colTimestamp')}</th>
+                    <th className="px-5 py-4 text-[10px] font-black text-slate-500 dark:text-slate-400 uppercase tracking-[0.15em]">{t('colActor')}</th>
+                    <th className="px-5 py-4 text-[10px] font-black text-slate-500 dark:text-slate-400 uppercase tracking-[0.15em]">{t('colActionType')}</th>
+                    <th className="px-5 py-4 text-[10px] font-black text-slate-500 dark:text-slate-400 uppercase tracking-[0.15em]">{t('colTargetNode')}</th>
+                    <th className="px-5 py-4 text-[10px] font-black text-slate-500 dark:text-slate-400 uppercase tracking-[0.15em]">{t('colDetails')}</th>
+                    <th className="px-5 py-4 text-[10px] font-black text-slate-500 dark:text-slate-400 uppercase tracking-[0.15em] text-center">{t('colStatus')}</th>
+                    <th className="px-5 sm:px-7 py-4 text-[10px] font-black text-slate-500 dark:text-slate-400 uppercase tracking-[0.15em] text-center">Inspect</th>
+                  </tr>
+                </thead>
+                <tbody className="divide-y divide-slate-100 dark:divide-slate-700/60">
+                  {paginatedHistory.map(log => {
+                    const statusConfig = getStatusBadgeConfig(getLogStatus(log));
+                    const StatusIcon = statusConfig.icon;
+                    const ActionIcon = getActionIcon(log.action);
+                    return (
+                      <tr
+                        key={log.id}
+                        className="hover:bg-slate-50/80 dark:hover:bg-slate-700/25 transition-colors cursor-pointer group"
+                        onClick={() => setViewingLog(log)}
+                      >
+                        <td className="px-5 sm:px-7 py-3.5 whitespace-nowrap">
+                          <div className="flex items-center gap-2 text-xs font-mono font-bold text-slate-600 dark:text-slate-300 tabular-nums">
+                            <Clock size={13} className="text-slate-400 group-hover:text-[var(--color-primary)] transition-colors shrink-0" />
+                            <span>{log.timestamp}</span>
+                          </div>
+                        </td>
+
+                        <td className="px-5 py-3.5 whitespace-nowrap">
+                          <div className="flex items-center gap-2.5">
+                            <div className="w-8 h-8 rounded-lg bg-indigo-50 dark:bg-indigo-950/50 border border-indigo-200/70 dark:border-indigo-800/50 text-[var(--color-primary)] dark:text-indigo-300 flex items-center justify-center font-black text-[11px] shrink-0">
+                              {(log.username || 'U').slice(0, 2).toUpperCase()}
+                            </div>
+                            <div className="min-w-0">
+                              <p className="text-sm font-bold text-slate-900 dark:text-white leading-tight truncate max-w-[140px]">
+                                {log.username}
+                              </p>
+                              <p className="text-[10px] font-mono text-slate-400 tabular-nums">
+                                {log.ipAddress || '127.0.0.1'}
+                              </p>
+                            </div>
+                          </div>
+                        </td>
+
+                        <td className="px-5 py-3.5 whitespace-nowrap">
+                          <span className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg text-[10px] font-black uppercase tracking-wider border ${getActionStyle(log.action)}`}>
+                            <ActionIcon size={11} />
+                            <span>{formatActionName(log.action)}</span>
+                          </span>
+                        </td>
+
+                        <td className="px-5 py-3.5 whitespace-nowrap">
+                          <span className="inline-flex items-center px-2.5 py-1 rounded-lg bg-slate-100 dark:bg-slate-900/70 border border-slate-200/70 dark:border-slate-700/70 text-[11px] font-mono font-bold text-slate-600 dark:text-slate-300">
+                            {log.affectedNode || t('systemRootNode')}
+                          </span>
+                        </td>
+
+                        <td className="px-5 py-3.5 max-w-xs">
+                          <p className="text-xs font-medium text-slate-600 dark:text-slate-300 line-clamp-1" title={log.details}>
+                            {log.details}
+                          </p>
+                        </td>
+
+                        <td className="px-5 py-3.5 whitespace-nowrap text-center">
+                          <span className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg text-[10px] font-black uppercase tracking-wider border ${statusConfig.bg}`}>
+                            <StatusIcon size={11} />
+                            <span>{statusConfig.label}</span>
+                          </span>
+                        </td>
+
+                        <td className="px-5 sm:px-7 py-3.5 whitespace-nowrap text-center" onClick={e => e.stopPropagation()}>
+                          <button
+                            type="button"
+                            onClick={() => setViewingLog(log)}
+                            className="p-2 rounded-xl text-slate-400 hover:text-[var(--color-primary)] hover:bg-indigo-50 dark:hover:bg-indigo-950/40 transition-colors cursor-pointer"
+                            title="Inspect Log"
+                          >
+                            <Eye size={16} />
+                          </button>
+                        </td>
+                      </tr>
+                    );
+                  })}
+
+                  {paginatedHistory.length === 0 && (
+                    <tr>
+                      <td colSpan={7} className="py-20 text-center">
+                        <div className="w-16 h-16 rounded-2xl bg-slate-50 dark:bg-slate-900/60 border border-slate-200/70 dark:border-slate-700/70 flex items-center justify-center mx-auto mb-3">
+                          <History size={28} className="text-slate-300 dark:text-slate-600" />
+                        </div>
+                        <p className="text-sm font-black text-slate-600 dark:text-slate-300 uppercase">
+                          {t('noLogsFoundMsg')}
+                        </p>
+                        {(historySearchTerm || actionFilter !== 'All' || historyStatusFilter !== 'All') && (
+                          <button
+                            type="button"
+                            onClick={handleResetHistoryFilters}
+                            className="mt-3 px-4 py-2 rounded-xl bg-indigo-50 dark:bg-indigo-950/40 border border-indigo-200/70 dark:border-indigo-800/50 text-[var(--color-primary)] dark:text-indigo-300 text-xs font-black uppercase tracking-wider hover:bg-indigo-100 transition-colors cursor-pointer"
+                          >
+                            {t('clearAuditFilters') || 'Reset Filters'}
+                          </button>
+                        )}
+                      </td>
+                    </tr>
+                  )}
+                </tbody>
+              </table>
+            </div>
+
+            {/* Pagination Footer */}
+            {filteredHistory.length > 0 && (
+              <div className="px-5 sm:px-7 py-4 border-t border-slate-100 dark:border-slate-700/70 bg-slate-50/70 dark:bg-slate-900/40 flex flex-wrap items-center justify-between gap-4">
+                <div className="text-xs font-bold text-slate-500 dark:text-slate-400 tabular-nums">
+                  Page {historyPage} of {totalHistoryPages} · Showing{' '}
+                  {Math.min(filteredHistory.length, (historyPage - 1) * historyPageSize + 1)}–
+                  {Math.min(filteredHistory.length, historyPage * historyPageSize)} of {filteredHistory.length} records
+                </div>
+
+                {totalHistoryPages > 1 && (
+                  <div className="flex items-center gap-1.5">
+                    <button
+                      type="button"
+                      disabled={historyPage === 1}
+                      onClick={() => setHistoryPage(prev => Math.max(1, prev - 1))}
+                      className="p-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 disabled:opacity-35 disabled:cursor-not-allowed hover:bg-slate-50 dark:hover:bg-slate-700 text-slate-600 dark:text-slate-300 transition-colors cursor-pointer"
+                      aria-label="Previous page"
+                    >
+                      <ChevronLeft size={16} />
+                    </button>
+
+                    {Array.from({ length: Math.min(5, totalHistoryPages) }, (_, i) => {
+                      const startPage = totalHistoryPages > 5
+                        ? Math.max(1, Math.min(historyPage - 2, totalHistoryPages - 4))
+                        : 1;
+                      const pageNum = startPage + i;
+                      return (
+                        <button
+                          key={pageNum}
+                          type="button"
+                          onClick={() => setHistoryPage(pageNum)}
+                          className={`w-9 h-9 rounded-xl text-xs font-black tabular-nums transition-all cursor-pointer ${
+                            historyPage === pageNum
+                              ? 'bg-[var(--color-primary)] text-white shadow-sm'
+                              : 'bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-slate-600 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-slate-700'
+                          }`}
+                        >
+                          {pageNum}
+                        </button>
+                      );
+                    })}
+
+                    <button
+                      type="button"
+                      disabled={historyPage === totalHistoryPages}
+                      onClick={() => setHistoryPage(prev => Math.min(totalHistoryPages, prev + 1))}
+                      className="p-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 disabled:opacity-35 disabled:cursor-not-allowed hover:bg-slate-50 dark:hover:bg-slate-700 text-slate-600 dark:text-slate-300 transition-colors cursor-pointer"
+                      aria-label="Next page"
+                    >
+                      <ChevronRight size={16} />
+                    </button>
+                  </div>
+                )}
+              </div>
+            )}
+          </div>
+        </div>
       )}
 
       {/* SECURITY AUDIT TAB */}
       {activeTab === 'audit' && (
-         <div className="space-y-8 animate-in slide-in-from-right-4">
-            {/* Top Interactive Metric Summary Cards */}
-            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
-               {/* Total Logs */}
-               <div 
-                  onClick={() => { setAuditStatusFilter('All'); setAuditPage(1); }}
-                  className={`p-6 rounded-[2rem] border transition-all cursor-pointer ${auditStatusFilter === 'All' ? 'bg-indigo-600 text-white border-indigo-500 shadow-lg shadow-indigo-500/20' : 'bg-white dark:bg-slate-800 text-gray-900 dark:text-white border-gray-100 dark:border-slate-700 hover:border-indigo-300'}`}
-               >
-                  <div className="flex items-center justify-between mb-3">
-                     <span className={`text-[10px] font-black uppercase tracking-widest ${auditStatusFilter === 'All' ? 'text-indigo-200' : 'text-gray-400'}`}>
-                        {t('auditMetricsTotal')}
-                     </span>
-                     <div className={`p-2.5 rounded-xl ${auditStatusFilter === 'All' ? 'bg-white/10 text-white' : 'bg-indigo-50 dark:bg-indigo-900/30 text-indigo-600 dark:text-indigo-400'}`}>
-                        <Activity size={18} />
-                     </div>
-                  </div>
-                  <div className="text-3xl font-black">{auditMetrics.total}</div>
-                  <p className={`text-xs mt-1 font-medium ${auditStatusFilter === 'All' ? 'text-indigo-100' : 'text-gray-400'}`}>
-                     {t('auditLiveMonitoring')}
-                  </p>
-               </div>
+        <div className="space-y-5 animate-in slide-in-from-right-4">
+          {/* Interactive Security Telemetry KPI Cards */}
+          <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
+            <button
+              type="button"
+              onClick={() => { setAuditStatusFilter('All'); setAuditPage(1); }}
+              className={`text-start bg-white dark:bg-slate-800/95 p-4 sm:p-5 rounded-2xl border shadow-sm flex items-center justify-between gap-3 transition-all cursor-pointer group ${
+                auditStatusFilter === 'All'
+                  ? 'border-[var(--color-primary)]/60 ring-2 ring-[var(--color-primary)]/15'
+                  : 'border-slate-200/80 dark:border-slate-700/80 hover:-translate-y-0.5 hover:shadow-md'
+              }`}
+            >
+              <div className="min-w-0">
+                <p className="text-[10px] font-black text-slate-400 uppercase tracking-widest truncate">
+                  {t('auditMetricsTotal')}
+                </p>
+                <p className="text-2xl sm:text-3xl font-black text-slate-900 dark:text-white mt-1 tabular-nums">
+                  {auditMetrics.total}
+                </p>
+                <p className="text-[11px] text-slate-400 font-medium mt-0.5 truncate">
+                  {t('auditLiveMonitoring')}
+                </p>
+              </div>
+              <div className="p-3 bg-indigo-50 dark:bg-indigo-950/50 text-[var(--color-primary)] dark:text-indigo-400 rounded-xl shrink-0 group-hover:scale-105 transition-transform">
+                <Activity size={22} />
+              </div>
+            </button>
 
-               {/* Success */}
-               <div 
-                  onClick={() => { setAuditStatusFilter(auditStatusFilter === 'Success' ? 'All' : 'Success'); setAuditPage(1); }}
-                  className={`p-6 rounded-[2rem] border transition-all cursor-pointer ${auditStatusFilter === 'Success' ? 'bg-emerald-600 text-white border-emerald-500 shadow-lg shadow-emerald-500/20' : 'bg-white dark:bg-slate-800 text-gray-900 dark:text-white border-gray-100 dark:border-slate-700 hover:border-emerald-300'}`}
-               >
-                  <div className="flex items-center justify-between mb-3">
-                     <span className={`text-[10px] font-black uppercase tracking-widest ${auditStatusFilter === 'Success' ? 'text-emerald-100' : 'text-gray-400'}`}>
-                        {t('auditMetricsSuccess')}
-                     </span>
-                     <div className={`p-2.5 rounded-xl ${auditStatusFilter === 'Success' ? 'bg-white/10 text-white' : 'bg-emerald-50 dark:bg-emerald-900/30 text-emerald-600 dark:text-emerald-400'}`}>
-                        <CheckCircle2 size={18} />
-                     </div>
-                  </div>
-                  <div className="flex items-baseline gap-2">
-                     <span className="text-3xl font-black">{auditMetrics.success}</span>
-                     <span className={`text-xs font-black px-2 py-0.5 rounded-full ${auditStatusFilter === 'Success' ? 'bg-white/20 text-white' : 'bg-emerald-100 dark:bg-emerald-900/50 text-emerald-700 dark:text-emerald-300'}`}>
-                        {auditMetrics.successRate}%
-                     </span>
-                  </div>
-                  <p className={`text-xs mt-1 font-medium ${auditStatusFilter === 'Success' ? 'text-emerald-100' : 'text-gray-400'}`}>
-                     Verified valid operations
-                  </p>
-               </div>
+            <button
+              type="button"
+              onClick={() => { setAuditStatusFilter(auditStatusFilter === 'Success' ? 'All' : 'Success'); setAuditPage(1); }}
+              className={`text-start bg-white dark:bg-slate-800/95 p-4 sm:p-5 rounded-2xl border shadow-sm flex items-center justify-between gap-3 transition-all cursor-pointer group ${
+                auditStatusFilter === 'Success'
+                  ? 'border-emerald-500/60 ring-2 ring-emerald-500/15'
+                  : 'border-slate-200/80 dark:border-slate-700/80 hover:-translate-y-0.5 hover:shadow-md'
+              }`}
+            >
+              <div className="min-w-0">
+                <p className="text-[10px] font-black text-slate-400 uppercase tracking-widest truncate">
+                  {t('auditMetricsSuccess')}
+                </p>
+                <div className="flex items-baseline gap-2 mt-1">
+                  <span className="text-2xl sm:text-3xl font-black text-emerald-600 dark:text-emerald-400 tabular-nums">
+                    {auditMetrics.success}
+                  </span>
+                  <span className="px-2 py-0.5 rounded-md text-[10px] font-black tabular-nums bg-emerald-50 dark:bg-emerald-950/50 text-emerald-700 dark:text-emerald-300 border border-emerald-200/70 dark:border-emerald-800/50">
+                    {auditMetrics.successRate}%
+                  </span>
+                </div>
+                <p className="text-[11px] text-slate-400 font-medium mt-0.5 truncate">
+                  Verified operations
+                </p>
+              </div>
+              <div className="p-3 bg-emerald-50 dark:bg-emerald-950/50 text-emerald-600 dark:text-emerald-400 rounded-xl shrink-0 group-hover:scale-105 transition-transform">
+                <CheckCircle2 size={22} />
+              </div>
+            </button>
 
-               {/* Warnings */}
-               <div 
-                  onClick={() => { setAuditStatusFilter(auditStatusFilter === 'Warning' ? 'All' : 'Warning'); setAuditPage(1); }}
-                  className={`p-6 rounded-[2rem] border transition-all cursor-pointer ${auditStatusFilter === 'Warning' ? 'bg-amber-600 text-white border-amber-500 shadow-lg shadow-amber-500/20' : 'bg-white dark:bg-slate-800 text-gray-900 dark:text-white border-gray-100 dark:border-slate-700 hover:border-amber-300'}`}
-               >
-                  <div className="flex items-center justify-between mb-3">
-                     <span className={`text-[10px] font-black uppercase tracking-widest ${auditStatusFilter === 'Warning' ? 'text-amber-100' : 'text-gray-400'}`}>
-                        {t('auditMetricsWarnings')}
-                     </span>
-                     <div className={`p-2.5 rounded-xl ${auditStatusFilter === 'Warning' ? 'bg-white/10 text-white' : 'bg-amber-50 dark:bg-amber-900/30 text-amber-600 dark:text-amber-400'}`}>
-                        <AlertTriangle size={18} />
-                     </div>
-                  </div>
-                  <div className="text-3xl font-black">{auditMetrics.warning}</div>
-                  <p className={`text-xs mt-1 font-medium ${auditStatusFilter === 'Warning' ? 'text-amber-100' : 'text-gray-400'}`}>
-                     Locks & privilege changes
-                  </p>
-               </div>
+            <button
+              type="button"
+              onClick={() => { setAuditStatusFilter(auditStatusFilter === 'Warning' ? 'All' : 'Warning'); setAuditPage(1); }}
+              className={`text-start bg-white dark:bg-slate-800/95 p-4 sm:p-5 rounded-2xl border shadow-sm flex items-center justify-between gap-3 transition-all cursor-pointer group ${
+                auditStatusFilter === 'Warning'
+                  ? 'border-amber-500/60 ring-2 ring-amber-500/15'
+                  : 'border-slate-200/80 dark:border-slate-700/80 hover:-translate-y-0.5 hover:shadow-md'
+              }`}
+            >
+              <div className="min-w-0">
+                <p className="text-[10px] font-black text-slate-400 uppercase tracking-widest truncate">
+                  {t('auditMetricsWarnings')}
+                </p>
+                <p className="text-2xl sm:text-3xl font-black text-amber-600 dark:text-amber-400 mt-1 tabular-nums">
+                  {auditMetrics.warning}
+                </p>
+                <p className="text-[11px] text-slate-400 font-medium mt-0.5 truncate">
+                  Locks & privilege changes
+                </p>
+              </div>
+              <div className="p-3 bg-amber-50 dark:bg-amber-950/50 text-amber-600 dark:text-amber-400 rounded-xl shrink-0 group-hover:scale-105 transition-transform">
+                <AlertTriangle size={22} />
+              </div>
+            </button>
 
-               {/* Flagged / Incidents */}
-               <div 
-                  onClick={() => { setAuditStatusFilter(auditStatusFilter === 'Flagged' ? 'All' : 'Flagged'); setAuditPage(1); }}
-                  className={`p-6 rounded-[2rem] border transition-all cursor-pointer ${auditStatusFilter === 'Flagged' ? 'bg-rose-600 text-white border-rose-500 shadow-lg shadow-rose-500/20' : 'bg-white dark:bg-slate-800 text-gray-900 dark:text-white border-gray-100 dark:border-slate-700 hover:border-rose-300'}`}
-               >
-                  <div className="flex items-center justify-between mb-3">
-                     <span className={`text-[10px] font-black uppercase tracking-widest ${auditStatusFilter === 'Flagged' ? 'text-rose-100' : 'text-gray-400'}`}>
-                        {t('auditMetricsFlagged')}
-                     </span>
-                     <div className={`p-2.5 rounded-xl ${auditStatusFilter === 'Flagged' ? 'bg-white/10 text-white' : 'bg-rose-50 dark:bg-rose-900/30 text-rose-600 dark:text-rose-400'}`}>
-                        <ShieldAlert size={18} />
-                     </div>
-                  </div>
-                  <div className="text-3xl font-black">{auditMetrics.flagged + auditMetrics.failed}</div>
-                  <p className={`text-xs mt-1 font-medium ${auditStatusFilter === 'Flagged' ? 'text-rose-100' : 'text-gray-400'}`}>
-                     High risk & deletes
-                  </p>
-               </div>
-            </div>
+            <button
+              type="button"
+              onClick={() => { setAuditStatusFilter(auditStatusFilter === 'Incidents' ? 'All' : 'Incidents'); setAuditPage(1); }}
+              className={`text-start bg-white dark:bg-slate-800/95 p-4 sm:p-5 rounded-2xl border shadow-sm flex items-center justify-between gap-3 transition-all cursor-pointer group ${
+                auditStatusFilter === 'Incidents' || auditStatusFilter === 'Flagged' || auditStatusFilter === 'Failed'
+                  ? 'border-rose-500/60 ring-2 ring-rose-500/15'
+                  : 'border-slate-200/80 dark:border-slate-700/80 hover:-translate-y-0.5 hover:shadow-md'
+              }`}
+            >
+              <div className="min-w-0">
+                <p className="text-[10px] font-black text-slate-400 uppercase tracking-widest truncate">
+                  {t('auditMetricsFlagged')}
+                </p>
+                <p className="text-2xl sm:text-3xl font-black text-rose-600 dark:text-rose-400 mt-1 tabular-nums">
+                  {auditMetrics.flagged + auditMetrics.failed}
+                </p>
+                <p className="text-[11px] text-slate-400 font-medium mt-0.5 truncate">
+                  High risk & deletes
+                </p>
+              </div>
+              <div className="p-3 bg-rose-50 dark:bg-rose-950/50 text-rose-600 dark:text-rose-400 rounded-xl shrink-0 group-hover:scale-105 transition-transform">
+                <ShieldAlert size={22} />
+              </div>
+            </button>
+          </div>
 
-            {/* High Priority Critical Strip (if any exist) */}
-            {securityLogs.length > 0 && (
-               <div className="bg-gradient-to-r from-slate-900 via-indigo-950 to-slate-900 text-white p-6 rounded-[2rem] border border-indigo-900/50 shadow-xl">
-                  <div className="flex flex-wrap items-center justify-between gap-4 mb-4">
-                     <div className="flex items-center gap-3">
-                        <div className="p-2 bg-rose-500/20 border border-rose-500/30 rounded-xl text-rose-400">
-                           <AlertCircle size={20} />
-                        </div>
-                        <div>
-                           <h4 className="text-sm font-black tracking-wide flex items-center gap-2">
-                              {t('highPriorityEventsHeader')}
-                              <span className="px-2 py-0.5 rounded-full text-[10px] bg-rose-500 text-white font-black">{securityLogs.length}</span>
-                           </h4>
-                           <p className="text-xs text-slate-400">{t('securityConsoleDesc')}</p>
-                        </div>
-                     </div>
-                     <div className="flex items-center gap-3">
-                        <span className="px-3 py-1.5 rounded-xl bg-emerald-500/20 text-emerald-400 border border-emerald-500/30 text-xs font-bold flex items-center gap-1.5">
-                           <span className="w-2 h-2 rounded-full bg-emerald-400 animate-ping"></span>
-                           {t('monitoringActiveBadge')}
-                        </span>
-                     </div>
-                  </div>
-                  <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-3">
-                     {securityLogs.slice(0, 3).map(log => {
-                        const statusConfig = getStatusBadgeConfig(getLogStatus(log));
-                        const StatusIcon = statusConfig.icon;
-                        return (
-                           <div 
-                              key={log.id} 
-                              onClick={() => setViewingLog(log)}
-                              className="p-3.5 rounded-2xl bg-white/5 hover:bg-white/10 border border-white/10 transition-all cursor-pointer flex items-start gap-3 group"
-                           >
-                              <div className="p-2 rounded-xl bg-slate-800 text-slate-300 group-hover:text-white shrink-0 mt-0.5">
-                                 <StatusIcon size={16} />
-                              </div>
-                              <div className="min-w-0 flex-1">
-                                 <div className="flex items-center justify-between gap-2 mb-1">
-                                    <span className="text-xs font-bold text-white truncate">@{log.username}</span>
-                                    <span className="text-[10px] font-mono text-slate-400 shrink-0">{log.timestamp}</span>
-                                 </div>
-                                 <p className="text-xs text-slate-300 line-clamp-1">{log.details}</p>
-                              </div>
-                           </div>
-                        );
-                     })}
-                  </div>
-               </div>
-            )}
-
-            {/* Main Search & Multi-Filter Control Console */}
-            <div className="bg-white dark:bg-slate-800 p-6 rounded-[2.5rem] border border-gray-100 dark:border-slate-700 shadow-sm space-y-4">
-               <div className="flex flex-col lg:flex-row items-stretch lg:items-center justify-between gap-4">
-                  {/* Search Input */}
-                  <div className="relative flex-1 group">
-                     <Search className={`absolute ${isRTL ? 'right-4' : 'left-4'} top-1/2 -translate-y-1/2 text-gray-400 group-focus-within:text-indigo-500 transition-colors`} size={20} />
-                     <input 
-                        type="text" 
-                        placeholder={t('searchAuditLogsPlaceholder')} 
-                        className={`w-full ${isRTL ? 'pr-12 pl-10' : 'pl-12 pr-10'} py-3.5 rounded-2xl border border-gray-200 dark:border-slate-700 bg-gray-50/50 dark:bg-slate-900/50 text-sm font-bold focus:ring-4 focus:ring-indigo-500/10 focus:border-indigo-500 outline-none transition-all`}
-                        value={auditSearchTerm}
-                        onChange={e => { setAuditSearchTerm(e.target.value); setAuditPage(1); }}
-                     />
-                     {auditSearchTerm && (
-                        <button 
-                           onClick={() => setAuditSearchTerm('')}
-                           className={`absolute ${isRTL ? 'left-3' : 'right-3'} top-1/2 -translate-y-1/2 p-1 text-gray-400 hover:text-gray-600 dark:hover:text-gray-200`}
-                        >
-                           <XCircle size={16} />
-                        </button>
-                     )}
-                  </div>
-
-                  {/* Actions Right */}
-                  <div className="flex flex-wrap items-center gap-3">
-                     {/* Export CSV */}
-                     <button
-                        onClick={handleExportCsv}
-                        className="px-5 py-3.5 rounded-2xl bg-gray-100 dark:bg-slate-700 hover:bg-gray-200 dark:hover:bg-slate-600 text-gray-700 dark:text-gray-200 text-xs font-black uppercase tracking-wider flex items-center gap-2 transition-all shadow-sm active:scale-95"
-                        title={t('exportAuditCsvBtn')}
-                     >
-                        <FileDown size={16} className="text-indigo-500" />
-                        <span>{t('exportAuditCsvBtn')}</span>
-                     </button>
-
-                     {/* Reset Filters (conditional) */}
-                     {(auditSearchTerm || auditStatusFilter !== 'All' || auditActionFilter !== 'All' || auditEntityFilter !== 'All' || auditTimeRange !== 'all') && (
-                        <button
-                           onClick={handleResetAuditFilters}
-                           className="px-4 py-3.5 rounded-2xl bg-rose-50 dark:bg-rose-950/40 hover:bg-rose-100 dark:hover:bg-rose-900/50 text-rose-600 dark:text-rose-400 border border-rose-200 dark:border-rose-800 text-xs font-black uppercase tracking-wider flex items-center gap-1.5 transition-all"
-                        >
-                           <RotateCcw size={14} />
-                           <span>{t('clearAuditFilters')}</span>
-                        </button>
-                     )}
-                  </div>
-               </div>
-
-               {/* Filter Dropdown Bar */}
-               <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-3 pt-2 border-t border-gray-100 dark:border-slate-700/60">
-                  {/* Status Filter */}
-                  <div className="space-y-1">
-                     <label className="text-[10px] font-black uppercase tracking-widest text-gray-400 flex items-center gap-1">
-                        <Filter size={10} /> {t('auditStatusFilter')}
-                     </label>
-                     <select 
-                        value={auditStatusFilter} 
-                        onChange={e => { setAuditStatusFilter(e.target.value as any); setAuditPage(1); }}
-                        className="w-full h-11 px-3 rounded-xl border border-gray-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-xs font-bold text-gray-700 dark:text-gray-200 outline-none cursor-pointer focus:border-indigo-500"
-                     >
-                        <option value="All">{t('allStatuses')}</option>
-                        <option value="Success">● {t('statusSuccess')}</option>
-                        <option value="Warning">● {t('statusWarning')}</option>
-                        <option value="Failed">● {t('statusFailed')}</option>
-                        <option value="Flagged">● {t('statusFlagged')}</option>
-                     </select>
-                  </div>
-
-                  {/* Action Category Filter */}
-                  <div className="space-y-1">
-                     <label className="text-[10px] font-black uppercase tracking-widest text-gray-400 flex items-center gap-1">
-                        <Activity size={10} /> {t('auditActionFilter')}
-                     </label>
-                     <select 
-                        value={auditActionFilter} 
-                        onChange={e => { setAuditActionFilter(e.target.value); setAuditPage(1); }}
-                        className="w-full h-11 px-3 rounded-xl border border-gray-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-xs font-bold text-gray-700 dark:text-gray-200 outline-none cursor-pointer focus:border-indigo-500"
-                     >
-                        <option value="All">{t('allActionsFilter')}</option>
-                        <option value="CREATE">{t('createsFilter')} (CREATE)</option>
-                        <option value="UPDATE">{t('updatesFilter')} (UPDATE)</option>
-                        <option value="DELETE">{t('deletesFilter')} (DELETE)</option>
-                        <option value="LOGIN">{t('loginsFilter')} (LOGIN)</option>
-                        <option value="LOGOUT">LOGOUT</option>
-                        <option value="PERMISSION_CHANGE">PERMISSION_CHANGE</option>
-                        <option value="SECURITY_EVENT">SECURITY_EVENT</option>
-                        <option value="ACCOUNT_LOCK">ACCOUNT_LOCK</option>
-                     </select>
-                  </div>
-
-                  {/* Module / Entity Filter */}
-                  <div className="space-y-1">
-                     <label className="text-[10px] font-black uppercase tracking-widest text-gray-400 flex items-center gap-1">
-                        <Building2 size={10} /> {t('auditEntityFilter')}
-                     </label>
-                     <select 
-                        value={auditEntityFilter} 
-                        onChange={e => { setAuditEntityFilter(e.target.value); setAuditPage(1); }}
-                        className="w-full h-11 px-3 rounded-xl border border-gray-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-xs font-bold text-gray-700 dark:text-gray-200 outline-none cursor-pointer focus:border-indigo-500"
-                     >
-                        <option value="All">{t('allModules')}</option>
-                        {uniqueEntities.map(ent => (
-                           <option key={ent} value={ent}>{ent}</option>
-                        ))}
-                     </select>
-                  </div>
-
-                  {/* Time Range Filter */}
-                  <div className="space-y-1">
-                     <label className="text-[10px] font-black uppercase tracking-widest text-gray-400 flex items-center gap-1">
-                        <Calendar size={10} /> Time Horizon
-                     </label>
-                     <select 
-                        value={auditTimeRange} 
-                        onChange={e => { setAuditTimeRange(e.target.value as any); setAuditPage(1); }}
-                        className="w-full h-11 px-3 rounded-xl border border-gray-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-xs font-bold text-gray-700 dark:text-gray-200 outline-none cursor-pointer focus:border-indigo-500"
-                     >
-                        <option value="all">All Time</option>
-                        <option value="today">Today (24h)</option>
-                        <option value="week">Past 7 Days</option>
-                        <option value="month">Past 30 Days</option>
-                     </select>
-                  </div>
-
-                  {/* Sort Direction Toggle */}
-                  <div className="space-y-1">
-                     <label className="text-[10px] font-black uppercase tracking-widest text-gray-400 flex items-center gap-1">
-                        <ArrowUpDown size={10} /> Sorting
-                     </label>
-                     <button
-                        onClick={() => setAuditSortDirection(prev => prev === 'desc' ? 'asc' : 'desc')}
-                        className="w-full h-11 px-3 rounded-xl border border-gray-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-xs font-bold text-gray-700 dark:text-gray-200 flex items-center justify-between hover:bg-gray-50 dark:hover:bg-slate-800 transition-colors"
-                     >
-                        <span>{auditSortDirection === 'desc' ? 'Newest First' : 'Oldest First'}</span>
-                        <ArrowUpDown size={14} className="text-gray-400" />
-                     </button>
-                  </div>
-               </div>
-            </div>
-
-            {/* Searchable Audit Log Table Container */}
-            <div className="bg-white dark:bg-slate-800 rounded-[2.5rem] border border-gray-100 dark:border-slate-700 shadow-sm overflow-hidden">
-               {/* Table Header Summary */}
-               <div className="px-8 py-5 border-b dark:border-slate-700 bg-slate-50/80 dark:bg-slate-900/50 flex flex-wrap items-center justify-between gap-4">
+          {/* High Priority Security Events Console */}
+          {securityLogs.length > 0 && (
+            <div className="bg-white dark:bg-slate-800/95 rounded-[2rem] border border-slate-200/80 dark:border-slate-700/80 shadow-sm overflow-hidden">
+              <div className="h-1 w-full bg-gradient-to-r from-rose-500 via-amber-500 to-[var(--color-primary)] opacity-90" />
+              <div className="p-5 sm:p-6">
+                <div className="flex flex-wrap items-center justify-between gap-3 mb-4">
                   <div className="flex items-center gap-3">
-                     <div className="p-2 bg-indigo-50 dark:bg-indigo-900/30 rounded-xl text-indigo-600 dark:text-indigo-400">
-                        <History size={18} />
-                     </div>
-                     <div>
-                        <h4 className="text-xs font-black uppercase tracking-widest text-gray-800 dark:text-white">
-                           {t('auditLiveMonitoring')}
+                    <div className="w-10 h-10 rounded-xl bg-rose-50 dark:bg-rose-950/50 border border-rose-200/70 dark:border-rose-800/50 text-rose-600 dark:text-rose-400 flex items-center justify-center shrink-0">
+                      <AlertCircle size={20} />
+                    </div>
+                    <div>
+                      <div className="flex items-center gap-2">
+                        <h4 className="text-sm font-black text-slate-900 dark:text-white tracking-tight">
+                          {t('highPriorityEventsHeader')}
                         </h4>
-                        <p className="text-[11px] font-bold text-gray-400">
-                           {t('auditShowingCount', { shown: filteredAuditLogs.length, total: auditLogs.length })}
-                        </p>
-                     </div>
+                        <span className="px-2 py-0.5 rounded-lg text-[10px] font-black tabular-nums bg-rose-50 dark:bg-rose-950/60 text-rose-700 dark:text-rose-300 border border-rose-200/70 dark:border-rose-800/50">
+                          {securityLogs.length}
+                        </span>
+                      </div>
+                      <p className="text-xs text-slate-500 dark:text-slate-400 mt-0.5">{t('securityConsoleDesc')}</p>
+                    </div>
                   </div>
+                  <span className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-emerald-50 dark:bg-emerald-950/40 text-emerald-700 dark:text-emerald-300 border border-emerald-200/70 dark:border-emerald-800/50 text-[11px] font-black uppercase tracking-wider">
+                    <ShieldCheck size={14} />
+                    <span>{t('monitoringActiveBadge')}</span>
+                  </span>
+                </div>
 
-                  {/* Page Size Selector */}
-                  <div className="flex items-center gap-2">
-                     <span className="text-[10px] font-black uppercase tracking-widest text-gray-400">Rows:</span>
-                     <select
-                        value={auditPageSize}
-                        onChange={e => { setAuditPageSize(Number(e.target.value)); setAuditPage(1); }}
-                        className="h-8 px-2 rounded-lg border border-gray-200 dark:border-slate-700 bg-white dark:bg-slate-800 text-xs font-bold text-gray-700 dark:text-gray-300 outline-none"
-                     >
-                        <option value={10}>10</option>
-                        <option value={15}>15</option>
-                        <option value={25}>25</option>
-                        <option value={50}>50</option>
-                     </select>
-                  </div>
-               </div>
-
-               {/* Table Body */}
-               <div className="overflow-x-auto">
-                  <table className={`w-full ${isRTL ? 'text-right' : 'text-left'}`}>
-                     <thead className="bg-gray-50/50 dark:bg-slate-900/30 border-b dark:border-slate-700">
-                        <tr>
-                           <th className="px-6 py-4 text-[10px] font-black text-gray-400 uppercase tracking-widest">{t('colTimestamp')}</th>
-                           <th className="px-6 py-4 text-[10px] font-black text-gray-400 uppercase tracking-widest">{t('colActor')}</th>
-                           <th className="px-6 py-4 text-[10px] font-black text-gray-400 uppercase tracking-widest">{t('colActionType')}</th>
-                           <th className="px-6 py-4 text-[10px] font-black text-gray-400 uppercase tracking-widest">{t('colUserAction')}</th>
-                           <th className="px-6 py-4 text-[10px] font-black text-gray-400 uppercase tracking-widest text-center">{t('colStatus')}</th>
-                           <th className="px-6 py-4 text-[10px] font-black text-gray-400 uppercase tracking-widest">{t('colIpDevice')}</th>
-                           <th className="px-6 py-4 text-[10px] font-black text-gray-400 uppercase tracking-widest text-center">Inspect</th>
-                        </tr>
-                     </thead>
-                     <tbody className="divide-y divide-gray-50 dark:divide-slate-800">
-                        {paginatedAuditLogs.map(log => {
-                           const status = getLogStatus(log);
-                           const statusConfig = getStatusBadgeConfig(status);
-                           const StatusIcon = statusConfig.icon;
-                           const ActionIcon = getActionIcon(log.action);
-
-                           return (
-                              <tr 
-                                 key={log.id} 
-                                 className="hover:bg-slate-50/80 dark:hover:bg-slate-700/20 transition-colors cursor-pointer group"
-                                 onClick={() => setViewingLog(log)}
-                              >
-                                 {/* Timestamp */}
-                                 <td className="px-6 py-4 whitespace-nowrap">
-                                    <div className="flex items-center gap-2">
-                                       <Clock size={13} className="text-gray-400 group-hover:text-indigo-500 transition-colors" />
-                                       <span className="text-xs font-mono font-bold text-gray-600 dark:text-gray-300">
-                                          {log.timestamp}
-                                       </span>
-                                    </div>
-                                 </td>
-
-                                 {/* Actor */}
-                                 <td className="px-6 py-4 whitespace-nowrap">
-                                    <div className="flex items-center gap-2.5">
-                                       <div className="w-8 h-8 rounded-full bg-gradient-to-br from-indigo-500 to-purple-600 text-white flex items-center justify-center font-black text-xs shadow-sm">
-                                          {(log.username || 'U').slice(0, 2).toUpperCase()}
-                                       </div>
-                                       <div>
-                                          <p className="text-sm font-bold text-gray-900 dark:text-white leading-tight">
-                                             {log.username}
-                                          </p>
-                                          <p className="text-[10px] font-mono text-gray-400">
-                                             {log.userId === 'SYSTEM_GUEST' || log.userId === 'ANONYMOUS' ? 'System Guest' : log.userId.slice(0, 10)}
-                                          </p>
-                                       </div>
-                                    </div>
-                                 </td>
-
-                                 {/* Action Type & Module */}
-                                 <td className="px-6 py-4 whitespace-nowrap">
-                                    <div className="flex flex-col items-start gap-1">
-                                       <span className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[9px] font-black uppercase tracking-wider border ${getActionStyle(log.action)}`}>
-                                          <ActionIcon size={11} />
-                                          {formatActionName(log.action)}
-                                       </span>
-                                       {log.entity && (
-                                          <span className="text-[10px] font-bold text-gray-400 px-1">
-                                             {log.entity}
-                                          </span>
-                                       )}
-                                    </div>
-                                 </td>
-
-                                 {/* User Action Details & Subsystem Node */}
-                                 <td className="px-6 py-4 max-w-md">
-                                    <p className="text-xs font-bold text-gray-800 dark:text-gray-200 line-clamp-2" title={log.details}>
-                                       {log.details}
-                                    </p>
-                                    <div className="flex items-center gap-1.5 mt-1 text-[10px] font-mono text-indigo-600/70 dark:text-indigo-400/70">
-                                       <Terminal size={11} />
-                                       <span>{log.affectedNode || t('systemRootNode')}</span>
-                                    </div>
-                                 </td>
-
-                                 {/* Status Indicator */}
-                                 <td className="px-6 py-4 whitespace-nowrap text-center">
-                                    <span className={`inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-black tracking-wide border shadow-sm ${statusConfig.bg}`}>
-                                       <span className={`w-2 h-2 rounded-full ${statusConfig.dot}`}></span>
-                                       <StatusIcon size={13} />
-                                       <span>{statusConfig.label}</span>
-                                    </span>
-                                 </td>
-
-                                 {/* IP & Device */}
-                                 <td className="px-6 py-4 whitespace-nowrap">
-                                    <div className="space-y-1">
-                                       <div className="text-xs font-mono font-bold text-gray-700 dark:text-gray-200 flex items-center gap-1.5">
-                                          <span className="text-[10px] font-sans font-bold text-gray-400">IP:</span>
-                                          <span>{log.ipAddress || '127.0.0.1'}</span>
-                                       </div>
-                                       <div className="text-[11px] font-mono font-semibold text-indigo-600 dark:text-indigo-400 flex items-center gap-1.5">
-                                          <span className="text-[9px] font-sans font-bold text-gray-400">MAC:</span>
-                                          <span>{resolveDeviceMacForLog(log, undefined, currentUser?.id, currentUser?.username)}</span>
-                                       </div>
-                                       <div className="flex items-center gap-1 text-[10px] text-gray-400">
-                                          {log.device?.toLowerCase().includes('mobile') ? <Smartphone size={11} /> : <Laptop size={11} />}
-                                          <span>{log.device || 'Desktop'}</span>
-                                       </div>
-                                    </div>
-                                 </td>
-
-                                 {/* Inspect */}
-                                 <td className="px-6 py-4 whitespace-nowrap text-center" onClick={e => e.stopPropagation()}>
-                                    <button
-                                       onClick={() => setViewingLog(log)}
-                                       className="p-2 rounded-xl text-gray-400 hover:text-indigo-600 hover:bg-indigo-50 dark:hover:bg-indigo-900/30 transition-all"
-                                       title="Inspect Log"
-                                    >
-                                       <Eye size={16} />
-                                    </button>
-                                 </td>
-                              </tr>
-                           );
-                        })}
-
-                        {paginatedAuditLogs.length === 0 && (
-                           <tr>
-                              <td colSpan={7} className="py-20 text-center">
-                                 <div className="max-w-sm mx-auto space-y-3">
-                                    <div className="p-4 bg-gray-100 dark:bg-slate-700/50 rounded-full w-16 h-16 mx-auto flex items-center justify-center text-gray-400">
-                                       <FileSearch size={28} />
-                                    </div>
-                                    <h5 className="text-sm font-black uppercase text-gray-700 dark:text-gray-200">
-                                       {t('noLogsFoundMsg')}
-                                    </h5>
-                                    <p className="text-xs text-gray-400">
-                                       Try adjusting your search criteria, status filters, or time horizon.
-                                    </p>
-                                    <button
-                                       onClick={handleResetAuditFilters}
-                                       className="px-4 py-2 rounded-xl bg-indigo-50 dark:bg-indigo-900/30 text-indigo-600 dark:text-indigo-400 text-xs font-black uppercase"
-                                    >
-                                       {t('clearAuditFilters')}
-                                    </button>
-                                 </div>
-                              </td>
-                           </tr>
-                        )}
-                     </tbody>
-                  </table>
-               </div>
-
-               {/* Pagination Controls */}
-               {totalAuditPages > 1 && (
-                  <div className="px-8 py-5 border-t dark:border-slate-700 bg-slate-50/50 dark:bg-slate-900/30 flex flex-wrap items-center justify-between gap-4">
-                     <div className="text-xs font-bold text-gray-400">
-                        Page {auditPage} of {totalAuditPages} ({filteredAuditLogs.length} total entries)
-                     </div>
-                     <div className="flex items-center gap-1.5">
-                        <button
-                           disabled={auditPage === 1}
-                           onClick={() => setAuditPage(prev => Math.max(1, prev - 1))}
-                           className="p-2 rounded-xl border border-gray-200 dark:border-slate-700 bg-white dark:bg-slate-800 disabled:opacity-40 disabled:cursor-not-allowed hover:bg-gray-50 dark:hover:bg-slate-700 text-gray-700 dark:text-gray-300 transition-colors"
-                        >
-                           <ChevronLeft size={16} />
-                        </button>
-
-                        {Array.from({ length: Math.min(5, totalAuditPages) }, (_, i) => {
-                           let pageNum = i + 1;
-                           if (totalAuditPages > 5) {
-                              if (auditPage > 3) {
-                                 pageNum = auditPage - 2 + i;
-                                 if (pageNum > totalAuditPages) pageNum = totalAuditPages - (4 - i);
-                              }
-                           }
-                           return (
-                              <button
-                                 key={pageNum}
-                                 onClick={() => setAuditPage(pageNum)}
-                                 className={`w-9 h-9 rounded-xl text-xs font-black transition-all ${auditPage === pageNum ? 'bg-indigo-600 text-white shadow-md shadow-indigo-500/20' : 'bg-white dark:bg-slate-800 border border-gray-200 dark:border-slate-700 text-gray-600 dark:text-gray-300 hover:bg-gray-50 dark:hover:bg-slate-700'}`}
-                              >
-                                 {pageNum}
-                              </button>
-                           );
-                        })}
-
-                        <button
-                           disabled={auditPage === totalAuditPages}
-                           onClick={() => setAuditPage(prev => Math.min(totalAuditPages, prev + 1))}
-                           className="p-2 rounded-xl border border-gray-200 dark:border-slate-700 bg-white dark:bg-slate-800 disabled:opacity-40 disabled:cursor-not-allowed hover:bg-gray-50 dark:hover:bg-slate-700 text-gray-700 dark:text-gray-300 transition-colors"
-                        >
-                           <ChevronRight size={16} />
-                        </button>
-                     </div>
-                  </div>
-               )}
+                <div className="grid grid-cols-1 md:grid-cols-3 gap-3">
+                  {securityLogs.slice(0, 3).map(log => {
+                    const statusConfig = getStatusBadgeConfig(getLogStatus(log));
+                    const StatusIcon = statusConfig.icon;
+                    return (
+                      <button
+                        type="button"
+                        key={log.id}
+                        onClick={() => setViewingLog(log)}
+                        className="text-start p-3.5 rounded-2xl bg-slate-50/80 dark:bg-slate-900/50 hover:bg-indigo-50/50 dark:hover:bg-slate-700/40 border border-slate-200/80 dark:border-slate-700/70 hover:border-[var(--color-primary)]/40 transition-all cursor-pointer flex items-start gap-3 group"
+                      >
+                        <div className="p-2 rounded-xl bg-white dark:bg-slate-800 border border-slate-200/70 dark:border-slate-700 text-slate-500 group-hover:text-[var(--color-primary)] transition-colors shrink-0">
+                          <StatusIcon size={15} />
+                        </div>
+                        <div className="min-w-0 flex-1">
+                          <div className="flex items-center justify-between gap-2 mb-0.5">
+                            <span className="text-xs font-black text-slate-900 dark:text-white truncate">@{log.username}</span>
+                            <span className="text-[10px] font-mono text-slate-400 shrink-0 tabular-nums">{log.timestamp}</span>
+                          </div>
+                          <p className="text-xs text-slate-500 dark:text-slate-400 line-clamp-1">{log.details}</p>
+                        </div>
+                      </button>
+                    );
+                  })}
+                </div>
+              </div>
             </div>
-         </div>
+          )}
+
+          {/* Main Search & Multi-Filter Control Console */}
+          <div className="bg-white dark:bg-slate-800/95 p-4 sm:p-5 rounded-2xl border border-slate-200/80 dark:border-slate-700/80 shadow-sm space-y-4">
+            <div className="flex flex-col lg:flex-row items-stretch lg:items-center justify-between gap-3">
+              {/* Search Input */}
+              <div className="relative flex-1 max-w-xl group">
+                <Search className="absolute start-3.5 top-1/2 -translate-y-1/2 text-slate-400 group-focus-within:text-[var(--color-primary)] transition-colors pointer-events-none" size={16} />
+                <input
+                  type="text"
+                  placeholder={t('searchAuditLogsPlaceholder')}
+                  className="w-full h-10 ps-10 pe-9 rounded-xl border border-slate-200/90 dark:border-slate-700 bg-slate-50/70 dark:bg-slate-900/60 text-sm font-semibold text-slate-900 dark:text-white placeholder:text-slate-400 focus:ring-2 focus:ring-[var(--color-primary)]/20 focus:border-[var(--color-primary)] outline-none transition-all"
+                  value={auditSearchTerm}
+                  onChange={e => { setAuditSearchTerm(e.target.value); setAuditPage(1); }}
+                />
+                {auditSearchTerm && (
+                  <button
+                    type="button"
+                    onClick={() => { setAuditSearchTerm(''); setAuditPage(1); }}
+                    aria-label="Clear search"
+                    className="absolute end-2.5 top-1/2 -translate-y-1/2 p-1 rounded-lg text-slate-400 hover:text-slate-600 dark:hover:text-slate-200 hover:bg-slate-200/70 dark:hover:bg-slate-700 transition-colors"
+                  >
+                    <X size={14} />
+                  </button>
+                )}
+              </div>
+
+              {/* Actions Right */}
+              <div className="flex flex-wrap items-center gap-2">
+                <button
+                  type="button"
+                  onClick={handleExportCsv}
+                  disabled={filteredAuditLogs.length === 0}
+                  className="h-10 px-4 rounded-xl bg-slate-100 dark:bg-slate-900/70 border border-slate-200/80 dark:border-slate-700 hover:bg-slate-200/70 dark:hover:bg-slate-700 disabled:opacity-40 text-slate-700 dark:text-slate-200 text-xs font-black uppercase tracking-wider flex items-center gap-2 transition-colors cursor-pointer disabled:cursor-not-allowed"
+                  title={t('exportAuditCsvBtn')}
+                >
+                  <FileDown size={15} className="text-[var(--color-primary)] dark:text-indigo-400" />
+                  <span>{t('exportAuditCsvBtn')}</span>
+                </button>
+
+                {(auditSearchTerm || auditStatusFilter !== 'All' || auditActionFilter !== 'All' || auditEntityFilter !== 'All' || auditTimeRange !== 'all') && (
+                  <button
+                    type="button"
+                    onClick={handleResetAuditFilters}
+                    className="h-10 px-3.5 rounded-xl bg-rose-50 dark:bg-rose-950/40 hover:bg-rose-100 dark:hover:bg-rose-900/50 text-rose-600 dark:text-rose-300 border border-rose-200/80 dark:border-rose-800/60 text-xs font-black uppercase tracking-wider flex items-center gap-1.5 transition-colors cursor-pointer"
+                  >
+                    <RotateCcw size={13} />
+                    <span>{t('clearAuditFilters')}</span>
+                  </button>
+                )}
+              </div>
+            </div>
+
+            {/* Filter Dropdown Bar */}
+            <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-3 pt-3 border-t border-slate-100 dark:border-slate-700/70">
+              <div className="space-y-1">
+                <label className="text-[10px] font-black uppercase tracking-widest text-slate-400 flex items-center gap-1">
+                  <Filter size={10} /> {t('auditStatusFilter')}
+                </label>
+                <select
+                  value={auditStatusFilter}
+                  onChange={e => { setAuditStatusFilter(e.target.value as any); setAuditPage(1); }}
+                  className="w-full h-10 px-3 rounded-xl border border-slate-200/90 dark:border-slate-700 bg-slate-50/70 dark:bg-slate-900/60 text-xs font-bold text-slate-700 dark:text-slate-200 outline-none cursor-pointer focus:ring-2 focus:ring-[var(--color-primary)]/20 focus:border-[var(--color-primary)]"
+                >
+                  <option value="All">{t('allStatuses')}</option>
+                  <option value="Success">{t('statusSuccess')}</option>
+                  <option value="Warning">{t('statusWarning')}</option>
+                  <option value="Failed">{t('statusFailed')}</option>
+                  <option value="Flagged">{t('statusFlagged')}</option>
+                  <option value="Incidents">{t('auditMetricsFlagged') || 'Incidents (Flagged & Failed)'}</option>
+                </select>
+              </div>
+
+              <div className="space-y-1">
+                <label className="text-[10px] font-black uppercase tracking-widest text-slate-400 flex items-center gap-1">
+                  <Activity size={10} /> {t('auditActionFilter')}
+                </label>
+                <select
+                  value={auditActionFilter}
+                  onChange={e => { setAuditActionFilter(e.target.value); setAuditPage(1); }}
+                  className="w-full h-10 px-3 rounded-xl border border-slate-200/90 dark:border-slate-700 bg-slate-50/70 dark:bg-slate-900/60 text-xs font-bold text-slate-700 dark:text-slate-200 outline-none cursor-pointer focus:ring-2 focus:ring-[var(--color-primary)]/20 focus:border-[var(--color-primary)]"
+                >
+                  <option value="All">{t('allActionsFilter')}</option>
+                  <option value="CREATE">{t('createsFilter')} (CREATE)</option>
+                  <option value="UPDATE">{t('updatesFilter')} (UPDATE)</option>
+                  <option value="DELETE">{t('deletesFilter')} (DELETE)</option>
+                  <option value="LOGIN">{t('loginsFilter')} (LOGIN)</option>
+                  <option value="LOGOUT">LOGOUT</option>
+                  <option value="PERMISSION_CHANGE">PERMISSION_CHANGE</option>
+                  <option value="SECURITY_EVENT">SECURITY_EVENT</option>
+                  <option value="ACCOUNT_LOCK">ACCOUNT_LOCK</option>
+                </select>
+              </div>
+
+              <div className="space-y-1">
+                <label className="text-[10px] font-black uppercase tracking-widest text-slate-400 flex items-center gap-1">
+                  <Building2 size={10} /> {t('auditEntityFilter')}
+                </label>
+                <select
+                  value={auditEntityFilter}
+                  onChange={e => { setAuditEntityFilter(e.target.value); setAuditPage(1); }}
+                  className="w-full h-10 px-3 rounded-xl border border-slate-200/90 dark:border-slate-700 bg-slate-50/70 dark:bg-slate-900/60 text-xs font-bold text-slate-700 dark:text-slate-200 outline-none cursor-pointer focus:ring-2 focus:ring-[var(--color-primary)]/20 focus:border-[var(--color-primary)]"
+                >
+                  <option value="All">{t('allModules')}</option>
+                  {uniqueEntities.map(ent => (
+                    <option key={ent} value={ent}>{ent}</option>
+                  ))}
+                </select>
+              </div>
+
+              <div className="space-y-1">
+                <label className="text-[10px] font-black uppercase tracking-widest text-slate-400 flex items-center gap-1">
+                  <Calendar size={10} /> Time Horizon
+                </label>
+                <select
+                  value={auditTimeRange}
+                  onChange={e => { setAuditTimeRange(e.target.value as any); setAuditPage(1); }}
+                  className="w-full h-10 px-3 rounded-xl border border-slate-200/90 dark:border-slate-700 bg-slate-50/70 dark:bg-slate-900/60 text-xs font-bold text-slate-700 dark:text-slate-200 outline-none cursor-pointer focus:ring-2 focus:ring-[var(--color-primary)]/20 focus:border-[var(--color-primary)]"
+                >
+                  <option value="all">All Time</option>
+                  <option value="today">Today (24h)</option>
+                  <option value="week">Past 7 Days</option>
+                  <option value="month">Past 30 Days</option>
+                </select>
+              </div>
+
+              <div className="space-y-1 col-span-2 sm:col-span-1">
+                <label className="text-[10px] font-black uppercase tracking-widest text-slate-400 flex items-center gap-1">
+                  <ArrowUpDown size={10} /> Sorting
+                </label>
+                <button
+                  type="button"
+                  onClick={() => { setAuditSortDirection(prev => prev === 'desc' ? 'asc' : 'desc'); setAuditPage(1); }}
+                  className="w-full h-10 px-3 rounded-xl border border-slate-200/90 dark:border-slate-700 bg-slate-50/70 dark:bg-slate-900/60 text-xs font-bold text-slate-700 dark:text-slate-200 flex items-center justify-between hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors cursor-pointer"
+                >
+                  <span>{auditSortDirection === 'desc' ? 'Newest First' : 'Oldest First'}</span>
+                  <ArrowUpDown size={14} className="text-[var(--color-primary)] dark:text-indigo-400" />
+                </button>
+              </div>
+            </div>
+          </div>
+
+          {/* Searchable Audit Log Table Container */}
+          <div className="bg-white dark:bg-slate-800/95 rounded-[2rem] border border-slate-200/80 dark:border-slate-700/80 shadow-sm overflow-hidden">
+            {/* Table Header Summary */}
+            <div className="px-5 sm:px-7 py-3.5 border-b border-slate-100 dark:border-slate-700/70 bg-slate-50/70 dark:bg-slate-900/40 flex flex-wrap items-center justify-between gap-4">
+              <div className="flex items-center gap-3">
+                <div className="p-2 bg-indigo-50 dark:bg-indigo-950/50 rounded-xl text-[var(--color-primary)] dark:text-indigo-400">
+                  <ShieldAlert size={16} />
+                </div>
+                <div>
+                  <h4 className="text-xs font-black uppercase tracking-widest text-slate-800 dark:text-white">
+                    {t('auditLiveMonitoring')}
+                  </h4>
+                  <p className="text-[11px] font-bold text-slate-400 tabular-nums">
+                    {t('auditShowingCount', { shown: filteredAuditLogs.length, total: auditLogs.length })}
+                  </p>
+                </div>
+              </div>
+
+              {/* Page Size Selector */}
+              <div className="flex items-center gap-2">
+                <span className="text-[10px] font-black uppercase tracking-widest text-slate-400">Rows:</span>
+                <select
+                  value={auditPageSize}
+                  onChange={e => { setAuditPageSize(Number(e.target.value)); setAuditPage(1); }}
+                  aria-label="Rows per page"
+                  className="h-8 px-2.5 rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 text-xs font-bold text-slate-700 dark:text-slate-200 outline-none cursor-pointer tabular-nums"
+                >
+                  <option value={10}>10</option>
+                  <option value={15}>15</option>
+                  <option value={25}>25</option>
+                  <option value={50}>50</option>
+                </select>
+              </div>
+            </div>
+
+            {/* Table Body */}
+            <div className="overflow-x-auto">
+              <table className={`w-full ${isRTL ? 'text-right' : 'text-left'}`}>
+                <thead className="bg-slate-50/90 dark:bg-slate-900/50 border-b border-slate-200/70 dark:border-slate-700/70">
+                  <tr>
+                    <th className="px-5 sm:px-7 py-4 text-[10px] font-black text-slate-500 dark:text-slate-400 uppercase tracking-[0.15em]">{t('colTimestamp')}</th>
+                    <th className="px-5 py-4 text-[10px] font-black text-slate-500 dark:text-slate-400 uppercase tracking-[0.15em]">{t('colActor')}</th>
+                    <th className="px-5 py-4 text-[10px] font-black text-slate-500 dark:text-slate-400 uppercase tracking-[0.15em]">{t('colActionType')}</th>
+                    <th className="px-5 py-4 text-[10px] font-black text-slate-500 dark:text-slate-400 uppercase tracking-[0.15em]">{t('colUserAction')}</th>
+                    <th className="px-5 py-4 text-[10px] font-black text-slate-500 dark:text-slate-400 uppercase tracking-[0.15em] text-center">{t('colStatus')}</th>
+                    <th className="px-5 py-4 text-[10px] font-black text-slate-500 dark:text-slate-400 uppercase tracking-[0.15em]">{t('colIpDevice')}</th>
+                    <th className="px-5 sm:px-7 py-4 text-[10px] font-black text-slate-500 dark:text-slate-400 uppercase tracking-[0.15em] text-center">Inspect</th>
+                  </tr>
+                </thead>
+                <tbody className="divide-y divide-slate-100 dark:divide-slate-700/60">
+                  {paginatedAuditLogs.map(log => {
+                    const status = getLogStatus(log);
+                    const statusConfig = getStatusBadgeConfig(status);
+                    const StatusIcon = statusConfig.icon;
+                    const ActionIcon = getActionIcon(log.action);
+
+                    return (
+                      <tr
+                        key={log.id}
+                        className="hover:bg-slate-50/80 dark:hover:bg-slate-700/25 transition-colors cursor-pointer group"
+                        onClick={() => setViewingLog(log)}
+                      >
+                        <td className="px-5 sm:px-7 py-3.5 whitespace-nowrap">
+                          <div className="flex items-center gap-2 text-xs font-mono font-bold text-slate-600 dark:text-slate-300 tabular-nums">
+                            <Clock size={13} className="text-slate-400 group-hover:text-[var(--color-primary)] transition-colors shrink-0" />
+                            <span>{log.timestamp}</span>
+                          </div>
+                        </td>
+
+                        <td className="px-5 py-3.5 whitespace-nowrap">
+                          <div className="flex items-center gap-2.5">
+                            <div className="w-8 h-8 rounded-lg bg-indigo-50 dark:bg-indigo-950/50 border border-indigo-200/70 dark:border-indigo-800/50 text-[var(--color-primary)] dark:text-indigo-300 flex items-center justify-center font-black text-[11px] shrink-0">
+                              {(log.username || 'U').slice(0, 2).toUpperCase()}
+                            </div>
+                            <div className="min-w-0">
+                              <p className="text-sm font-bold text-slate-900 dark:text-white leading-tight truncate max-w-[140px]">
+                                {log.username}
+                              </p>
+                              <p className="text-[10px] font-mono text-slate-400">
+                                {log.userId === 'SYSTEM_GUEST' || log.userId === 'ANONYMOUS' ? 'System Guest' : log.userId.slice(0, 10)}
+                              </p>
+                            </div>
+                          </div>
+                        </td>
+
+                        <td className="px-5 py-3.5 whitespace-nowrap">
+                          <div className="flex flex-col items-start gap-1">
+                            <span className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg text-[10px] font-black uppercase tracking-wider border ${getActionStyle(log.action)}`}>
+                              <ActionIcon size={11} />
+                              <span>{formatActionName(log.action)}</span>
+                            </span>
+                            {log.entity && (
+                              <span className="text-[10px] font-bold text-slate-400 px-0.5">
+                                {log.entity}
+                              </span>
+                            )}
+                          </div>
+                        </td>
+
+                        <td className="px-5 py-3.5 max-w-md">
+                          <p className="text-xs font-semibold text-slate-700 dark:text-slate-200 line-clamp-2" title={log.details}>
+                            {log.details}
+                          </p>
+                          <div className="flex items-center gap-1.5 mt-1 text-[10px] font-mono text-[var(--color-primary)]/80 dark:text-indigo-400/80">
+                            <Terminal size={11} />
+                            <span>{log.affectedNode || t('systemRootNode')}</span>
+                          </div>
+                        </td>
+
+                        <td className="px-5 py-3.5 whitespace-nowrap text-center">
+                          <span className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg text-[10px] font-black uppercase tracking-wider border ${statusConfig.bg}`}>
+                            <StatusIcon size={11} />
+                            <span>{statusConfig.label}</span>
+                          </span>
+                        </td>
+
+                        <td className="px-5 py-3.5 whitespace-nowrap">
+                          <div className="space-y-0.5">
+                            <div className="text-xs font-mono font-bold text-slate-700 dark:text-slate-200 flex items-center gap-1.5 tabular-nums">
+                              <span className="text-[10px] font-sans font-bold text-slate-400">IP:</span>
+                              <span>{log.ipAddress || '127.0.0.1'}</span>
+                            </div>
+                            <div className="text-[10px] font-mono font-semibold text-[var(--color-primary)] dark:text-indigo-400 flex items-center gap-1.5">
+                              <span className="text-[9px] font-sans font-bold text-slate-400">MAC:</span>
+                              <span>{resolveDeviceMacForLog(log, undefined, currentUser?.id, currentUser?.username)}</span>
+                            </div>
+                            <div className="flex items-center gap-1 text-[10px] text-slate-400">
+                              {log.device?.toLowerCase().includes('mobile') ? <Smartphone size={10} /> : <Laptop size={10} />}
+                              <span>{log.device || 'Desktop'}</span>
+                            </div>
+                          </div>
+                        </td>
+
+                        <td className="px-5 sm:px-7 py-3.5 whitespace-nowrap text-center" onClick={e => e.stopPropagation()}>
+                          <button
+                            type="button"
+                            onClick={() => setViewingLog(log)}
+                            className="p-2 rounded-xl text-slate-400 hover:text-[var(--color-primary)] hover:bg-indigo-50 dark:hover:bg-indigo-950/40 transition-colors cursor-pointer"
+                            title="Inspect Log"
+                          >
+                            <Eye size={16} />
+                          </button>
+                        </td>
+                      </tr>
+                    );
+                  })}
+
+                  {paginatedAuditLogs.length === 0 && (
+                    <tr>
+                      <td colSpan={7} className="py-20 text-center">
+                        <div className="max-w-sm mx-auto space-y-3">
+                          <div className="w-16 h-16 rounded-2xl bg-slate-50 dark:bg-slate-900/60 border border-slate-200/70 dark:border-slate-700/70 mx-auto flex items-center justify-center text-slate-300 dark:text-slate-600">
+                            <FileSearch size={28} />
+                          </div>
+                          <h5 className="text-sm font-black uppercase text-slate-700 dark:text-slate-200">
+                            {t('noLogsFoundMsg')}
+                          </h5>
+                          <p className="text-xs text-slate-400">
+                            Try adjusting your search criteria, status filters, or time horizon.
+                          </p>
+                          <button
+                            type="button"
+                            onClick={handleResetAuditFilters}
+                            className="px-4 py-2 rounded-xl bg-indigo-50 dark:bg-indigo-950/40 border border-indigo-200/70 dark:border-indigo-800/50 text-[var(--color-primary)] dark:text-indigo-300 text-xs font-black uppercase tracking-wider hover:bg-indigo-100 transition-colors cursor-pointer"
+                          >
+                            {t('clearAuditFilters')}
+                          </button>
+                        </div>
+                      </td>
+                    </tr>
+                  )}
+                </tbody>
+              </table>
+            </div>
+
+            {/* Unified Pagination Footer */}
+            {filteredAuditLogs.length > 0 && (
+              <div className="px-5 sm:px-7 py-4 border-t border-slate-100 dark:border-slate-700/70 bg-slate-50/70 dark:bg-slate-900/40 flex flex-wrap items-center justify-between gap-4">
+                <div className="text-xs font-bold text-slate-500 dark:text-slate-400 tabular-nums">
+                  Page {Math.min(auditPage, totalAuditPages)} of {totalAuditPages} · Showing{' '}
+                  {Math.min(filteredAuditLogs.length, (Math.min(auditPage, totalAuditPages) - 1) * auditPageSize + 1)}–
+                  {Math.min(filteredAuditLogs.length, Math.min(auditPage, totalAuditPages) * auditPageSize)} of {filteredAuditLogs.length} entries
+                </div>
+
+                {totalAuditPages > 1 && (
+                  <div className="flex items-center gap-1.5">
+                    <button
+                      type="button"
+                      disabled={auditPage <= 1}
+                      onClick={() => setAuditPage(prev => Math.max(1, prev - 1))}
+                      className="p-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 disabled:opacity-35 disabled:cursor-not-allowed hover:bg-slate-50 dark:hover:bg-slate-700 text-slate-600 dark:text-slate-300 transition-colors cursor-pointer"
+                      aria-label="Previous page"
+                    >
+                      <ChevronLeft size={16} />
+                    </button>
+
+                    {Array.from({ length: Math.min(5, totalAuditPages) }, (_, i) => {
+                      const current = Math.min(auditPage, totalAuditPages);
+                      const startPage = totalAuditPages > 5
+                        ? Math.max(1, Math.min(current - 2, totalAuditPages - 4))
+                        : 1;
+                      const pageNum = startPage + i;
+                      return (
+                        <button
+                          key={pageNum}
+                          type="button"
+                          onClick={() => setAuditPage(pageNum)}
+                          className={`w-9 h-9 rounded-xl text-xs font-black tabular-nums transition-all cursor-pointer ${
+                            current === pageNum
+                              ? 'bg-[var(--color-primary)] text-white shadow-sm'
+                              : 'bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-slate-600 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-slate-700'
+                          }`}
+                        >
+                          {pageNum}
+                        </button>
+                      );
+                    })}
+
+                    <button
+                      type="button"
+                      disabled={auditPage >= totalAuditPages}
+                      onClick={() => setAuditPage(prev => Math.min(totalAuditPages, prev + 1))}
+                      className="p-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 disabled:opacity-35 disabled:cursor-not-allowed hover:bg-slate-50 dark:hover:bg-slate-700 text-slate-600 dark:text-slate-300 transition-colors cursor-pointer"
+                      aria-label="Next page"
+                    >
+                      <ChevronRight size={16} />
+                    </button>
+                  </div>
+                )}
+              </div>
+            )}
+          </div>
+        </div>
       )}
 
       {/* USER PROVISIONING MODAL */}
