@@ -585,12 +585,15 @@ export const Management = () => {
   };
 
   const getLocalizedTabLabel = (pageId: string, tab: string) => {
-    if (!isRTL) return tab;
+    if (!isRTL) {
+      if (pageId === 'hr' && tab === 'Dashboard') return 'Overview';
+      return tab;
+    }
     const arabicTabs: Record<string, Record<string, string>> = {
       dashboard: { 'Summary': 'ملخص عام' },
       students: { 'Registry': 'سجل الطلاب', 'New Admission': 'قبول جديد', 'Bulk Admission': 'تسجيل جماعي' },
       instructors: { 'Registry': 'سجل المحاضرين', 'New Appointment': 'تعيين جديد', 'Bulk Sync': 'مزامنة مجمعة' },
-      hr: { 'Dashboard': 'لوحة المتابعة', 'Employees': 'سجل الموظفين', 'Leave Management': 'إدارة الإجازات', 'Recruitment': 'التوظيف', 'Payroll': 'الرواتب' },
+      hr: { 'Dashboard': 'نظرة عامة', 'Employees': 'سجل الموظفين', 'Leave Management': 'إدارة الإجازات', 'Recruitment': 'التوظيف', 'Payroll': 'الرواتب' },
       courses: { 'Catalog': 'دليل المقررات', 'New Module': 'مقرر جديد', 'Bulk Sync': 'مزامنة مجمعة' },
       academics: { 'Faculties': 'الكليات', 'Staffs': 'الأقسام والكوادر', 'Classes': 'الفصول الدراسية', 'Facilities': 'القاعات والمرافق', 'Shifts': 'الفترات الدراسية' },
       exams: { 'Registry': 'سجل الاختبارات', 'Schedule': 'جدول الاختبارات', 'Transcript History': 'سجل العلامات والنتائج', 'Bulk Sync': 'مزامنة مجمعة' },

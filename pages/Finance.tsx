@@ -110,9 +110,19 @@ export const Finance = () => {
   const [overviewRecentFilter, setOverviewRecentFilter] = useState<'All' | 'Income' | 'Outflow'>('All');
   
   const [isModalOpen, setIsModalOpen] = useState(false);
+  const [viewingTransaction, setViewingTransaction] = useState<Transaction | null>(null);
   const [searchTerm, setSearchTerm] = useState('');
   const [activeCategoryFilter, setActiveCategoryFilter] = useState<'All' | string>('All');
   const [draftId, setDraftId] = useState('');
+
+  useEffect(() => {
+    if (!viewingTransaction) return;
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') setViewingTransaction(null);
+    };
+    window.addEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
+  }, [viewingTransaction]);
   
   // Search by Person States
   const [personSearchQuery, setPersonSearchQuery] = useState('');
@@ -1593,11 +1603,32 @@ export const Finance = () => {
                         {formatCurrency(tItem.amount, tItem.type === 'Income' ? '+' : '-')}
                       </td>
                       <td className={`px-6 py-4 ${isRTL ? 'text-left' : 'text-right'}`}>
-                        <div className={`flex items-center ${isRTL ? 'justify-start' : 'justify-end'} gap-2 opacity-0 group-hover:opacity-100 transition-opacity`}>
-                          <button onClick={() => generateTransactionReceipt(tItem)} className="p-2 bg-indigo-50 dark:bg-indigo-900/30 text-indigo-600 hover:bg-indigo-100 rounded-xl transition-colors" title="Print Receipt">
+                        <div className={`flex items-center ${isRTL ? 'justify-start' : 'justify-end'} gap-1.5`}>
+                          <button
+                            type="button"
+                            onClick={() => setViewingTransaction(tItem)}
+                            className="p-2 bg-slate-100 dark:bg-slate-700/70 text-slate-600 dark:text-slate-200 hover:bg-[var(--color-primary-50)] hover:text-[var(--color-primary)] dark:hover:bg-indigo-900/40 dark:hover:text-indigo-300 rounded-xl transition-colors"
+                            title={theme?.language === 'so' ? 'Eeg Faahfaahinta' : isRTL ? 'عرض التفاصيل' : 'View Details'}
+                            aria-label={theme?.language === 'so' ? 'Eeg Faahfaahinta' : isRTL ? 'عرض التفاصيل' : 'View Details'}
+                          >
+                            <Eye size={16} />
+                          </button>
+                          <button
+                            type="button"
+                            onClick={() => generateTransactionReceipt(tItem)}
+                            className="p-2 bg-indigo-50 dark:bg-indigo-900/30 text-indigo-600 dark:text-indigo-300 hover:bg-indigo-100 dark:hover:bg-indigo-900/50 rounded-xl transition-colors"
+                            title="Print Receipt"
+                            aria-label="Print Receipt"
+                          >
                             <Printer size={16} />
                           </button>
-                          <button onClick={() => { if(window.confirm(t('deleteTransactionConfirm'))) deleteTransaction(tItem.id); }} className="p-2 bg-rose-50 dark:bg-rose-900/30 text-rose-600 hover:bg-rose-100 rounded-xl transition-colors" title="Delete Record">
+                          <button
+                            type="button"
+                            onClick={() => { if(window.confirm(t('deleteTransactionConfirm'))) deleteTransaction(tItem.id); }}
+                            className="p-2 bg-rose-50 dark:bg-rose-900/30 text-rose-600 dark:text-rose-400 hover:bg-rose-100 dark:hover:bg-rose-900/50 rounded-xl transition-colors"
+                            title="Delete Record"
+                            aria-label="Delete Record"
+                          >
                             <Trash2 size={16} />
                           </button>
                         </div>
@@ -2384,6 +2415,198 @@ export const Finance = () => {
             </Button>
           </div>
         </div>
+      </Modal>
+
+      {/* Transaction / Payment Inspection Modal */}
+      <Modal
+        isOpen={!!viewingTransaction}
+        onClose={() => setViewingTransaction(null)}
+        title={
+          theme?.language === 'so'
+            ? 'Faahfaahinta Lacag-bixinta & Dhaqdhaqaaqa'
+            : isRTL
+              ? 'تفاصيل المعاملة المالية'
+              : theme?.language === 'am'
+                ? 'የክፍያ እና የግብይት ዝርዝር'
+                : 'Transaction & Payment Details'
+        }
+        size="xl"
+      >
+        {viewingTransaction && (() => {
+          const tx = viewingTransaction;
+          const isIncome = tx.type === 'Income';
+          const grossTotal = tx.totalAmount && tx.totalAmount > 0 ? tx.totalAmount : tx.amount;
+          const balanceDue = Math.max(0, tx.balance ?? Math.max(0, grossTotal - tx.amount));
+          const isPending = balanceDue > 0 || tx.status === 'Pending';
+          const matchedPerson = allPeople.find(
+            p =>
+              (tx.personId && p.id === tx.personId) ||
+              (tx.relatedName && p.name.toLowerCase() === tx.relatedName.toLowerCase())
+          );
+
+          const lbl = (en: string, so: string, ar: string, am: string) => {
+            if (theme?.language === 'so') return so;
+            if (isRTL) return ar;
+            if (theme?.language === 'am') return am;
+            return en;
+          };
+
+          return (
+            <div className="space-y-5 pt-1" dir={isRTL ? 'rtl' : 'ltr'}>
+              {/* Top Summary Banner */}
+              <div className="p-5 rounded-2xl bg-slate-50 dark:bg-slate-900/70 border border-slate-200/80 dark:border-slate-700/80 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+                <div className="flex items-start gap-3.5 min-w-0">
+                  <div className={`w-11 h-11 rounded-xl flex items-center justify-center shrink-0 border ${
+                    isIncome
+                      ? 'bg-emerald-50 dark:bg-emerald-950/50 border-emerald-200/70 dark:border-emerald-800/50 text-emerald-600 dark:text-emerald-400'
+                      : 'bg-rose-50 dark:bg-rose-950/50 border-rose-200/70 dark:border-rose-800/50 text-rose-600 dark:text-rose-400'
+                  }`}>
+                    {isIncome ? <ArrowUpRight size={20} /> : <ArrowDownRight size={20} />}
+                  </div>
+                  <div className="min-w-0">
+                    <div className="flex flex-wrap items-center gap-2 text-xs text-slate-500 dark:text-slate-400">
+                      <span className="font-mono font-bold text-slate-700 dark:text-slate-200 tabular-nums" dir="ltr">
+                        {tx.id}
+                      </span>
+                      <span aria-hidden="true" className="text-slate-300 dark:text-slate-600">·</span>
+                      <span className={`font-semibold ${isIncome ? 'text-emerald-600 dark:text-emerald-400' : 'text-rose-600 dark:text-rose-400'}`}>
+                        {getTypeLabel(tx.type)}
+                      </span>
+                      <span aria-hidden="true" className="text-slate-300 dark:text-slate-600">·</span>
+                      <span>{getCategoryLabel(tx.category)}</span>
+                    </div>
+                    <h4 className="text-lg font-bold text-slate-900 dark:text-white mt-1 truncate">
+                      {tx.relatedName || lbl('External Entity', 'Qof / Hay’ad Dibadda ah', 'جهة عامة', 'ውጫዊ አካል')}
+                    </h4>
+                  </div>
+                </div>
+
+                <div className="text-start sm:text-end shrink-0">
+                  <p className="text-[11px] font-semibold text-slate-400">
+                    {lbl('Paid Amount', 'Lacagta La Bixiyay', 'المبلغ المدفوع', 'የተከፈለ መጠን')}
+                  </p>
+                  <p className={`text-2xl font-black tabular-nums mt-0.5 ${isIncome ? 'text-emerald-600 dark:text-emerald-400' : 'text-rose-600 dark:text-rose-400'}`}>
+                    {formatCurrency(tx.amount, isIncome ? '+' : '-')}
+                  </p>
+                </div>
+              </div>
+
+              {/* Financial Breakdown Strip */}
+              <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+                <div className="p-4 rounded-xl bg-white dark:bg-slate-800/80 border border-slate-200/80 dark:border-slate-700/80">
+                  <p className="text-xs font-semibold text-slate-500 dark:text-slate-400">
+                    {lbl('Gross / Billed', 'Wadarta Guud', 'إجمالي الفاتورة', 'ጠቅላላ ክፍያ')}
+                  </p>
+                  <p className="text-lg font-black text-slate-900 dark:text-white tabular-nums mt-1">
+                    {formatCurrency(grossTotal)}
+                  </p>
+                </div>
+                <div className="p-4 rounded-xl bg-white dark:bg-slate-800/80 border border-slate-200/80 dark:border-slate-700/80">
+                  <p className="text-xs font-semibold text-slate-500 dark:text-slate-400">
+                    {lbl('Amount Paid', 'Lacagta La Helay', 'المبلغ المستلم', 'የተከፈለ')}
+                  </p>
+                  <p className="text-lg font-black text-emerald-600 dark:text-emerald-400 tabular-nums mt-1">
+                    {formatCurrency(tx.amount)}
+                  </p>
+                </div>
+                <div className="p-4 rounded-xl bg-white dark:bg-slate-800/80 border border-slate-200/80 dark:border-slate-700/80">
+                  <p className="text-xs font-semibold text-slate-500 dark:text-slate-400">
+                    {lbl('Remaining Balance', 'Haraaga Dhiman', 'الرصيد المتبقي', 'ቀሪ ሂሳብ')}
+                  </p>
+                  <p className={`text-lg font-black tabular-nums mt-1 ${balanceDue > 0 ? 'text-amber-600 dark:text-amber-400' : 'text-slate-900 dark:text-white'}`}>
+                    {formatCurrency(balanceDue)}
+                  </p>
+                </div>
+              </div>
+
+              {/* Payment Metadata Details */}
+              <div className="rounded-xl border border-slate-200/80 dark:border-slate-700/80 divide-y divide-slate-100 dark:divide-slate-700/70 bg-white dark:bg-slate-800/60">
+                <div className="px-4 py-3 flex items-center justify-between gap-4 text-sm">
+                  <span className="text-slate-500 dark:text-slate-400 font-medium">{t('tableDate')}</span>
+                  <span className="font-mono font-bold text-slate-900 dark:text-white tabular-nums" dir="ltr">{tx.date}</span>
+                </div>
+                <div className="px-4 py-3 flex items-center justify-between gap-4 text-sm">
+                  <span className="text-slate-500 dark:text-slate-400 font-medium">{t('paymentMethodLabel')}</span>
+                  <span className="font-semibold text-slate-900 dark:text-white inline-flex items-center gap-1.5">
+                    <CreditCard size={14} className="text-slate-400" />
+                    {getPaymentMethodLabel(tx.paymentMethod || 'Cash')}
+                  </span>
+                </div>
+                <div className="px-4 py-3 flex items-center justify-between gap-4 text-sm">
+                  <span className="text-slate-500 dark:text-slate-400 font-medium">{t('paymentReferenceLabel')}</span>
+                  <span className="font-mono font-semibold text-slate-800 dark:text-slate-200 tabular-nums" dir="ltr">
+                    {tx.reference || tx.id}
+                  </span>
+                </div>
+                <div className="px-4 py-3 flex items-center justify-between gap-4 text-sm">
+                  <span className="text-slate-500 dark:text-slate-400 font-medium">{t('colStatus') || lbl('Status', 'Xaaladda', 'الحالة', 'ሁኔታ')}</span>
+                  <span className={`inline-flex items-center gap-1.5 font-semibold ${isPending ? 'text-amber-600 dark:text-amber-400' : 'text-emerald-600 dark:text-emerald-400'}`}>
+                    {isPending ? <AlertCircle size={15} /> : <CheckCircle2 size={15} />}
+                    {isPending ? ovText('statusPending') : ovText('statusSettled')}
+                  </span>
+                </div>
+                <div className="px-4 py-3 space-y-1.5 text-sm">
+                  <p className="text-slate-500 dark:text-slate-400 font-medium">{t('tableDescription')}</p>
+                  <p className="text-slate-900 dark:text-white font-medium leading-relaxed">
+                    {tx.description || '-'}
+                  </p>
+                </div>
+              </div>
+
+              {/* Modal Footer Actions */}
+              <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pt-2 border-t border-slate-100 dark:border-slate-700/70">
+                <div className="flex items-center gap-2">
+                  <button
+                    type="button"
+                    onClick={() => {
+                      if (window.confirm(t('deleteTransactionConfirm'))) {
+                        deleteTransaction(tx.id);
+                        setViewingTransaction(null);
+                      }
+                    }}
+                    className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl text-xs font-bold text-rose-600 dark:text-rose-400 hover:bg-rose-50 dark:hover:bg-rose-950/40 transition-colors whitespace-nowrap shrink-0"
+                  >
+                    <Trash2 size={15} />
+                    <span>{lbl('Delete', 'Tirtir', 'حذف', 'ሰርዝ')}</span>
+                  </button>
+                  {matchedPerson && allowedTabs.includes('Search by Person') && (
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setSelectedPerson(matchedPerson);
+                        setViewingTransaction(null);
+                        setActiveView('Search by Person');
+                      }}
+                      className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl text-xs font-bold text-[var(--color-primary)] dark:text-indigo-400 hover:bg-slate-100 dark:hover:bg-slate-700/60 transition-colors whitespace-nowrap shrink-0"
+                    >
+                      <User size={15} />
+                      <span>{lbl('Person Ledger', 'Diiwaanka Qofka', 'كشف حساب الشخص', 'የግለሰብ መዝገብ')}</span>
+                    </button>
+                  )}
+                </div>
+
+                <div className="flex items-center justify-end gap-2.5">
+                  <Button
+                    type="button"
+                    variant="secondary"
+                    onClick={() => setViewingTransaction(null)}
+                    className="h-10 px-5 rounded-xl text-xs font-bold whitespace-nowrap"
+                  >
+                    {lbl('Close', 'Xir', 'إغلاق', 'ዝጋ')}
+                  </Button>
+                  <Button
+                    type="button"
+                    onClick={() => generateTransactionReceipt(tx)}
+                    className="h-10 px-5 rounded-xl bg-[var(--color-primary)] text-white text-xs font-bold flex items-center gap-2 whitespace-nowrap"
+                  >
+                    <Printer size={15} />
+                    <span>{lbl('Print Receipt', 'Daabac Rasiidka', 'طباعة الإيصال', 'ደረሰኝ አትም')}</span>
+                  </Button>
+                </div>
+              </div>
+            </div>
+          );
+        })()}
       </Modal>
     </div>
   );

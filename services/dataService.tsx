@@ -885,7 +885,7 @@ const TRANSLATIONS = {
     // HR Page Translations
     hrManagement: 'Human Resources',
     hrSubtitle: 'Manage personnel, recruitment, and compensation',
-    tabHRDashboard: 'Dashboard',
+    tabHRDashboard: 'Overview',
     tabEmployees: 'Employees',
     tabLeaveManagement: 'Leave Management',
     tabRecruitment: 'Recruitment',
@@ -1923,7 +1923,7 @@ const TRANSLATIONS = {
     // HR Page Translations
     hrManagement: 'Maamulka Shaqaalaha',
     hrSubtitle: 'Maamul shaqaalaha, qorista, iyo mushaaraadka',
-    tabHRDashboard: 'Dashboorka',
+    tabHRDashboard: 'Guudmar',
     tabEmployees: 'Shaqaalaha',
     tabLeaveManagement: 'Fasaxyada',
     tabRecruitment: 'Qorista Shaqaalaha',
@@ -2960,7 +2960,7 @@ const TRANSLATIONS = {
     // HR Page Translations
     hrManagement: 'الموارد البشرية',
     hrSubtitle: 'إدارة الكادر الوظيفي والتوظيف ومسيرات الرواتب',
-    tabHRDashboard: 'لوحة التحكم',
+    tabHRDashboard: 'نظرة عامة',
     tabEmployees: 'سجل الموظفين',
     tabLeaveManagement: 'إدارة الإجازات',
     tabRecruitment: 'التوظيف والوظائف',
@@ -3761,7 +3761,7 @@ const TRANSLATIONS = {
     // HR Page Translations
     hrManagement: 'የሰው ኃይል አስተዳደር',
     hrSubtitle: 'የሰራተኞችን፣ ቅጥርንና ደመወዝን ያስተዳድሩ',
-    tabHRDashboard: 'ዳሽቦርድ',
+    tabHRDashboard: 'አጠቃላይ እይታ',
     tabEmployees: 'ሰራተኞች',
     tabLeaveManagement: 'የፈቃድ አስተዳደር',
     tabRecruitment: 'ቅጥር',

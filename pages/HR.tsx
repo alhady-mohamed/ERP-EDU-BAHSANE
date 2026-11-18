@@ -7,7 +7,7 @@ import {
   UserPlus, FileText, CheckCircle2, XCircle, Clock, Plus, Trash2, 
   Pencil, Filter, Download, ChevronDown, UserCheck, ShieldCheck, 
   Wallet, X, TableProperties, FileSpreadsheet, Database, FileDown, 
-  Zap, FileBadge, Upload, Camera
+  Zap, FileBadge, Upload, Camera, ChevronRight, BarChart3, PieChart as PieChartIcon
 } from 'lucide-react';
 import { 
   BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip as RechartsTooltip, ResponsiveContainer, PieChart, Pie, Cell 
@@ -15,7 +15,7 @@ import {
 import { jsPDF } from 'jspdf';
 import autoTable from 'jspdf-autotable';
 
-type HRTab = 'Dashboard' | 'Employees' | 'Leave Management' | 'Recruitment' | 'Payroll';
+type HRTab = 'Overview' | 'Employees' | 'Leave Management' | 'Recruitment' | 'Payroll';
 
 const PIE_COLORS = ['#6366f1', '#10b981', '#f59e0b', '#ef4444', '#8b5cf6'];
 
@@ -25,15 +25,18 @@ export const HR = () => {
     addLeaveRequest, updateLeaveRequest, deleteLeaveRequest,
     addJobVacancy, updateJobVacancy, deleteJobVacancy,
     addTransaction, faculties, addInstructor, updateInstructor, transactions,
-    logAction, theme, t
+    logAction, theme, t, financeSettings
   } = useData();
+
+  const currencySymbol = financeSettings?.currencySymbol || '$';
 
   const isRTL = theme?.language === 'ar';
   const currentLang = theme?.language || 'en';
 
-  const allHRTabs = useMemo<HRTab[]>(() => ['Dashboard', 'Employees', 'Leave Management', 'Recruitment', 'Payroll'], []);
-  const allowedHRTabs = useMemo(() => allHRTabs.filter(tab => canAccessTab('hr', tab)), [allHRTabs, canAccessTab]);
-  const [activeTab, setActiveTab] = useState<HRTab>(() => allowedHRTabs[0] || 'Dashboard');
+  const allHRTabs = useMemo<HRTab[]>(() => ['Overview', 'Employees', 'Leave Management', 'Recruitment', 'Payroll'], []);
+  const getHRPermKey = (tab: HRTab) => (tab === 'Overview' ? 'Dashboard' : tab);
+  const allowedHRTabs = useMemo(() => allHRTabs.filter(tab => canAccessTab('hr', getHRPermKey(tab))), [allHRTabs, canAccessTab]);
+  const [activeTab, setActiveTab] = useState<HRTab>(() => allowedHRTabs[0] || 'Overview');
 
   useEffect(() => {
     if (allowedHRTabs.length > 0 && !allowedHRTabs.includes(activeTab)) {
@@ -41,12 +44,14 @@ export const HR = () => {
     }
   }, [allowedHRTabs, activeTab]);
 
-  const canWriteCurrent = canPerformAction('hr', activeTab, 'write');
-  const canUpdateCurrent = canPerformAction('hr', activeTab, 'update');
-  const canExportCurrent = canPerformAction('hr', activeTab, 'export');
-  const canImportCurrent = canPerformAction('hr', activeTab, 'import');
+  const canWriteCurrent = canPerformAction('hr', getHRPermKey(activeTab), 'write');
+  const canUpdateCurrent = canPerformAction('hr', getHRPermKey(activeTab), 'update');
+  const canExportCurrent = canPerformAction('hr', getHRPermKey(activeTab), 'export');
+  const canImportCurrent = canPerformAction('hr', getHRPermKey(activeTab), 'import');
 
   const [searchTerm, setSearchTerm] = useState('');
+  const [deptChartMetric, setDeptChartMetric] = useState<'count' | 'salary'>('count');
+  const [rightAnalyticsView, setRightAnalyticsView] = useState<'leave' | 'status'>('leave');
   
   // Registered Employee Selector Dropdown State
   const [selectedEmployeeId, setSelectedEmployeeId] = useState<string>('All');
@@ -200,7 +205,7 @@ export const HR = () => {
   // Tab Label Helper
   const getTabLabel = (tab: HRTab) => {
     switch (tab) {
-      case 'Dashboard': return t('tabHRDashboard');
+      case 'Overview': return t('tabHRDashboard');
       case 'Employees': return t('tabEmployees');
       case 'Leave Management': return t('tabLeaveManagement');
       case 'Recruitment': return t('tabRecruitment');
@@ -263,28 +268,109 @@ export const HR = () => {
     const totalStaff = instructors.length;
     const activeCount = activeEmployees.length;
     const onLeave = leaveRequests.filter(l => l.status === 'Approved' && new Date(l.endDate) >= new Date()).length;
-    const openJobs = jobVacancies.filter(j => j.status === 'Open').length;
+    const pendingLeaves = leaveRequests.filter(l => l.status === 'Pending').length;
+    const openVacancies = jobVacancies.filter(j => j.status === 'Open');
+    const openJobs = openVacancies.length;
+    const totalApplicants = openVacancies.reduce((sum, j) => sum + (j.applicantsCount || 0), 0);
     const totalSalary = activeEmployees.reduce((sum, i) => sum + (i.salary || 0), 0);
-    return { totalStaff, activeCount, onLeave, openJobs, totalSalary };
+    const avgSalary = activeCount > 0 ? Math.round(totalSalary / activeCount) : 0;
+    const activeRate = totalStaff > 0 ? Math.round((activeCount / totalStaff) * 100) : 0;
+    return { totalStaff, activeCount, onLeave, pendingLeaves, openJobs, totalApplicants, totalSalary, avgSalary, activeRate };
   }, [instructors, leaveRequests, jobVacancies, activeEmployees]);
 
   const leaveDistribution = useMemo(() => {
     const counts: Record<string, number> = {};
-    leaveRequests.forEach(l => { 
+    let total = 0;
+    leaveRequests.forEach(l => {
       const translated = getLeaveTypeLabel(l.type);
-      counts[translated] = (counts[translated] || 0) + 1; 
+      counts[translated] = (counts[translated] || 0) + 1;
+      total += 1;
     });
-    return Object.entries(counts).map(([name, value]) => ({ name, value }));
+    return Object.entries(counts)
+      .map(([name, value]) => ({
+        name,
+        value,
+        share: total > 0 ? Math.round((value / total) * 100) : 0,
+      }))
+      .sort((a, b) => b.value - a.value);
   }, [leaveRequests, currentLang]);
 
   const deptDistribution = useMemo(() => {
-    const counts: Record<string, number> = {};
-    instructors.forEach(i => { 
-      const translated = getLocalizedDepartment(i.faculty);
-      counts[translated] = (counts[translated] || 0) + 1; 
+    const buckets: Record<string, { name: string; count: number; salary: number }> = {};
+    instructors.forEach(i => {
+      const translated = getLocalizedDepartment(i.faculty) || (isRTL ? 'غير محدد' : 'Unassigned');
+      if (!buckets[translated]) {
+        buckets[translated] = { name: translated, count: 0, salary: 0 };
+      }
+      buckets[translated].count += 1;
+      if (i.status === 'Active') {
+        buckets[translated].salary += i.salary || 0;
+      }
     });
-    return Object.entries(counts).map(([name, count]) => ({ name, count }));
-  }, [instructors, currentLang]);
+    return Object.values(buckets).sort((a, b) =>
+      deptChartMetric === 'salary' ? b.salary - a.salary : b.count - a.count
+    );
+  }, [instructors, currentLang, isRTL, deptChartMetric]);
+
+  const hrDashboardData = useMemo(() => {
+    const total = instructors.length || 1;
+    const active = instructors.filter(i => i.status === 'Active').length;
+    const onLeaveStatus = instructors.filter(i => i.status === 'On Leave').length;
+    const terminated = instructors.filter(i => i.status === 'Terminated').length;
+
+    const workforceStatus = [
+      { key: 'Active', label: getStatusLabel('Active'), count: active, pct: Math.round((active / total) * 100), color: 'bg-emerald-500' },
+      { key: 'On Leave', label: getStatusLabel('On Leave'), count: onLeaveStatus, pct: Math.round((onLeaveStatus / total) * 100), color: 'bg-amber-500' },
+      { key: 'Terminated', label: getStatusLabel('Terminated'), count: terminated, pct: Math.round((terminated / total) * 100), color: 'bg-rose-500' },
+    ];
+
+    const leaveQueue = [...leaveRequests]
+      .sort((a, b) => {
+        if (a.status === 'Pending' && b.status !== 'Pending') return -1;
+        if (a.status !== 'Pending' && b.status === 'Pending') return 1;
+        return new Date(b.appliedOn || b.startDate).getTime() - new Date(a.appliedOn || a.startDate).getTime();
+      })
+      .slice(0, 5);
+
+    const openVacancies = jobVacancies
+      .filter(j => j.status === 'Open')
+      .sort((a, b) => (b.applicantsCount || 0) - (a.applicantsCount || 0))
+      .slice(0, 3);
+
+    const recentPayroll = [...payrollHistory]
+      .sort((a, b) => new Date(b.date).getTime() - new Date(a.date).getTime())
+      .slice(0, 3);
+
+    return { workforceStatus, leaveQueue, openVacancies, recentPayroll };
+  }, [instructors, leaveRequests, jobVacancies, payrollHistory, currentLang]);
+
+  const hrOvText = (key: string) => {
+    const dict: Record<string, { en: string; so: string; ar: string; am: string }> = {
+      activeRate: { en: 'active', so: 'firfircoon', ar: 'نشط', am: 'ንቁ' },
+      pendingApproval: { en: 'pending approval', so: 'sugaya go’aan', ar: 'بانتظار الموافقة', am: 'ማጽደቅ ይጠብቃል' },
+      allReviewed: { en: 'All requests reviewed', so: 'Dhammaan waa la eegay', ar: 'تمت مراجعة جميع الطلبات', am: 'ሁሉም ተገምግመዋል' },
+      applicants: { en: 'applicants', so: 'codsade', ar: 'متقدم', am: 'አመልካቾች' },
+      totalPostings: { en: 'total postings', so: 'guud ahaan shaqooyin', ar: 'إجمالي الشواغر', am: 'ጠቅላላ ክፍት ቦታዎች' },
+      avgSalary: { en: 'Avg', so: 'Celcelis', ar: 'المتوسط', am: 'አማካይ' },
+      perStaff: { en: '/ staff', so: '/ qof', ar: '/ موظف', am: '/ ሰራተኛ' },
+      headcountMode: { en: 'Headcount', so: 'Tirada', ar: 'العدد', am: 'ብዛት' },
+      payrollShareMode: { en: 'Payroll', so: 'Mushaharka', ar: 'الرواتب', am: 'ደመወዝ' },
+      departmentsCount: { en: 'departments', so: 'waaxood', ar: 'أقسام', am: 'ክፍሎች' },
+      leaveMixMode: { en: 'Leave Mix', so: 'Fasaxyada', ar: 'الإجازات', am: 'ፈቃዶች' },
+      staffStatusMode: { en: 'Staff Status', so: 'Xaaladda', ar: 'حالة الموظفين', am: 'የሰራተኞች ሁኔታ' },
+      totalRequests: { en: 'Requests', so: 'Codsiyo', ar: 'طلبات', am: 'ጥያቄዎች' },
+      viewAll: { en: 'View All', so: 'Eeg Dhammaan', ar: 'عرض الكل', am: 'ሁሉንም ይመልከቱ' },
+      noDeptData: { en: 'No staff records assigned to departments yet.', so: 'Weli shaqaale looma qoondeyn waaxyaha.', ar: 'لا توجد سجلات موظفين مخصصة للأقسام بعد.', am: 'እስካሁን ለክፍሎች የተመደበ ሰራተኛ የለም።' },
+      noLeaveData: { en: 'No leave requests submitted yet.', so: 'Weli codsi fasax lama soo gudbin.', ar: 'لم يتم تقديم طلبات إجازة بعد.', am: 'እስካሁን የቀረበ የፈቃድ ጥያቄ የለም።' },
+      noOpenJobs: { en: 'No open vacancies right now.', so: 'Ma jiraan shaqooyin furan hadda.', ar: 'لا توجد وظائف شاغرة حالياً.', am: 'በአሁኑ ጊዜ ክፍት የስራ ቦታ የለም።' },
+      leaveQueueTitle: { en: 'Leave Approval Queue', so: 'Saf-ka Go’aan Qaadashada Fasaxa', ar: 'طابور طلبات الإجازة', am: 'የፈቃድ ማጽደቂያ ዝርዝር' },
+      recentPayrollTitle: { en: 'Recent Payroll Disbursements', so: 'Mushaaraadkii Ugu Dambeeyay', ar: 'أحدث دفعات الرواتب', am: 'የቅርብ ጊዜ የደመወዝ ክፍያዎች' },
+      daysUnit: { en: 'd', so: 'm', ar: 'أيام', am: 'ቀ' },
+    };
+    const item = dict[key];
+    if (!item) return key;
+    return (item as any)[currentLang] || item.en;
+  };
 
   // --- Handlers ---
   const handleLeaveSubmit = (e: React.FormEvent) => {
@@ -605,109 +691,630 @@ export const HR = () => {
         </div>
       </div>
 
-      {/* DASHBOARD TAB */}
-      {activeTab === 'Dashboard' && (
-        <div className="space-y-8 animate-in slide-in-from-bottom-4">
-           {/* KPI Cards */}
-           <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-4 gap-5">
-              <button
-                type="button"
-                onClick={() => allowedHRTabs.includes('Employees') && setActiveTab('Employees')}
-                className="text-start bg-white dark:bg-slate-800/95 p-5 sm:p-6 rounded-2xl border border-slate-200/80 dark:border-slate-700/80 shadow-sm flex items-center justify-between gap-4 hover:-translate-y-0.5 hover:shadow-md transition-all group"
-              >
-                 <div className="min-w-0">
-                    <p className="text-[10px] font-black text-slate-400 uppercase tracking-widest">{t('totalStaff')}</p>
-                    <p className="text-3xl font-black text-blue-600 dark:text-blue-400 mt-1 tabular-nums">{stats.totalStaff}</p>
-                 </div>
-                 <div className="p-3.5 bg-blue-50 dark:bg-blue-900/30 text-blue-600 dark:text-blue-400 rounded-xl shrink-0 group-hover:scale-105 transition-transform"><Users size={24}/></div>
-              </button>
-              <button
-                type="button"
-                onClick={() => allowedHRTabs.includes('Leave Management') && setActiveTab('Leave Management')}
-                className="text-start bg-white dark:bg-slate-800/95 p-5 sm:p-6 rounded-2xl border border-slate-200/80 dark:border-slate-700/80 shadow-sm flex items-center justify-between gap-4 hover:-translate-y-0.5 hover:shadow-md transition-all group"
-              >
-                 <div className="min-w-0">
-                    <p className="text-[10px] font-black text-slate-400 uppercase tracking-widest">{t('onLeave')}</p>
-                    <p className="text-3xl font-black text-amber-600 dark:text-amber-400 mt-1 tabular-nums">{stats.onLeave}</p>
-                 </div>
-                 <div className="p-3.5 bg-amber-50 dark:bg-amber-900/30 text-amber-600 dark:text-amber-400 rounded-xl shrink-0 group-hover:scale-105 transition-transform"><Clock size={24}/></div>
-              </button>
-              <button
-                type="button"
-                onClick={() => allowedHRTabs.includes('Recruitment') && setActiveTab('Recruitment')}
-                className="text-start bg-white dark:bg-slate-800/95 p-5 sm:p-6 rounded-2xl border border-slate-200/80 dark:border-slate-700/80 shadow-sm flex items-center justify-between gap-4 hover:-translate-y-0.5 hover:shadow-md transition-all group"
-              >
-                 <div className="min-w-0">
-                    <p className="text-[10px] font-black text-slate-400 uppercase tracking-widest">{t('openPositions')}</p>
-                    <p className="text-3xl font-black text-emerald-600 dark:text-emerald-400 mt-1 tabular-nums">{stats.openJobs}</p>
-                 </div>
-                 <div className="p-3.5 bg-emerald-50 dark:bg-emerald-900/30 text-emerald-600 dark:text-emerald-400 rounded-xl shrink-0 group-hover:scale-105 transition-transform"><Briefcase size={24}/></div>
-              </button>
-              <button
-                type="button"
-                onClick={() => allowedHRTabs.includes('Payroll') && setActiveTab('Payroll')}
-                className="text-start bg-white dark:bg-slate-800/95 p-5 sm:p-6 rounded-2xl border border-slate-200/80 dark:border-slate-700/80 shadow-sm flex items-center justify-between gap-4 hover:-translate-y-0.5 hover:shadow-md transition-all group"
-              >
-                 <div className="min-w-0">
-                    <p className="text-[10px] font-black text-slate-400 uppercase tracking-widest">{t('monthlyPayroll')}</p>
-                    <p className="text-3xl font-black text-indigo-600 dark:text-indigo-400 mt-1 tabular-nums">
-                      <span dir="ltr">${stats.totalSalary.toLocaleString()}</span>
-                    </p>
-                 </div>
-                 <div className="p-3.5 bg-indigo-50 dark:bg-indigo-900/30 text-indigo-600 dark:text-indigo-400 rounded-xl shrink-0 group-hover:scale-105 transition-transform"><DollarSign size={24}/></div>
-              </button>
-           </div>
+      {/* OVERVIEW TAB */}
+      {activeTab === 'Overview' && (
+        <div className="space-y-6 animate-in fade-in duration-500">
+          {/* Row 1: 4-Column Executive Workforce & Compensation KPI Strip */}
+          <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-4">
+            {/* KPI 1: Total Workforce */}
+            <button
+              type="button"
+              onClick={() => allowedHRTabs.includes('Employees') && setActiveTab('Employees')}
+              className="text-start bg-white dark:bg-slate-800/95 p-5 rounded-2xl border border-slate-200/80 dark:border-slate-700/80 shadow-sm flex flex-col justify-between gap-4 hover:border-slate-300 dark:hover:border-slate-600 transition-colors group"
+            >
+              <div className="flex items-start justify-between gap-3 w-full">
+                <div className="min-w-0">
+                  <p className="text-xs font-bold text-slate-500 dark:text-slate-400 truncate">
+                    {t('totalStaff')}
+                  </p>
+                  <p className="text-2xl font-black text-slate-900 dark:text-white mt-1.5 tabular-nums tracking-tight">
+                    {stats.totalStaff}
+                  </p>
+                </div>
+                <div className="w-10 h-10 rounded-xl bg-[var(--color-primary-50)] dark:bg-indigo-950/50 border border-[var(--color-primary-100)] dark:border-indigo-800/40 text-[var(--color-primary)] dark:text-indigo-400 flex items-center justify-center shrink-0">
+                  <Users size={18} />
+                </div>
+              </div>
+              <div className="flex items-center gap-2 text-xs text-slate-500 dark:text-slate-400 pt-3 border-t border-slate-100 dark:border-slate-700/60 w-full tabular-nums">
+                <span className="font-semibold text-emerald-600 dark:text-emerald-400">
+                  {stats.activeCount} {getStatusLabel('Active')}
+                </span>
+                <span aria-hidden="true" className="text-slate-300 dark:text-slate-600">·</span>
+                <span>{stats.activeRate}% {hrOvText('activeRate')}</span>
+              </div>
+            </button>
 
-           <div className="grid grid-cols-1 lg:grid-cols-2 gap-8">
-              {/* Dept Distribution */}
-              <div className="bg-white dark:bg-slate-800 p-8 rounded-[2.5rem] border border-gray-100 dark:border-slate-700 shadow-sm h-[400px] flex flex-col">
-                 <h3 className="text-lg font-black text-gray-900 dark:text-white mb-6">{t('staffByDepartment')}</h3>
-                 <div className="flex-1">
-                    <ResponsiveContainer width="100%" height="100%">
-                       <BarChart data={deptDistribution} layout="vertical">
-                          <CartesianGrid strokeDasharray="3 3" horizontal={true} vertical={false} stroke="#f1f5f9" />
-                          <XAxis type="number" hide />
-                          <YAxis 
-                            dataKey="name" 
-                            type="category" 
-                            width={130} 
-                            tick={{fontSize: 10, fontWeight: 700}} 
-                            axisLine={false} 
-                            tickLine={false}
-                            orientation={isRTL ? 'right' : 'left'}
-                          />
-                          <RechartsTooltip cursor={{fill: 'transparent'}} contentStyle={{borderRadius: '12px', border: 'none', boxShadow: '0 10px 15px -3px rgba(0,0,0,0.1)', textAlign: isRTL ? 'right' : 'left'}} />
-                          <Bar dataKey="count" fill="#6366f1" radius={isRTL ? [10, 0, 0, 10] : [0, 10, 10, 0]} barSize={30} />
-                       </BarChart>
-                    </ResponsiveContainer>
-                 </div>
+            {/* KPI 2: Leave & Availability */}
+            <button
+              type="button"
+              onClick={() => allowedHRTabs.includes('Leave Management') && setActiveTab('Leave Management')}
+              className="text-start bg-white dark:bg-slate-800/95 p-5 rounded-2xl border border-slate-200/80 dark:border-slate-700/80 shadow-sm flex flex-col justify-between gap-4 hover:border-slate-300 dark:hover:border-slate-600 transition-colors group"
+            >
+              <div className="flex items-start justify-between gap-3 w-full">
+                <div className="min-w-0">
+                  <p className="text-xs font-bold text-slate-500 dark:text-slate-400 truncate">
+                    {t('onLeave')}
+                  </p>
+                  <p className="text-2xl font-black text-amber-600 dark:text-amber-400 mt-1.5 tabular-nums tracking-tight">
+                    {stats.onLeave}
+                  </p>
+                </div>
+                <div className="w-10 h-10 rounded-xl bg-amber-50 dark:bg-amber-950/50 border border-amber-200/60 dark:border-amber-800/40 text-amber-600 dark:text-amber-400 flex items-center justify-center shrink-0">
+                  <Clock size={18} />
+                </div>
+              </div>
+              <div className="flex items-center gap-2 text-xs text-slate-500 dark:text-slate-400 pt-3 border-t border-slate-100 dark:border-slate-700/60 w-full tabular-nums">
+                {stats.pendingLeaves > 0 ? (
+                  <span className="font-semibold text-amber-600 dark:text-amber-400">
+                    {stats.pendingLeaves} {hrOvText('pendingApproval')}
+                  </span>
+                ) : (
+                  <span className="font-semibold text-emerald-600 dark:text-emerald-400">
+                    {hrOvText('allReviewed')}
+                  </span>
+                )}
+                <span aria-hidden="true" className="text-slate-300 dark:text-slate-600">·</span>
+                <span>{leaveRequests.length}</span>
+              </div>
+            </button>
+
+            {/* KPI 3: Recruitment Pipeline */}
+            <button
+              type="button"
+              onClick={() => allowedHRTabs.includes('Recruitment') && setActiveTab('Recruitment')}
+              className="text-start bg-white dark:bg-slate-800/95 p-5 rounded-2xl border border-slate-200/80 dark:border-slate-700/80 shadow-sm flex flex-col justify-between gap-4 hover:border-slate-300 dark:hover:border-slate-600 transition-colors group"
+            >
+              <div className="flex items-start justify-between gap-3 w-full">
+                <div className="min-w-0">
+                  <p className="text-xs font-bold text-slate-500 dark:text-slate-400 truncate">
+                    {t('openPositions')}
+                  </p>
+                  <p className="text-2xl font-black text-emerald-600 dark:text-emerald-400 mt-1.5 tabular-nums tracking-tight">
+                    {stats.openJobs}
+                  </p>
+                </div>
+                <div className="w-10 h-10 rounded-xl bg-emerald-50 dark:bg-emerald-950/50 border border-emerald-200/60 dark:border-emerald-800/40 text-emerald-600 dark:text-emerald-400 flex items-center justify-center shrink-0">
+                  <Briefcase size={18} />
+                </div>
+              </div>
+              <div className="flex items-center gap-2 text-xs text-slate-500 dark:text-slate-400 pt-3 border-t border-slate-100 dark:border-slate-700/60 w-full tabular-nums">
+                <span className="font-semibold text-slate-700 dark:text-slate-200">
+                  {stats.totalApplicants} {hrOvText('applicants')}
+                </span>
+                <span aria-hidden="true" className="text-slate-300 dark:text-slate-600">·</span>
+                <span>{jobVacancies.length} {hrOvText('totalPostings')}</span>
+              </div>
+            </button>
+
+            {/* KPI 4: Monthly Payroll */}
+            <button
+              type="button"
+              onClick={() => allowedHRTabs.includes('Payroll') && setActiveTab('Payroll')}
+              className="text-start bg-white dark:bg-slate-800/95 p-5 rounded-2xl border border-slate-200/80 dark:border-slate-700/80 shadow-sm flex flex-col justify-between gap-4 hover:border-slate-300 dark:hover:border-slate-600 transition-colors group"
+            >
+              <div className="flex items-start justify-between gap-3 w-full">
+                <div className="min-w-0">
+                  <p className="text-xs font-bold text-slate-500 dark:text-slate-400 truncate">
+                    {t('monthlyPayroll')}
+                  </p>
+                  <p className="text-2xl font-black text-[var(--color-primary)] dark:text-indigo-400 mt-1.5 tabular-nums tracking-tight">
+                    <span dir="ltr">{currencySymbol}{stats.totalSalary.toLocaleString()}</span>
+                  </p>
+                </div>
+                <div className="w-10 h-10 rounded-xl bg-indigo-50 dark:bg-indigo-950/50 border border-indigo-200/60 dark:border-indigo-800/40 text-indigo-600 dark:text-indigo-400 flex items-center justify-center shrink-0">
+                  <DollarSign size={18} />
+                </div>
+              </div>
+              <div className="flex items-center gap-2 text-xs text-slate-500 dark:text-slate-400 pt-3 border-t border-slate-100 dark:border-slate-700/60 w-full tabular-nums truncate">
+                <span dir="ltr">{hrOvText('avgSalary')} {currencySymbol}{stats.avgSalary.toLocaleString()} {hrOvText('perStaff')}</span>
+                <span aria-hidden="true" className="text-slate-300 dark:text-slate-600">·</span>
+                <span>{payrollHistory.length}</span>
+              </div>
+            </button>
+          </div>
+
+          {/* Row 2: Workforce & Leave Analytics (7 cols + 5 cols) */}
+          <div className="grid grid-cols-1 lg:grid-cols-12 gap-5 items-stretch">
+            {/* Left: Staff & Payroll by Department */}
+            <div className="lg:col-span-7 bg-white dark:bg-slate-800/95 p-6 rounded-2xl border border-slate-200/80 dark:border-slate-700/80 shadow-sm flex flex-col">
+              <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-4 border-b border-slate-100 dark:border-slate-700/70">
+                <div>
+                  <div className="flex items-center gap-2">
+                    <BarChart3 size={18} className="text-[var(--color-primary)] dark:text-indigo-400 shrink-0" />
+                    <h3 className="text-base font-bold text-slate-900 dark:text-white tracking-tight">
+                      {t('staffByDepartment')}
+                    </h3>
+                  </div>
+                  <p className="text-xs text-slate-500 dark:text-slate-400 mt-0.5 tabular-nums">
+                    {deptDistribution.length} {hrOvText('departmentsCount')}
+                    <span aria-hidden="true" className="mx-1.5 text-slate-300 dark:text-slate-600">·</span>
+                    {stats.totalStaff} {t('totalStaff')}
+                  </p>
+                </div>
+
+                <div className="flex items-center p-1 bg-slate-100 dark:bg-slate-900/70 rounded-xl border border-slate-200/70 dark:border-slate-700/70 shrink-0 self-start sm:self-auto">
+                  <button
+                    type="button"
+                    onClick={() => setDeptChartMetric('count')}
+                    className={`px-3 py-1.5 rounded-lg text-xs font-bold transition-colors whitespace-nowrap shrink-0 ${
+                      deptChartMetric === 'count'
+                        ? 'bg-white dark:bg-slate-800 text-slate-900 dark:text-white shadow-2xs'
+                        : 'text-slate-500 dark:text-slate-400 hover:text-slate-800 dark:hover:text-slate-200'
+                    }`}
+                  >
+                    {hrOvText('headcountMode')}
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setDeptChartMetric('salary')}
+                    className={`px-3 py-1.5 rounded-lg text-xs font-bold transition-colors whitespace-nowrap shrink-0 ${
+                      deptChartMetric === 'salary'
+                        ? 'bg-white dark:bg-slate-800 text-slate-900 dark:text-white shadow-2xs'
+                        : 'text-slate-500 dark:text-slate-400 hover:text-slate-800 dark:hover:text-slate-200'
+                    }`}
+                  >
+                    {hrOvText('payrollShareMode')}
+                  </button>
+                </div>
               </div>
 
-              {/* Leave Distribution */}
-              <div className="bg-white dark:bg-slate-800 p-8 rounded-[2.5rem] border border-gray-100 dark:border-slate-700 shadow-sm h-[400px] flex flex-col">
-                 <h3 className="text-lg font-black text-gray-900 dark:text-white mb-6">{t('leaveRequestsBreakdown')}</h3>
-                 <div className="flex-1">
-                    <ResponsiveContainer width="100%" height="100%">
-                       <PieChart>
-                          <Pie data={leaveDistribution} dataKey="value" nameKey="name" cx="50%" cy="50%" innerRadius={60} outerRadius={80} paddingAngle={5}>
-                             {leaveDistribution.map((_, index) => (
-                                <Cell key={`cell-${index}`} fill={PIE_COLORS[index % PIE_COLORS.length]} />
-                             ))}
+              {deptDistribution.length > 0 ? (
+                <div className="h-[300px] w-full pt-4" dir="ltr">
+                  <ResponsiveContainer width="100%" height="100%">
+                    <BarChart data={deptDistribution} layout="vertical" margin={{ top: 4, right: 20, left: 4, bottom: 4 }}>
+                      <CartesianGrid strokeDasharray="3 3" horizontal={true} vertical={false} stroke="rgba(148, 163, 184, 0.18)" />
+                      <XAxis
+                        type="number"
+                        stroke="#94a3b8"
+                        axisLine={false}
+                        tickLine={false}
+                        tick={{ fontSize: 11, fontWeight: 600 }}
+                        tickFormatter={(val: number) =>
+                          deptChartMetric === 'salary'
+                            ? val >= 1000 ? `${currencySymbol}${(val / 1000).toFixed(val % 1000 === 0 ? 0 : 1)}k` : `${currencySymbol}${val}`
+                            : String(val)
+                        }
+                      />
+                      <YAxis
+                        dataKey="name"
+                        type="category"
+                        width={138}
+                        tick={{ fontSize: 11, fontWeight: 600, fill: '#64748b' }}
+                        axisLine={false}
+                        tickLine={false}
+                        orientation={isRTL ? 'right' : 'left'}
+                      />
+                      <RechartsTooltip
+                        cursor={{ fill: 'rgba(148, 163, 184, 0.08)' }}
+                        content={({ active, payload }) => {
+                          if (!active || !payload || !payload.length) return null;
+                          const row = payload[0]?.payload;
+                          return (
+                            <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 rounded-xl shadow-lg px-3.5 py-2.5 text-xs space-y-1.5 min-w-[165px]">
+                              <p className="font-bold text-slate-900 dark:text-white border-b border-slate-100 dark:border-slate-800 pb-1">
+                                {row?.name}
+                              </p>
+                              <div className="flex items-center justify-between gap-4">
+                                <span className="text-slate-500 dark:text-slate-400 font-medium">{hrOvText('headcountMode')}</span>
+                                <span className="font-mono font-bold tabular-nums text-slate-900 dark:text-white">{row?.count || 0}</span>
+                              </div>
+                              <div className="flex items-center justify-between gap-4">
+                                <span className="text-slate-500 dark:text-slate-400 font-medium">{hrOvText('payrollShareMode')}</span>
+                                <span className="font-mono font-bold tabular-nums text-indigo-600 dark:text-indigo-400">
+                                  {currencySymbol}{(row?.salary || 0).toLocaleString()}
+                                </span>
+                              </div>
+                            </div>
+                          );
+                        }}
+                      />
+                      <Bar
+                        dataKey={deptChartMetric}
+                        fill="#4f46e5"
+                        radius={isRTL ? [6, 0, 0, 6] : [0, 6, 6, 0]}
+                        barSize={22}
+                      />
+                    </BarChart>
+                  </ResponsiveContainer>
+                </div>
+              ) : (
+                <div className="flex-1 flex items-center justify-center py-14 text-sm text-slate-500 dark:text-slate-400">
+                  {hrOvText('noDeptData')}
+                </div>
+              )}
+            </div>
+
+            {/* Right: Leave Mix & Workforce Status */}
+            <div className="lg:col-span-5 bg-white dark:bg-slate-800/95 p-6 rounded-2xl border border-slate-200/80 dark:border-slate-700/80 shadow-sm flex flex-col justify-between">
+              <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-4 border-b border-slate-100 dark:border-slate-700/70">
+                <div className="flex items-center gap-2 min-w-0">
+                  <PieChartIcon size={18} className="text-[var(--color-primary)] dark:text-indigo-400 shrink-0" />
+                  <h3 className="text-base font-bold text-slate-900 dark:text-white tracking-tight truncate">
+                    {rightAnalyticsView === 'leave' ? t('leaveRequestsBreakdown') : hrOvText('staffStatusMode')}
+                  </h3>
+                </div>
+
+                <div className="flex items-center p-1 bg-slate-100 dark:bg-slate-900/70 rounded-xl border border-slate-200/70 dark:border-slate-700/70 shrink-0 self-start sm:self-auto">
+                  <button
+                    type="button"
+                    onClick={() => setRightAnalyticsView('leave')}
+                    className={`px-2.5 py-1.5 rounded-lg text-xs font-bold transition-colors whitespace-nowrap shrink-0 ${
+                      rightAnalyticsView === 'leave'
+                        ? 'bg-white dark:bg-slate-800 text-slate-900 dark:text-white shadow-2xs'
+                        : 'text-slate-500 dark:text-slate-400 hover:text-slate-800 dark:hover:text-slate-200'
+                    }`}
+                  >
+                    {hrOvText('leaveMixMode')}
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setRightAnalyticsView('status')}
+                    className={`px-2.5 py-1.5 rounded-lg text-xs font-bold transition-colors whitespace-nowrap shrink-0 ${
+                      rightAnalyticsView === 'status'
+                        ? 'bg-white dark:bg-slate-800 text-slate-900 dark:text-white shadow-2xs'
+                        : 'text-slate-500 dark:text-slate-400 hover:text-slate-800 dark:hover:text-slate-200'
+                    }`}
+                  >
+                    {hrOvText('staffStatusMode')}
+                  </button>
+                </div>
+              </div>
+
+              {rightAnalyticsView === 'leave' ? (
+                leaveDistribution.length > 0 ? (
+                  <>
+                    <div className="h-[195px] w-full relative my-2" dir="ltr">
+                      <ResponsiveContainer width="100%" height="100%">
+                        <PieChart>
+                          <Pie
+                            data={leaveDistribution}
+                            dataKey="value"
+                            nameKey="name"
+                            cx="50%"
+                            cy="50%"
+                            innerRadius={56}
+                            outerRadius={80}
+                            paddingAngle={3}
+                            stroke="none"
+                          >
+                            {leaveDistribution.map((_, index) => (
+                              <Cell key={`cell-${index}`} fill={PIE_COLORS[index % PIE_COLORS.length]} />
+                            ))}
                           </Pie>
-                          <RechartsTooltip contentStyle={{borderRadius: '12px', border: 'none', boxShadow: '0 10px 15px -3px rgba(0,0,0,0.1)', textAlign: isRTL ? 'right' : 'left'}} />
-                       </PieChart>
-                    </ResponsiveContainer>
-                 </div>
-                 <div className="flex justify-center gap-4 flex-wrap">
-                    {leaveDistribution.map((entry, index) => (
-                       <div key={index} className="flex items-center gap-2">
-                          <div className="w-3 h-3 rounded-full shrink-0" style={{ backgroundColor: PIE_COLORS[index % PIE_COLORS.length] }}></div>
-                          <span className="text-[10px] font-bold text-gray-500 uppercase">{entry.name}</span>
-                       </div>
+                          <RechartsTooltip
+                            content={({ active, payload }) => {
+                              if (!active || !payload || !payload.length) return null;
+                              const item = payload[0]?.payload;
+                              return (
+                                <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 rounded-xl shadow-lg px-3 py-2 text-xs">
+                                  <p className="font-bold text-slate-900 dark:text-white">{item?.name}</p>
+                                  <p className="font-mono font-bold tabular-nums text-slate-600 dark:text-slate-300 mt-0.5">
+                                    {item?.value || 0} · {item?.share || 0}%
+                                  </p>
+                                </div>
+                              );
+                            }}
+                          />
+                        </PieChart>
+                      </ResponsiveContainer>
+                      <div className="absolute inset-0 flex flex-col items-center justify-center pointer-events-none">
+                        <span className="text-[11px] font-semibold text-slate-400">{hrOvText('totalRequests')}</span>
+                        <span className="text-lg font-black text-slate-900 dark:text-white tabular-nums mt-0.5">
+                          {leaveRequests.length}
+                        </span>
+                      </div>
+                    </div>
+
+                    <div className="divide-y divide-slate-100 dark:divide-slate-700/60 border-t border-slate-100 dark:border-slate-700/70 pt-2">
+                      {leaveDistribution.slice(0, 5).map((entry, index) => (
+                        <div key={entry.name} className="py-2 flex items-center justify-between gap-3 text-xs">
+                          <div className="flex items-center gap-2.5 min-w-0">
+                            <span
+                              className="w-2.5 h-2.5 rounded-xs shrink-0"
+                              style={{ backgroundColor: PIE_COLORS[index % PIE_COLORS.length] }}
+                            />
+                            <span className="font-semibold text-slate-700 dark:text-slate-200 truncate">
+                              {entry.name}
+                            </span>
+                          </div>
+                          <div className="flex items-center gap-2.5 shrink-0 tabular-nums">
+                            <span className="text-slate-400 font-medium">{entry.share}%</span>
+                            <span className="font-mono font-bold text-slate-900 dark:text-white">{entry.value}</span>
+                          </div>
+                        </div>
+                      ))}
+                    </div>
+                  </>
+                ) : (
+                  <div className="flex-1 flex flex-col items-center justify-center py-10 text-center gap-3">
+                    <p className="text-sm text-slate-500 dark:text-slate-400">{hrOvText('noLeaveData')}</p>
+                    {canPerformAction('hr', 'Leave Management', 'write') && (
+                      <Button
+                        type="button"
+                        onClick={() => {
+                          setEditingLeaveId(null);
+                          setLeaveFormData({ employeeId: '', type: 'Annual', startDate: '', endDate: '', reason: '', status: 'Pending' });
+                          setIsLeaveModalOpen(true);
+                        }}
+                        className="h-9 px-4 rounded-xl bg-[var(--color-primary)] text-white text-xs font-bold whitespace-nowrap"
+                      >
+                        {t('newRequestBtn')}
+                      </Button>
+                    )}
+                  </div>
+                )
+              ) : (
+                <div className="flex-1 flex flex-col justify-between pt-5 gap-5">
+                  <div className="space-y-4">
+                    {hrDashboardData.workforceStatus.map(item => (
+                      <div key={item.key} className="space-y-1.5">
+                        <div className="flex items-center justify-between text-xs">
+                          <span className="font-semibold text-slate-700 dark:text-slate-200">{item.label}</span>
+                          <span className="font-mono font-bold text-slate-900 dark:text-white tabular-nums">
+                            {item.count}
+                            <span className="text-slate-400 font-sans font-medium mx-1.5">·</span>
+                            <span className="text-slate-500 dark:text-slate-400 font-sans font-medium">{item.pct}%</span>
+                          </span>
+                        </div>
+                        <div className="h-2 w-full rounded-full bg-slate-100 dark:bg-slate-700/60 overflow-hidden">
+                          <div className={`h-full rounded-full ${item.color} transition-all duration-300`} style={{ width: `${Math.max(item.count > 0 ? 4 : 0, item.pct)}%` }} />
+                        </div>
+                      </div>
                     ))}
-                 </div>
+                  </div>
+
+                  {allowedHRTabs.includes('Employees') && (
+                    <div className="pt-4 border-t border-slate-100 dark:border-slate-700/70 flex items-center justify-between">
+                      <span className="text-xs text-slate-500 dark:text-slate-400 tabular-nums">
+                        {stats.totalStaff} {t('totalStaff')}
+                      </span>
+                      <button
+                        type="button"
+                        onClick={() => setActiveTab('Employees')}
+                        className="inline-flex items-center gap-1 text-xs font-bold text-[var(--color-primary)] dark:text-indigo-400 hover:underline whitespace-nowrap shrink-0"
+                      >
+                        <span>{hrOvText('viewAll')}</span>
+                        <ChevronRight size={14} className={isRTL ? 'rotate-180' : ''} />
+                      </button>
+                    </div>
+                  )}
+                </div>
+              )}
+            </div>
+          </div>
+
+          {/* Row 3: Actionable HR Operations (Leave Queue + Recruitment & Payroll) */}
+          <div className="grid grid-cols-1 lg:grid-cols-12 gap-5 items-stretch">
+            {/* Left: Leave Approval Queue (7 cols) */}
+            <div className="lg:col-span-7 bg-white dark:bg-slate-800/95 rounded-2xl border border-slate-200/80 dark:border-slate-700/80 shadow-sm flex flex-col overflow-hidden">
+              <div className="p-6 pb-4 border-b border-slate-100 dark:border-slate-700/70 flex items-center justify-between gap-3">
+                <div className="flex items-center gap-2.5 min-w-0">
+                  <Clock size={18} className="text-[var(--color-primary)] dark:text-indigo-400 shrink-0" />
+                  <h4 className="text-base font-bold text-slate-900 dark:text-white tracking-tight truncate">
+                    {hrOvText('leaveQueueTitle')}
+                  </h4>
+                  {stats.pendingLeaves > 0 && (
+                    <span className="text-xs font-bold text-amber-600 dark:text-amber-400 tabular-nums shrink-0">
+                      · {stats.pendingLeaves} {getStatusLabel('Pending')}
+                    </span>
+                  )}
+                </div>
+
+                {allowedHRTabs.includes('Leave Management') && (
+                  <button
+                    type="button"
+                    onClick={() => setActiveTab('Leave Management')}
+                    className="inline-flex items-center gap-1 px-3 py-1.5 rounded-xl text-xs font-bold text-[var(--color-primary)] dark:text-indigo-400 hover:bg-slate-100 dark:hover:bg-slate-700/60 transition-colors whitespace-nowrap shrink-0"
+                  >
+                    <span>{hrOvText('viewAll')}</span>
+                    <ChevronRight size={14} className={isRTL ? 'rotate-180' : ''} />
+                  </button>
+                )}
               </div>
-           </div>
+
+              <div className="flex-1 overflow-x-auto">
+                <table className="w-full border-collapse">
+                  <thead className="bg-slate-50/80 dark:bg-slate-900/40 border-b border-slate-100 dark:border-slate-700/70">
+                    <tr>
+                      <th className={`px-5 py-3 text-xs font-semibold text-slate-500 dark:text-slate-400 ${isRTL ? 'text-right' : 'text-left'}`}>
+                        {t('colEmployee')}
+                      </th>
+                      <th className={`px-4 py-3 text-xs font-semibold text-slate-500 dark:text-slate-400 ${isRTL ? 'text-right' : 'text-left'}`}>
+                        {t('colDuration')}
+                      </th>
+                      <th className={`px-4 py-3 text-xs font-semibold text-slate-500 dark:text-slate-400 ${isRTL ? 'text-right' : 'text-left'}`}>
+                        {t('colStatus')}
+                      </th>
+                      <th className={`px-5 py-3 text-xs font-semibold text-slate-500 dark:text-slate-400 ${isRTL ? 'text-left' : 'text-right'}`}>
+                        {t('colActions')}
+                      </th>
+                    </tr>
+                  </thead>
+                  <tbody className="divide-y divide-slate-100 dark:divide-slate-700/60">
+                    {hrDashboardData.leaveQueue.map(leave => {
+                      const emp = instructors.find(i => i.id === leave.employeeId);
+                      const isPending = leave.status === 'Pending';
+                      const canUpdateLeave = canPerformAction('hr', 'Leave Management', 'update');
+                      return (
+                        <tr key={leave.id} className="hover:bg-slate-50/70 dark:hover:bg-slate-700/25 transition-colors">
+                          <td className={`px-5 py-3.5 ${isRTL ? 'text-right' : 'text-left'}`}>
+                            <div className="flex items-center gap-3 min-w-0">
+                              <div className="w-8 h-8 rounded-lg bg-slate-100 dark:bg-slate-700 text-slate-700 dark:text-slate-200 flex items-center justify-center font-bold text-xs overflow-hidden shrink-0">
+                                {emp?.avatarUrl ? (
+                                  <img src={emp.avatarUrl} alt="" className="w-full h-full object-cover" />
+                                ) : (
+                                  <span>{emp?.firstName?.[0] || '?'}</span>
+                                )}
+                              </div>
+                              <div className="min-w-0">
+                                <p className="text-sm font-semibold text-slate-900 dark:text-white truncate max-w-[190px]">
+                                  {emp ? getEmployeeDisplayName(emp) : (isRTL ? 'غير معروف' : 'Unknown')}
+                                </p>
+                                <p className="text-xs text-slate-500 dark:text-slate-400 truncate max-w-[190px]">
+                                  {getLeaveTypeLabel(leave.type)}
+                                  {emp?.faculty && (
+                                    <>
+                                      <span aria-hidden="true" className="mx-1.5 text-slate-300 dark:text-slate-600">·</span>
+                                      {getLocalizedDepartment(emp.faculty)}
+                                    </>
+                                  )}
+                                </p>
+                              </div>
+                            </div>
+                          </td>
+                          <td className={`px-4 py-3.5 whitespace-nowrap ${isRTL ? 'text-right' : 'text-left'}`}>
+                            <p className="text-xs font-semibold text-slate-700 dark:text-slate-200 tabular-nums">
+                              {leave.days} {hrOvText('daysUnit')}
+                            </p>
+                            <p className="text-[11px] font-mono text-slate-400 tabular-nums" dir="ltr">
+                              {leave.startDate} → {leave.endDate}
+                            </p>
+                          </td>
+                          <td className={`px-4 py-3.5 whitespace-nowrap ${isRTL ? 'text-right' : 'text-left'}`}>
+                            <span className={`inline-flex items-center gap-1.5 text-xs font-semibold ${
+                              leave.status === 'Approved'
+                                ? 'text-emerald-600 dark:text-emerald-400'
+                                : leave.status === 'Rejected'
+                                  ? 'text-rose-600 dark:text-rose-400'
+                                  : 'text-amber-600 dark:text-amber-400'
+                            }`}>
+                              {leave.status === 'Approved' ? <CheckCircle2 size={14} /> : leave.status === 'Rejected' ? <XCircle size={14} /> : <Clock size={14} />}
+                              <span>{getStatusLabel(leave.status)}</span>
+                            </span>
+                          </td>
+                          <td className={`px-5 py-3.5 whitespace-nowrap ${isRTL ? 'text-left' : 'text-right'}`}>
+                            {isPending && canUpdateLeave ? (
+                              <div className={`inline-flex items-center gap-1.5 ${isRTL ? 'justify-start' : 'justify-end'}`}>
+                                <button
+                                  type="button"
+                                  onClick={() => updateLeaveRequest({ ...leave, status: 'Approved' })}
+                                  className="inline-flex items-center justify-center w-8 h-8 rounded-lg bg-emerald-50 dark:bg-emerald-950/40 text-emerald-600 dark:text-emerald-400 hover:bg-emerald-100 dark:hover:bg-emerald-900/50 transition-colors"
+                                  title={getStatusLabel('Approved')}
+                                  aria-label={getStatusLabel('Approved')}
+                                >
+                                  <CheckCircle2 size={15} />
+                                </button>
+                                <button
+                                  type="button"
+                                  onClick={() => updateLeaveRequest({ ...leave, status: 'Rejected' })}
+                                  className="inline-flex items-center justify-center w-8 h-8 rounded-lg bg-rose-50 dark:bg-rose-950/40 text-rose-600 dark:text-rose-400 hover:bg-rose-100 dark:hover:bg-rose-900/50 transition-colors"
+                                  title={getStatusLabel('Rejected')}
+                                  aria-label={getStatusLabel('Rejected')}
+                                >
+                                  <XCircle size={15} />
+                                </button>
+                              </div>
+                            ) : (
+                              <span className="text-xs text-slate-400 tabular-nums">{leave.appliedOn}</span>
+                            )}
+                          </td>
+                        </tr>
+                      );
+                    })}
+                    {hrDashboardData.leaveQueue.length === 0 && (
+                      <tr>
+                        <td colSpan={4} className="px-6 py-10 text-center text-sm text-slate-500 dark:text-slate-400">
+                          {hrOvText('noLeaveData')}
+                        </td>
+                      </tr>
+                    )}
+                  </tbody>
+                </table>
+              </div>
+            </div>
+
+            {/* Right: Active Recruitment & Recent Payroll Snapshot (5 cols) */}
+            <div className="lg:col-span-5 bg-white dark:bg-slate-800/95 p-6 rounded-2xl border border-slate-200/80 dark:border-slate-700/80 shadow-sm flex flex-col justify-between gap-6">
+              {/* Open Recruitment Section */}
+              <div>
+                <div className="flex items-center justify-between pb-3 border-b border-slate-100 dark:border-slate-700/70">
+                  <div className="flex items-center gap-2 min-w-0">
+                    <Briefcase size={18} className="text-[var(--color-primary)] dark:text-indigo-400 shrink-0" />
+                    <h4 className="text-base font-bold text-slate-900 dark:text-white tracking-tight truncate">
+                      {t('activeVacanciesHeader')}
+                    </h4>
+                  </div>
+                  {allowedHRTabs.includes('Recruitment') && (
+                    <button
+                      type="button"
+                      onClick={() => setActiveTab('Recruitment')}
+                      className="inline-flex items-center gap-1 text-xs font-bold text-[var(--color-primary)] dark:text-indigo-400 hover:underline whitespace-nowrap shrink-0"
+                    >
+                      <span>{hrOvText('viewAll')}</span>
+                      <ChevronRight size={14} className={isRTL ? 'rotate-180' : ''} />
+                    </button>
+                  )}
+                </div>
+
+                {hrDashboardData.openVacancies.length > 0 ? (
+                  <div className="divide-y divide-slate-100 dark:divide-slate-700/60 mt-1">
+                    {hrDashboardData.openVacancies.map(job => (
+                      <div key={job.id} className="py-3 flex items-center justify-between gap-3">
+                        <div className="min-w-0">
+                          <p className="text-sm font-semibold text-slate-900 dark:text-white truncate">{job.title}</p>
+                          <p className="text-xs text-slate-500 dark:text-slate-400 mt-0.5 truncate">
+                            {getLocalizedDepartment(job.department)}
+                            <span aria-hidden="true" className="mx-1.5 text-slate-300 dark:text-slate-600">·</span>
+                            {getJobTypeLabel(job.type)}
+                          </p>
+                        </div>
+                        <div className="text-end shrink-0 tabular-nums">
+                          <p className="text-sm font-bold text-slate-900 dark:text-white">{job.applicantsCount || 0}</p>
+                          <p className="text-[11px] text-slate-400">{hrOvText('applicants')}</p>
+                        </div>
+                      </div>
+                    ))}
+                  </div>
+                ) : (
+                  <p className="text-xs text-slate-500 dark:text-slate-400 py-4">{hrOvText('noOpenJobs')}</p>
+                )}
+              </div>
+
+              {/* Recent Payroll Disbursements */}
+              <div className="pt-4 border-t border-slate-100 dark:border-slate-700/70">
+                <div className="flex items-center justify-between mb-2">
+                  <div className="flex items-center gap-2 min-w-0">
+                    <Wallet size={16} className="text-slate-500 dark:text-slate-400 shrink-0" />
+                    <h5 className="text-sm font-bold text-slate-900 dark:text-white truncate">
+                      {hrOvText('recentPayrollTitle')}
+                    </h5>
+                  </div>
+                  {allowedHRTabs.includes('Payroll') && (
+                    <button
+                      type="button"
+                      onClick={() => setActiveTab('Payroll')}
+                      className="inline-flex items-center gap-1 text-xs font-bold text-[var(--color-primary)] dark:text-indigo-400 hover:underline whitespace-nowrap shrink-0"
+                    >
+                      <span>{hrOvText('viewAll')}</span>
+                      <ChevronRight size={14} className={isRTL ? 'rotate-180' : ''} />
+                    </button>
+                  )}
+                </div>
+
+                {hrDashboardData.recentPayroll.length > 0 ? (
+                  <div className="divide-y divide-slate-100 dark:divide-slate-700/60">
+                    {hrDashboardData.recentPayroll.map(pay => (
+                      <div key={pay.id} className="py-2.5 flex items-center justify-between gap-3 text-xs">
+                        <div className="min-w-0">
+                          <p className="font-semibold text-slate-800 dark:text-slate-200 truncate">
+                            {pay.relatedName || pay.description}
+                          </p>
+                          <p className="text-[11px] font-mono text-slate-400 tabular-nums" dir="ltr">
+                            {pay.date}
+                          </p>
+                        </div>
+                        <span className="font-mono font-bold text-slate-900 dark:text-white tabular-nums shrink-0" dir="ltr">
+                          {currencySymbol}{(pay.amount || 0).toLocaleString()}
+                        </span>
+                      </div>
+                    ))}
+                  </div>
+                ) : (
+                  <p className="text-xs text-slate-500 dark:text-slate-400 py-3">{t('noPayrollRecordsFound')}</p>
+                )}
+              </div>
+            </div>
+          </div>
         </div>
       )}
 
