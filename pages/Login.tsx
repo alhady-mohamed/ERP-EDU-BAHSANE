@@ -383,21 +383,22 @@ export const Login: React.FC<LoginProps> = ({ onBack }) => {
             />
 
             {/* Card Header */}
-            <div className="px-6 sm:px-9 pt-7 pb-5 border-b border-slate-200/50 dark:border-white/10 bg-white/30 dark:bg-white/[0.02]">
-              <div className="flex items-center justify-between gap-2 mb-3">
-                <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-slate-900/5 dark:bg-white/10 border border-slate-200/60 dark:border-white/10 text-[11px] font-semibold text-slate-700 dark:text-slate-200">
-                  <Lock size={11} style={{ color: theme.primaryColor }} />
+            <div className="px-6 sm:px-9 pt-7 pb-5 border-b border-slate-200/50 dark:border-white/10 bg-white/30 dark:bg-white/[0.02] text-center">
+              <div className="flex flex-wrap items-center justify-center gap-2.5 mb-2.5">
+                <span className="inline-flex items-center gap-1.5 text-[11px] font-bold uppercase tracking-[0.08em] text-slate-600 dark:text-slate-300">
+                  <Lock size={12} className="shrink-0" style={{ color: theme.primaryColor }} />
                   <span>{curr.gatewayBadge}</span>
                 </span>
-                <span className="inline-flex items-center gap-1.5 text-[11px] font-semibold text-emerald-600 dark:text-emerald-400">
+                <span className="text-slate-300 dark:text-white/20">·</span>
+                <span className="inline-flex items-center gap-1.5 text-[11px] font-semibold text-emerald-600 dark:text-emerald-400 shrink-0">
                   <span className="w-1.5 h-1.5 rounded-full bg-emerald-500" />
                   <span>SSL</span>
                 </span>
               </div>
-              <h2 className="text-2xl sm:text-[1.65rem] font-extrabold text-slate-900 dark:text-white tracking-tight leading-tight">
+              <h2 className="text-2xl sm:text-[1.65rem] font-extrabold text-slate-900 dark:text-white tracking-tight leading-tight text-center">
                 {curr.signInTitle}
               </h2>
-              <p className="text-[13px] text-slate-600 dark:text-slate-300 font-normal leading-relaxed mt-1.5">
+              <p className="text-[13px] text-slate-600 dark:text-slate-300 font-normal leading-relaxed mt-1.5 text-center max-w-sm mx-auto">
                 {curr.signInDesc}
               </p>
             </div>
