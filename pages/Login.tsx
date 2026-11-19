@@ -55,28 +55,28 @@ export const Login: React.FC<LoginProps> = ({ onBack }) => {
       academicYear: 'Sannad-Dugsiyeedka',
       semester: 'Simistarka 2-aad',
       systemOnline: 'Nidaamku Wuu Shaqaynayaa',
-      gatewayBadge: 'Albaabka Amniga ee Maamulka',
+      gatewayBadge: 'Gelitaanka Shaqaalaha & Maamulka',
       portalBadge: 'Albaabka Rasmiga ah ee Maamulka',
-      signInTitle: 'Galitaanka Nidaamka',
-      signInDesc: 'Geli magacaaga isticmaalaha iyo furahaaga sirta ah.',
+      signInTitle: 'Ku Soo Dhawoow',
+      signInDesc: 'Geli magacaaga isticmaalaha iyo furaha sirta ah si aad u gasho bartaada shaqada.',
       quickDemo: 'Dooro Aqoonsi Tijaabo:',
       adminRole: 'Maamule Guud (Admin)',
       registrarRole: 'Diiwaangeliye (Registrar)',
-      usernameLabel: 'Magaca Isticmaalaha (Username)',
-      usernamePlaceholder: 'Geli magacaaga isticmaalaha (tusaale: admin)',
-      passwordLabel: 'Furaha Sirta ah (Password)',
+      usernameLabel: 'Magaca Isticmaalaha',
+      usernamePlaceholder: 'Geli magacaaga isticmaalaha',
+      passwordLabel: 'Furaha Sirta ah',
       passwordPlaceholder: 'Geli furahaaga sirta ah',
       showPass: 'Muuji furaha',
       hidePass: 'Qari furaha',
-      rememberMe: 'I xasuuso qalabkan',
-      forgotPass: 'Ma illowday furahaagii?',
-      loginBtn: 'ACCESS LOGIN',
+      rememberMe: 'I xasuuso markaan soo laabto',
+      forgotPass: 'Furaha ma illowday?',
+      loginBtn: 'Soo Gal Nidaamka',
       authenticating: 'Waa la xaqiijinayaa...',
-      restrictedNotice: 'Enterprise Grade Security Active',
+      restrictedNotice: 'Xogtaadu si ammaan ah ayaa loo ilaaliyaa',
       supportTitle: 'Taageerada Farsamada (IT Support)',
       supportDesc: 'Haddii aad dhibaato kala kulanto gelitaanka, la xiriir Waaxda IT-ga ama Maamulka Jaamacadda.',
       close: 'Xidh',
-      errorInvalid: 'Magaca ama furaha sirta ah ma saxna. Fadlan hubi xogtaada oo dib u tijaabi.',
+      errorInvalid: 'Magaca ama furaha sirta ah ma saxna. Fadlan hubi oo dib u tijaabi.',
       errorSystem: 'Khalad farsamo ayaa dhacay. Fadlan dib u tijaabi daqiiqado kadib.',
       autoFilledNotice: 'Xogta tijaabada si toos ah ayaa loo geliyay!'
     },
@@ -94,29 +94,29 @@ export const Login: React.FC<LoginProps> = ({ onBack }) => {
       academicYear: 'Academic Year',
       semester: 'Semester II',
       systemOnline: 'Gateway Operational',
-      gatewayBadge: 'Authorized Staff Access Portal',
+      gatewayBadge: 'Staff & Faculty Sign In',
       portalBadge: 'Official Faculty & Staff Gate',
-      signInTitle: 'Portal Authorization',
-      signInDesc: 'Enter your institutional credentials to access your administrative dashboard.',
+      signInTitle: 'Welcome back',
+      signInDesc: 'Enter your account details to continue to your workspace.',
       quickDemo: 'Quick Demo Access:',
       adminRole: 'System Admin',
       registrarRole: 'Chief Registrar',
-      usernameLabel: 'Username / Workstation ID',
-      usernamePlaceholder: 'e.g., admin or registrar',
-      passwordLabel: 'Security Passphrase',
-      passwordPlaceholder: '••••••••••••',
+      usernameLabel: 'Username',
+      usernamePlaceholder: 'Enter your username',
+      passwordLabel: 'Password',
+      passwordPlaceholder: 'Enter your password',
       showPass: 'Show password',
       hidePass: 'Hide password',
-      rememberMe: 'Remember this terminal',
-      forgotPass: 'Help / Reset Access',
-      loginBtn: 'ACCESS LOGIN',
-      authenticating: 'Signing in, please wait...',
-      restrictedNotice: 'Enterprise Grade Security Active',
+      rememberMe: 'Keep me signed in',
+      forgotPass: 'Forgot password?',
+      loginBtn: 'Sign In',
+      authenticating: 'Signing you in...',
+      restrictedNotice: 'Protected by encrypted session security',
       supportTitle: 'Institutional IT Support',
-      supportDesc: 'If you have forgotten your password or workstation ID, contact the University Systems Administrator.',
+      supportDesc: 'If you have forgotten your password or username, contact the University Systems Administrator.',
       close: 'Close',
-      errorInvalid: 'Invalid authorization credentials. Access denied.',
-      errorSystem: 'A system synchronization error occurred. Please try again.',
+      errorInvalid: 'Incorrect username or password. Please check and try again.',
+      errorSystem: 'A connection error occurred. Please try again in a moment.',
       autoFilledNotice: 'Demo credentials loaded!'
     },
     ar: {
@@ -133,29 +133,29 @@ export const Login: React.FC<LoginProps> = ({ onBack }) => {
       academicYear: 'العام الجامعي',
       semester: 'الفصل الدراسي الثاني',
       systemOnline: 'النظام متاح ونشط',
-      gatewayBadge: 'بوابة الدخول المعتمدة للموظفين',
+      gatewayBadge: 'تسجيل دخول الموظفين والهيئة',
       portalBadge: 'البوابة الإدارية المعتمدة',
-      signInTitle: 'تسجيل الدخول للمنظومة',
-      signInDesc: 'يرجى إدخال اسم المستخدم وكلمة المرور للوصول إلى لوحة التحكم.',
+      signInTitle: 'مرحباً بعودتك',
+      signInDesc: 'أدخل بيانات حسابك للمتابعة إلى لوحة التحكم الخاصة بك.',
       quickDemo: 'بيانات تجريبية سريعة:',
       adminRole: 'مدير النظام (Admin)',
       registrarRole: 'مسجل عام (Registrar)',
       usernameLabel: 'اسم المستخدم',
       usernamePlaceholder: 'أدخل اسم المستخدم',
       passwordLabel: 'كلمة المرور',
-      passwordPlaceholder: '••••••••••••',
+      passwordPlaceholder: 'أدخل كلمة المرور',
       showPass: 'إظهار كلمة المرور',
       hidePass: 'إخفاء كلمة المرور',
-      rememberMe: 'تذكر هذا الجهاز',
+      rememberMe: 'تذكرني على هذا الجهاز',
       forgotPass: 'نسيت كلمة المرور؟',
       loginBtn: 'تسجيل الدخول',
       authenticating: 'جاري تسجيل الدخول...',
-      restrictedNotice: 'Enterprise Grade Security Active',
+      restrictedNotice: 'جلستك محمية بتشفير آمن ومعتمد',
       supportTitle: 'الدعم الفني للمنظومة',
       supportDesc: 'إذا واجهت أي صعوبة في الدخول، يرجى التواصل مع عمادة تقنية المعلومات بالجامعة.',
       close: 'إغلاق',
-      errorInvalid: 'بيانات الاعتماد غير صحيحة. تم رفض تسجيل الدخول.',
-      errorSystem: 'حدث خطأ في مزامنة النظام، يرجى المحاولة لاحقاً.',
+      errorInvalid: 'اسم المستخدم أو كلمة المرور غير صحيحة. يرجى المحاولة مرة أخرى.',
+      errorSystem: 'حدث خطأ في الاتصال، يرجى المحاولة لاحقاً.',
       autoFilledNotice: 'تم ملء بيانات الدخول التجريبية!'
     },
     am: {
@@ -172,28 +172,28 @@ export const Login: React.FC<LoginProps> = ({ onBack }) => {
       academicYear: 'የትምህርት ዘመን',
       semester: '2ኛ ሴሚስተር',
       systemOnline: 'ስርዓቱ ንቁ ነው',
-      gatewayBadge: 'የተፈቀደላቸው ሰራተኞች መግቢያ',
+      gatewayBadge: 'የሰራተኞች እና መምህራን መግቢያ',
       portalBadge: 'ኦፊሴላዊ መግቢያ',
-      signInTitle: 'ወደ ስርዓቱ ግባ',
-      signInDesc: 'እባክዎ የተጠቃሚ ስምዎን እና የይለፍ ቃልዎን ያስገቡ።',
+      signInTitle: 'እንኳን በደህና ተመለሱ',
+      signInDesc: 'ወደ ስራ ቦታዎ ለመግባት የመለያ መረጃዎን ያስገቡ።',
       quickDemo: 'የሙከራ መለያዎች:',
       adminRole: 'ዋና አስተዳዳሪ (Admin)',
       registrarRole: 'ሬጅስትራር (Registrar)',
       usernameLabel: 'የተጠቃሚ ስም',
       usernamePlaceholder: 'የተጠቃሚ ስም ያስገቡ',
       passwordLabel: 'የይለፍ ቃል',
-      passwordPlaceholder: '••••••••••••',
+      passwordPlaceholder: 'የይለፍ ቃል ያስገቡ',
       showPass: 'የይለፍ ቃል አሳይ',
       hidePass: 'የይለፍ ቃል ደብቅ',
       rememberMe: 'በዚህ መሳሪያ ላይ አስታውሰኝ',
-      forgotPass: 'እርዳታ ይፈልጋሉ?',
-      loginBtn: 'ግባ',
+      forgotPass: 'የይለፍ ቃል ረሱ?',
+      loginBtn: 'ወደ ስርዓቱ ግባ',
       authenticating: 'በማረጋገጥ ላይ...',
-      restrictedNotice: 'Enterprise Grade Security Active',
+      restrictedNotice: 'መረጃዎ በከፍተኛ የደህንነት ጥበቃ የተጠበቀ ነው',
       supportTitle: 'የቴክኒክ ድጋፍ',
       supportDesc: 'የመግቢያ ችግር ካጋጠመዎት እባክዎ የዩኒቨርሲቲውን የIT ክፍል ያነጋግሩ።',
       close: 'ዝጋ',
-      errorInvalid: 'የተሳሳተ የተጠቃሚ ስም ወይም የይለፍ ቃል።',
+      errorInvalid: 'የተሳሳተ የተጠቃሚ ስም ወይም የይለፍ ቃል። እባክዎ እንደገና ይሞክሩ።',
       errorSystem: 'የስርዓት ስህተት ተከስቷል። እባክዎ ትንሽ ቆይተው እንደገና ይሞክሩ።',
       autoFilledNotice: 'የሙከራ መረጃ ተሞልቷል!'
     }
@@ -220,26 +220,31 @@ export const Login: React.FC<LoginProps> = ({ onBack }) => {
 
   return (
     <div 
-      className={`min-h-screen w-full relative flex flex-col justify-between overflow-x-hidden bg-slate-950 text-slate-100 transition-colors duration-300 ${isRTL ? 'font-arabic' : 'font-sans'}`}
+      className={`min-h-screen w-full relative flex flex-col justify-between overflow-x-hidden bg-slate-50 dark:bg-slate-950 text-slate-800 dark:text-slate-100 transition-colors duration-300 ${isRTL ? 'font-arabic' : 'font-sans'}`}
       dir={isRTL ? 'rtl' : 'ltr'}
     >
-      {/* Full-Screen Motion Video Background */}
-      <div className="fixed inset-0 pointer-events-none overflow-hidden z-0 bg-slate-950">
-        <video
-          autoPlay
-          loop
-          muted
-          playsInline
-          aria-hidden="true"
-          className="w-full h-full object-cover scale-[1.01]"
-          src="/assets/aistudio/motionsites-background-9c9750ac_751b87b1.mp4"
+      {/* Dynamic Background Mesh */}
+      <div className="fixed inset-0 pointer-events-none overflow-hidden z-0">
+        <div 
+          className="absolute top-[-15%] left-[-10%] w-[55vw] h-[55vw] rounded-full blur-[130px] opacity-40 dark:opacity-100 animate-pulse"
+          style={{ backgroundColor: `${theme.primaryColor}18` }}
         />
-        {/* Atmospheric Vignette & Brand Accent Scrim for Crisp Text Legibility */}
-        <div className="absolute inset-0 bg-slate-950/40" />
-        <div className="absolute inset-0 bg-gradient-to-br from-slate-950/65 via-slate-950/25 to-slate-950/75" />
-        <div
-          className="absolute top-1/2 left-1/4 -translate-x-1/2 -translate-y-1/2 w-[55vw] h-[55vw] rounded-full blur-[140px] opacity-25"
-          style={{ backgroundColor: theme.primaryColor }}
+        <div 
+          className="absolute bottom-[-15%] right-[-10%] w-[50vw] h-[50vw] rounded-full blur-[140px] opacity-35 dark:opacity-100 animate-pulse delay-1000" 
+          style={{ backgroundColor: `${theme.primaryColor}15` }}
+        />
+        <div 
+          className="absolute top-[40%] right-[20%] w-[25vw] h-[25vw] rounded-full blur-[90px] opacity-30 dark:opacity-100" 
+          style={{ backgroundColor: `${theme.primaryColor}10` }}
+        />
+        
+        {/* Architectural Grid Overlay */}
+        <div 
+          className="absolute inset-0 opacity-[0.04] dark:opacity-[0.05]"
+          style={{
+            backgroundImage: `radial-gradient(circle at 1px 1px, currentColor 1px, transparent 0)`,
+            backgroundSize: '36px 36px'
+          }}
         />
       </div>
 
@@ -288,9 +293,18 @@ export const Login: React.FC<LoginProps> = ({ onBack }) => {
 
       {/* Main Content Area */}
       <main className="relative z-10 flex-1 flex items-center justify-center px-4 py-8 sm:px-6 lg:px-10">
-        <div className="w-full max-w-5xl mx-auto rounded-[28px] overflow-hidden border border-white/20 dark:border-slate-800 shadow-2xl shadow-black/60 backdrop-blur-xl bg-slate-950/60 grid grid-cols-1 lg:grid-cols-12 items-stretch">
+        {/* Subtle Restrained Ambient Radial Wash */}
+        <div
+          className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-[520px] sm:w-[760px] h-[420px] sm:h-[520px] rounded-full blur-[130px] pointer-events-none -z-10 opacity-35 dark:opacity-50"
+          style={{ background: `radial-gradient(circle, ${theme.primaryColor}20 0%, transparent 72%)` }}
+        />
+
+        <div className="relative w-full max-w-5xl mx-auto rounded-[28px] overflow-hidden border border-white/75 dark:border-white/15 ring-1 ring-slate-900/5 dark:ring-white/10 shadow-[0_24px_60px_-15px_rgba(15,23,42,0.2)] dark:shadow-[0_28px_70px_-12px_rgba(0,0,0,0.75)] backdrop-blur-2xl backdrop-saturate-150 bg-white/55 dark:bg-slate-900/50 grid grid-cols-1 lg:grid-cols-12 items-stretch">
+          {/* Subtle Top Specular Glass Reflection */}
+          <div className="pointer-events-none absolute inset-x-0 top-0 h-px bg-gradient-to-r from-transparent via-white/90 dark:via-white/30 to-transparent z-30" />
+
           {/* Left Pane: Seamless Institutional Showcase & Campus Backdrop */}
-          <div className="lg:col-span-6 relative min-h-[260px] lg:min-h-[560px] flex flex-col justify-between p-6 sm:p-8 lg:p-10 overflow-hidden bg-slate-900 text-start">
+          <div className="lg:col-span-6 relative min-h-[260px] lg:min-h-[560px] flex flex-col justify-between p-6 sm:p-8 lg:p-10 overflow-hidden bg-slate-900/90 text-start">
             {/* Edge-to-Edge Campus Photography */}
             <img
               src={campusHeroImg}
@@ -298,7 +312,7 @@ export const Login: React.FC<LoginProps> = ({ onBack }) => {
               className="absolute inset-0 w-full h-full object-cover scale-[1.01] transition-transform duration-700 hover:scale-105"
             />
             {/* Multi-Stop Editorial Scrim for Crisp Typography */}
-            <div className="absolute inset-0 bg-gradient-to-b from-slate-950/80 via-slate-950/40 to-slate-950/95 pointer-events-none" />
+            <div className="absolute inset-0 bg-gradient-to-b from-slate-950/75 via-slate-950/30 to-slate-950/90 pointer-events-none" />
             <div
               className="absolute inset-0 opacity-20 mix-blend-soft-light pointer-events-none"
               style={{ backgroundColor: theme.primaryColor }}
@@ -307,7 +321,7 @@ export const Login: React.FC<LoginProps> = ({ onBack }) => {
             {/* Top: Institutional Identity Lockup */}
             <div className="relative z-10 flex items-center gap-3.5">
               <div
-                className="w-12 h-12 sm:w-14 sm:h-14 rounded-2xl flex items-center justify-center shadow-xl border border-white/25 overflow-hidden shrink-0"
+                className="w-12 h-12 sm:w-14 sm:h-14 rounded-2xl flex items-center justify-center shadow-xl border border-white/30 backdrop-blur-md overflow-hidden shrink-0"
                 style={{
                   backgroundColor: theme.primaryColor,
                   boxShadow: `0 10px 24px -6px ${theme.primaryColor}85`
@@ -331,8 +345,8 @@ export const Login: React.FC<LoginProps> = ({ onBack }) => {
               </div>
             </div>
 
-            {/* Bottom: Institutional Title, Summary & Verified Session Strip */}
-            <div className="relative z-10 mt-10 lg:mt-auto space-y-4">
+            {/* Bottom: Frosted Glass Institutional Card & Verified Session Strip */}
+            <div className="relative z-10 mt-10 lg:mt-auto p-4 sm:p-5 rounded-2xl bg-slate-950/45 backdrop-blur-xl border border-white/20 shadow-lg space-y-3.5">
               <div className="space-y-1.5">
                 <p className="text-sm sm:text-base font-bold text-white leading-snug">
                   {curr.portalTitle}
@@ -342,7 +356,7 @@ export const Login: React.FC<LoginProps> = ({ onBack }) => {
                 </p>
               </div>
 
-              <div className="pt-3.5 border-t border-white/15 flex flex-wrap items-center gap-x-3 gap-y-1.5 text-[11px] sm:text-xs text-slate-200 font-medium tabular-nums">
+              <div className="pt-3 border-t border-white/15 flex flex-wrap items-center gap-x-3 gap-y-1.5 text-[11px] sm:text-xs text-slate-200 font-medium tabular-nums">
                 <span className="inline-flex items-center gap-1.5">
                   <span className="w-2 h-2 rounded-full shrink-0" style={{ backgroundColor: theme.primaryColor }} />
                   <span>
@@ -360,41 +374,41 @@ export const Login: React.FC<LoginProps> = ({ onBack }) => {
             </div>
           </div>
 
-          {/* Right Pane: Seamlessly Joined Portal Authentication Form */}
-          <div className="lg:col-span-6 bg-white/95 dark:bg-slate-900/95 backdrop-blur-xl flex flex-col justify-between border-t lg:border-t-0 lg:border-s border-white/15 dark:border-slate-800 transition-colors">
-            {/* Crisp 1px-level Top Brand Accent */}
+          {/* Right Pane: Frosted Glass Portal Authentication Form */}
+          <div className="lg:col-span-6 bg-white/65 dark:bg-slate-900/55 backdrop-blur-2xl flex flex-col justify-between border-t lg:border-t-0 lg:border-s border-white/60 dark:border-white/10 transition-colors">
+            {/* Crisp Subtle Top Brand Accent */}
             <div
-              className="h-1 w-full shrink-0"
+              className="h-[3px] w-full shrink-0 opacity-90"
               style={{ background: `linear-gradient(90deg, ${theme.primaryColor}, #4f46e5, #0ea5e9)` }}
             />
 
             {/* Card Header */}
-            <div className="px-6 sm:px-8 pt-6 pb-5 border-b border-slate-100 dark:border-slate-800/90 bg-slate-50/70 dark:bg-slate-950/50">
-              <div className="flex items-center justify-between gap-2 mb-2">
-                <span className="inline-flex items-center gap-1.5 text-[10px] font-black uppercase tracking-[0.14em] text-slate-500 dark:text-slate-400">
-                  <Lock size={12} style={{ color: theme.primaryColor }} />
+            <div className="px-6 sm:px-9 pt-7 pb-5 border-b border-slate-200/50 dark:border-white/10 bg-white/30 dark:bg-white/[0.02]">
+              <div className="flex items-center justify-between gap-2 mb-3">
+                <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-slate-900/5 dark:bg-white/10 border border-slate-200/60 dark:border-white/10 text-[11px] font-semibold text-slate-700 dark:text-slate-200">
+                  <Lock size={11} style={{ color: theme.primaryColor }} />
                   <span>{curr.gatewayBadge}</span>
                 </span>
-                <span className="inline-flex items-center gap-1 text-[10px] font-bold text-emerald-600 dark:text-emerald-400">
+                <span className="inline-flex items-center gap-1.5 text-[11px] font-semibold text-emerald-600 dark:text-emerald-400">
                   <span className="w-1.5 h-1.5 rounded-full bg-emerald-500" />
                   <span>SSL</span>
                 </span>
               </div>
-              <h2 className="text-xl sm:text-2xl font-black text-slate-900 dark:text-white tracking-tight">
+              <h2 className="text-2xl sm:text-[1.65rem] font-extrabold text-slate-900 dark:text-white tracking-tight leading-tight">
                 {curr.signInTitle}
               </h2>
-              <p className="text-xs text-slate-500 dark:text-slate-400 font-medium leading-relaxed mt-1">
+              <p className="text-[13px] text-slate-600 dark:text-slate-300 font-normal leading-relaxed mt-1.5">
                 {curr.signInDesc}
               </p>
             </div>
 
             {/* Card Body */}
-            <div className="p-6 sm:p-8 flex-1 flex flex-col justify-center">
+            <div className="px-6 sm:px-9 py-7 flex-1 flex flex-col justify-center">
               {/* Error Banner */}
               {error && (
                 <div
                   role="alert"
-                  className="mb-5 p-3.5 rounded-xl bg-rose-50 dark:bg-rose-500/10 border border-rose-200 dark:border-rose-500/25 text-rose-700 dark:text-rose-300 text-xs flex items-start gap-2.5 animate-in fade-in duration-200"
+                  className="mb-5 p-3.5 rounded-xl bg-rose-50/90 dark:bg-rose-500/15 backdrop-blur-md border border-rose-200/80 dark:border-rose-500/30 text-rose-700 dark:text-rose-300 text-xs flex items-start gap-2.5 animate-in fade-in duration-200"
                 >
                   <AlertCircle size={16} className="text-rose-500 dark:text-rose-400 shrink-0 mt-0.5" />
                   <p className="font-semibold leading-relaxed">{error}</p>
@@ -404,18 +418,11 @@ export const Login: React.FC<LoginProps> = ({ onBack }) => {
               <form onSubmit={handleSubmit} className="space-y-4 text-start">
                 {/* Username Input */}
                 <div className="space-y-1.5">
-                  <label htmlFor="username-input" className="block text-xs font-bold text-slate-700 dark:text-slate-200">
-                    {lang === 'so' ? (
-                      <>
-                        <span>Magaca Isticmaalaha</span>
-                        <span className="hidden sm:inline text-slate-400 font-semibold"> (Username)</span>
-                      </>
-                    ) : (
-                      curr.usernameLabel
-                    )}
+                  <label htmlFor="username-input" className="block text-xs font-bold text-slate-800 dark:text-slate-200">
+                    {curr.usernameLabel}
                   </label>
                   <div className="relative group">
-                    <div className="absolute inset-y-0 start-0 ps-3.5 flex items-center pointer-events-none text-slate-400 group-focus-within:text-slate-700 dark:group-focus-within:text-slate-200 transition-colors">
+                    <div className="absolute inset-y-0 start-0 ps-3.5 flex items-center pointer-events-none text-slate-500 dark:text-slate-400 group-focus-within:text-slate-800 dark:group-focus-within:text-slate-100 transition-colors">
                       <User size={16} />
                     </div>
                     <input
@@ -426,7 +433,7 @@ export const Login: React.FC<LoginProps> = ({ onBack }) => {
                       placeholder={curr.usernamePlaceholder}
                       value={username}
                       onChange={e => setUsername(e.target.value)}
-                      className="w-full h-11 ps-10 pe-4 rounded-xl bg-slate-50/80 dark:bg-slate-950/90 border border-slate-200 dark:border-slate-700/90 text-slate-900 dark:text-white placeholder-slate-400 dark:placeholder-slate-500 text-sm font-medium focus:outline-none focus:ring-2 focus:ring-indigo-500/20 focus:border-[var(--color-primary)] focus:bg-white dark:focus:bg-slate-950 transition-all"
+                      className="w-full h-11 sm:h-12 ps-10 pe-4 rounded-xl bg-white/75 dark:bg-slate-950/60 backdrop-blur-md border border-slate-200/80 dark:border-white/15 text-slate-900 dark:text-white placeholder-slate-400 dark:placeholder-slate-400 text-sm font-medium focus:outline-none focus:ring-2 focus:ring-indigo-500/20 focus:border-[var(--color-primary)] focus:bg-white/95 dark:focus:bg-slate-950/85 transition-all"
                     />
                   </div>
                 </div>
@@ -434,27 +441,20 @@ export const Login: React.FC<LoginProps> = ({ onBack }) => {
                 {/* Password Input */}
                 <div className="space-y-1.5">
                   <div className="flex items-center justify-between gap-2">
-                    <label htmlFor="password-input" className="block text-xs font-bold text-slate-700 dark:text-slate-200">
-                      {lang === 'so' ? (
-                        <>
-                          <span>Furaha Sirta ah</span>
-                          <span className="hidden sm:inline text-slate-400 font-semibold"> (Password)</span>
-                        </>
-                      ) : (
-                        curr.passwordLabel
-                      )}
+                    <label htmlFor="password-input" className="block text-xs font-bold text-slate-800 dark:text-slate-200">
+                      {curr.passwordLabel}
                     </label>
                     <button
                       type="button"
                       onClick={() => setShowHelpModal(true)}
-                      className="text-[11px] font-semibold transition-colors hover:underline cursor-pointer"
+                      className="text-xs font-semibold transition-colors hover:underline cursor-pointer"
                       style={{ color: theme.primaryColor }}
                     >
                       {curr.forgotPass}
                     </button>
                   </div>
                   <div className="relative group">
-                    <div className="absolute inset-y-0 start-0 ps-3.5 flex items-center pointer-events-none text-slate-400 group-focus-within:text-slate-700 dark:group-focus-within:text-slate-200 transition-colors">
+                    <div className="absolute inset-y-0 start-0 ps-3.5 flex items-center pointer-events-none text-slate-500 dark:text-slate-400 group-focus-within:text-slate-800 dark:group-focus-within:text-slate-100 transition-colors">
                       <Lock size={16} />
                     </div>
                     <input
@@ -465,12 +465,12 @@ export const Login: React.FC<LoginProps> = ({ onBack }) => {
                       placeholder={curr.passwordPlaceholder}
                       value={password}
                       onChange={e => setPassword(e.target.value)}
-                      className="w-full h-11 ps-10 pe-11 rounded-xl bg-slate-50/80 dark:bg-slate-950/90 border border-slate-200 dark:border-slate-700/90 text-slate-900 dark:text-white placeholder-slate-400 dark:placeholder-slate-500 text-sm font-medium focus:outline-none focus:ring-2 focus:ring-indigo-500/20 focus:border-[var(--color-primary)] focus:bg-white dark:focus:bg-slate-950 transition-all"
+                      className="w-full h-11 sm:h-12 ps-10 pe-11 rounded-xl bg-white/75 dark:bg-slate-950/60 backdrop-blur-md border border-slate-200/80 dark:border-white/15 text-slate-900 dark:text-white placeholder-slate-400 dark:placeholder-slate-400 text-sm font-medium focus:outline-none focus:ring-2 focus:ring-indigo-500/20 focus:border-[var(--color-primary)] focus:bg-white/95 dark:focus:bg-slate-950/85 transition-all"
                     />
                     <button
                       type="button"
                       onClick={() => setShowPassword(!showPassword)}
-                      className="absolute inset-y-0 end-0 pe-3.5 flex items-center text-slate-400 hover:text-slate-700 dark:hover:text-slate-200 transition-colors focus:outline-none cursor-pointer"
+                      className="absolute inset-y-0 end-0 pe-3.5 flex items-center text-slate-500 dark:text-slate-400 hover:text-slate-800 dark:hover:text-slate-100 transition-colors focus:outline-none cursor-pointer"
                       title={showPassword ? curr.hidePass : curr.showPass}
                       aria-label={showPassword ? curr.hidePass : curr.showPass}
                     >
@@ -481,12 +481,12 @@ export const Login: React.FC<LoginProps> = ({ onBack }) => {
 
                 {/* Remember Me */}
                 <div className="flex items-center justify-between pt-0.5">
-                  <label className="flex items-center gap-2 cursor-pointer select-none text-xs font-medium text-slate-600 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white transition-colors">
+                  <label className="flex items-center gap-2 cursor-pointer select-none text-xs font-medium text-slate-700 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white transition-colors">
                     <input
                       type="checkbox"
                       checked={rememberMe}
                       onChange={e => setRememberMe(e.target.checked)}
-                      className="w-4 h-4 rounded border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-950 cursor-pointer"
+                      className="w-4 h-4 rounded border-slate-300 dark:border-slate-700 bg-white/80 dark:bg-slate-950/80 cursor-pointer"
                       style={{ accentColor: theme.primaryColor }}
                     />
                     <span>{curr.rememberMe}</span>
@@ -497,16 +497,16 @@ export const Login: React.FC<LoginProps> = ({ onBack }) => {
                 <button
                   type="submit"
                   disabled={isLoading}
-                  className="w-full h-11 mt-2 rounded-xl active:scale-[0.99] text-white font-bold text-xs uppercase tracking-wider transition-all flex items-center justify-center gap-2 disabled:opacity-50 disabled:cursor-not-allowed group cursor-pointer hover:brightness-105"
+                  className="w-full h-12 mt-2 rounded-xl active:scale-[0.99] text-white font-bold text-sm tracking-wide transition-all flex items-center justify-center gap-2 disabled:opacity-50 disabled:cursor-not-allowed group cursor-pointer hover:brightness-105 border border-white/20"
                   style={{
                     backgroundColor: theme.primaryColor,
-                    boxShadow: `0 10px 22px -6px ${theme.primaryColor}66`
+                    boxShadow: `0 10px 24px -6px ${theme.primaryColor}70`
                   }}
                 >
                   {isLoading ? (
                     <span className="flex items-center gap-2">
                       <Loader2 size={16} className="animate-spin" />
-                      <span className="text-xs uppercase tracking-wider font-semibold">{curr.authenticating}</span>
+                      <span className="text-sm font-semibold">{curr.authenticating}</span>
                     </span>
                   ) : (
                     <span className="flex items-center gap-2">
@@ -519,11 +519,19 @@ export const Login: React.FC<LoginProps> = ({ onBack }) => {
             </div>
 
             {/* Card Footer Notice */}
-            <div className="px-6 sm:px-8 py-3.5 border-t border-slate-100 dark:border-slate-800/90 bg-slate-50/70 dark:bg-slate-950/60 flex items-center justify-center gap-2 text-center">
-              <ShieldCheck size={14} className="shrink-0 text-emerald-600 dark:text-emerald-400" />
-              <p className="text-[11px] font-semibold tracking-wide text-slate-600 dark:text-slate-300">
-                {curr.restrictedNotice}
-              </p>
+            <div className="px-6 sm:px-9 py-3.5 border-t border-slate-200/50 dark:border-white/10 bg-white/30 dark:bg-white/[0.02] flex flex-wrap items-center justify-between gap-2 text-xs">
+              <span className="inline-flex items-center gap-1.5 font-medium text-slate-600 dark:text-slate-300">
+                <ShieldCheck size={14} className="shrink-0 text-emerald-600 dark:text-emerald-400" />
+                <span>{curr.restrictedNotice}</span>
+              </span>
+              <button
+                type="button"
+                onClick={() => setShowHelpModal(true)}
+                className="inline-flex items-center gap-1 font-semibold text-slate-600 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white transition-colors cursor-pointer"
+              >
+                <Headphones size={13} className="shrink-0" />
+                <span>{curr.supportTitle}</span>
+              </button>
             </div>
           </div>
         </div>
