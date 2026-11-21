@@ -1,7 +1,7 @@
 
 import React, { createContext, useContext, useState, useEffect, ReactNode, useCallback, useRef, useMemo } from 'react';
 
-import { collection, doc, setDoc, deleteDoc, onSnapshot, writeBatch } from 'firebase/firestore';
+import { collection, doc, setDoc, deleteDoc, getDocs, query, where, onSnapshot, writeBatch } from 'firebase/firestore';
 import { db, handleFirestoreError, OperationType } from './firebase';
 
 function getCachedData<T>(key: string, fallback: T[]): T[] {
@@ -49,6 +49,7 @@ function useFirestoreSync<T extends { id?: string }>(
       unsubscribe = onSnapshot(colRef, (snapshot) => {
         setIsLoaded(true);
         if (!snapshot.empty) {
+          seededRef.current = true;
           const items: T[] = [];
           snapshot.forEach(doc => items.push(doc.data() as T));
           setData(items);
@@ -241,10 +242,22 @@ function useFirestoreSingleton<T>(docPath: string, initialData: T) {
     });
   };
 
-  return { data, update, isLoaded };
+  const replace = (newData: T) => {
+    setData(newData);
+    setCachedSingleton(docPath, newData);
+    setDoc(doc(db, docPath), newData as any).catch(e => {
+      if ((e as any)?.code === 'permission-denied') {
+        try { handleFirestoreError(e, OperationType.UPDATE, docPath); } catch {}
+      } else if ((e as any)?.code !== 'unavailable') {
+        console.warn('Singleton replace notice:', e);
+      }
+    });
+  };
+
+  return { data, update, replace, isLoaded };
 }
 
-import { Student, Instructor, Exam, AttendanceRecord, Transaction, AppTheme, UserProfile, Course, ExamResult, BehaviorRecord, Faculty, Room, Shift, Program, SchoolClass, SystemUser, AuditLog, RoleDefinition, Notification, DeletionRequest, AccountingPeriod, LeaveRequest, JobVacancy, FinanceSettings, UniversityInfo, Certificate, CertificateTemplate } from '../types';
+import { Student, Instructor, Exam, AttendanceRecord, Transaction, AppTheme, UserProfile, Course, ExamResult, BehaviorRecord, Faculty, Room, Shift, Program, SchoolClass, SystemUser, AuditLog, RoleDefinition, Notification, DeletionRequest, AccountingPeriod, LeaveRequest, JobVacancy, FinanceSettings, UniversityInfo, Certificate, CertificateTemplate, SystemBackup, SystemBackupChunk, SystemBackupModuleCounts, SystemBackupPayload, SystemBackupType } from '../types';
 import { INITIAL_STUDENTS, INITIAL_INSTRUCTORS, INITIAL_EXAMS, INITIAL_ATTENDANCE, INITIAL_TRANSACTIONS, INITIAL_COURSES, INITIAL_EXAM_RESULTS, INITIAL_BEHAVIOR_RECORDS, INITIAL_FACULTIES, INITIAL_ROOMS, INITIAL_SHIFTS, INITIAL_CLASSES, COLOR_PRESETS, INITIAL_SYSTEM_USERS, INITIAL_ROLE_DEFINITIONS, INITIAL_LEAVE_REQUESTS, INITIAL_JOB_VACANCIES, INITIAL_AUDIT_LOGS, INITIAL_CERTIFICATES, INITIAL_CERTIFICATE_TEMPLATES } from '../constants';
 
 // Translation Dictionary
@@ -1284,7 +1297,40 @@ const TRANSLATIONS = {
     systemAdminRole: 'System Administrator',
     verifiedClearanceBadge: 'Verified Clearance',
     inspectNotificationTooltip: 'Inspect Notification',
-    viewAllAlertsLabel: 'Showing all institutional alerts and security dispatches'
+    viewAllAlertsLabel: 'Showing all institutional alerts and security dispatches',
+    backupsTab: 'Backups',
+    backupsManagerTitle: 'System Backup & Recovery Vault',
+    backupsManagerSubtitle: 'Create manual full-system snapshots, export recovery archives, or restore a previous state',
+    createManualBackupTitle: 'Create Manual Backup',
+    backupNameLabel: 'Snapshot Label',
+    backupNamePlaceholder: 'e.g. End of Term Pre-Audit Snapshot',
+    backupNotesLabel: 'Optional Notes',
+    backupNotesPlaceholder: 'Describe what milestone or change preceded this backup...',
+    takeBackupNowBtn: 'Create Manual Backup',
+    creatingBackupMsg: 'Snapshotting all system records...',
+    importBackupBtn: 'Import Backup (.json)',
+    liveSnapshotScopeLabel: 'Live Snapshot Scope',
+    savedBackupsTitle: 'Saved Backup Snapshots',
+    savedBackupsEmptyTitle: 'No manual backups recorded yet',
+    savedBackupsEmptyDesc: 'Create your first manual snapshot above or import an existing backup JSON file to protect your institution data.',
+    restoreBackupBtn: 'Restore',
+    downloadBackupBtn: 'Download',
+    deleteBackupBtn: 'Delete',
+    recordsLabel: 'Records',
+    backupCreatedToast: 'System backup created and secured in the vault.',
+    backupRestoredToast: 'System successfully restored to the selected snapshot.',
+    backupDeletedToast: 'Backup snapshot deleted from vault.',
+    backupImportedToast: 'Backup archive imported and ready to restore.',
+    restoreModalTitle: 'Confirm System Restore',
+    restoreWarningText: 'Restoring this backup will overwrite all current students, instructors, academics, finance records, HR, credentials, roles, and institutional settings to match the exact state captured in this snapshot.',
+    preRestoreSafetyLabel: 'Create an automatic Pre-Restore safety backup of current live data before overwriting',
+    confirmRestoreActionBtn: 'Yes, Restore System Now',
+    restoringSystemMsg: 'Restoring collections & synchronizing state...',
+    deleteBackupConfirmText: 'Delete this backup snapshot permanently? This cannot be undone.',
+    backupTypeManual: 'Manual',
+    backupTypePreRestore: 'Pre-Restore',
+    backupTypeImported: 'Imported',
+    backupSearchPlaceholder: 'Search backups by name, author or note...'
   },
   // ... other languages (kept as is for brevity, HR logic doesn't depend heavily on them yet)
   so: {
@@ -2322,7 +2368,40 @@ const TRANSLATIONS = {
     systemAdminRole: 'Maamulaha Guud ee Nidaamka',
     verifiedClearanceBadge: 'Ogolaansho La Hubiyay',
     inspectNotificationTooltip: 'Kormeero Digniinta',
-    viewAllAlertsLabel: 'Muujinaya dhammaan digniinaha machadka iyo dirista amniga'
+    viewAllAlertsLabel: 'Muujinaya dhammaan digniinaha machadka iyo dirista amniga',
+    backupsTab: 'Keydinta (Backups)',
+    backupsManagerTitle: 'Keydinta & Soo-celinta Nidaamka',
+    backupsManagerSubtitle: 'Samee backup buuxa gacanta, degso faylka, ama soo celi xaalad hore oo nidaamka ah',
+    createManualBackupTitle: 'Qaado Backup Cusub (Manual)',
+    backupNameLabel: 'Magaca Backup-ka',
+    backupNamePlaceholder: 'Tusaale: Kaydka Xiritaanka Simistarka',
+    backupNotesLabel: 'Faahfaahin Dheeraad ah (Ikhtiyaari)',
+    backupNotesPlaceholder: 'Qor sababta ama marxaladda loo qaaday backup-kan...',
+    takeBackupNowBtn: 'Qaado Backup Hadda',
+    creatingBackupMsg: 'Waxaa socota diyaarinta & keydinta xogta oo dhan...',
+    importBackupBtn: 'Soo Geli Backup (.json)',
+    liveSnapshotScopeLabel: 'Baaxadda Xogta La Keydinayo',
+    savedBackupsTitle: 'Liiska Backups-ka Hore Looga Qaaday',
+    savedBackupsEmptyTitle: 'Weli wax backup ah lagama qaadin nidaamka',
+    savedBackupsEmptyDesc: 'Guji "Qaado Backup Hadda" si aad u kaydiso dhammaan xogta jaamacadda ama soo geli fayl backup ah.',
+    restoreBackupBtn: 'Soo Celi (Restore)',
+    downloadBackupBtn: 'Degso',
+    deleteBackupBtn: 'Tirtir',
+    recordsLabel: 'Diiwaanno',
+    backupCreatedToast: 'Backup-ka nidaamka waa la qaaday waana la keydiyay!',
+    backupRestoredToast: 'Nidaamka si guul leh ayaa loogu soo celiyay backup-kii la doortay!',
+    backupDeletedToast: 'Backup-ka waa laga tirtiray keydka.',
+    backupImportedToast: 'Faylka backup-ka waa la soo geliyay waana diyaar in la restore gareeyo.',
+    restoreModalTitle: 'Xaqiiji Soo-celinta Nidaamka (Restore)',
+    restoreWarningText: 'Soo-celinta backup-kan waxay beddeli doontaa dhammaan xogta hadda jirta (ardayda, macallimiinta, maaliyadda, imtixaannada, shahaadooyinka, iyo habeynta) iyadoo lagu celinayo sidii ay ahayd wakhtigii backup-ka la qaaday.',
+    preRestoreSafetyLabel: 'Horta si toos ah u qaado Backup badbaado ah (Pre-Restore) xogta hadda jirta ka hor intaan la soo celin',
+    confirmRestoreActionBtn: 'Haa, Soo Celi Nidaamka Hadda',
+    restoringSystemMsg: 'Waxaa socota soo-celinta diiwaannada & cusbooneysiinta nidaamka...',
+    deleteBackupConfirmText: 'Ma hubtaa inaad si joogto ah u tirtirto backup-kan? Dib looma soo celin karo.',
+    backupTypeManual: 'Manual',
+    backupTypePreRestore: 'Badbaado',
+    backupTypeImported: 'La Soo Geliyay',
+    backupSearchPlaceholder: 'Ka raadi magaca backup-ka, qofka qaaday...'
   },
   ar: {
     dashboard: 'لوحة القيادة',
@@ -3359,7 +3438,40 @@ const TRANSLATIONS = {
     systemAdminRole: 'مدير النظام المعتمد',
     verifiedClearanceBadge: 'تصريح أمني معتمد',
     inspectNotificationTooltip: 'معاينة تفاصيل التنبيه',
-    viewAllAlertsLabel: 'عرض جميع التنبيهات المؤسسية والإرساليات الأمنية'
+    viewAllAlertsLabel: 'عرض جميع التنبيهات المؤسسية والإرساليات الأمنية',
+    backupsTab: 'النسخ الاحتياطي',
+    backupsManagerTitle: 'خزنة النسخ الاحتياطي واستعادة النظام',
+    backupsManagerSubtitle: 'إنشاء نسخ احتياطية يدوية كاملة للنظام أو تصديرها أو استعادة حالة سابقة',
+    createManualBackupTitle: 'إنشاء نسخة احتياطية يدوية',
+    backupNameLabel: 'تسمية النسخة الاحتياطية',
+    backupNamePlaceholder: 'مثال: نسخة ما قبل إغلاق الفصل الدراسي',
+    backupNotesLabel: 'ملاحظات إضافية (اختياري)',
+    backupNotesPlaceholder: 'اكتب سبب أخذ هذه النسخة الاحتياطية...',
+    takeBackupNowBtn: 'أخذ نسخة احتياطية الآن',
+    creatingBackupMsg: 'جاري أخذ لقطة شاملة لجميع سجلات النظام...',
+    importBackupBtn: 'استيراد نسخة احتياطية (.json)',
+    liveSnapshotScopeLabel: 'نطاق النسخة الاحتياطية الحية',
+    savedBackupsTitle: 'النسخ الاحتياطية المحفوظة',
+    savedBackupsEmptyTitle: 'لا توجد نسخ احتياطية مسجلة حتى الآن',
+    savedBackupsEmptyDesc: 'أنشئ أول نسخة احتياطية يدوية أعلاه أو استورد ملف JSON لحماية بيانات مؤسستك.',
+    restoreBackupBtn: 'استعادة',
+    downloadBackupBtn: 'تنزيل',
+    deleteBackupBtn: 'حذف',
+    recordsLabel: 'سجلات',
+    backupCreatedToast: 'تم إنشاء النسخة الاحتياطية وحفظها بأمان.',
+    backupRestoredToast: 'تمت استعادة النظام بنجاح إلى النسخة المحددة.',
+    backupDeletedToast: 'تم حذف النسخة الاحتياطية بنجاح.',
+    backupImportedToast: 'تم استيراد ملف النسخة الاحتياطية وهو جاهز للاستعادة.',
+    restoreModalTitle: 'تأكيد استعادة النظام',
+    restoreWarningText: 'ستؤدي استعادة هذه النسخة إلى استبدال جميع البيانات الحالية (الطلاب، المعلمين، المالية، الشهادات، الصلاحيات، والإعدادات) لتطابق تماماً الحالة وقت أخذ النسخة.',
+    preRestoreSafetyLabel: 'إنشاء نسخة احتياطية وقائية تلقائية للبيانات الحالية قبل الاستبدال',
+    confirmRestoreActionBtn: 'نعم، استعادة النظام الآن',
+    restoringSystemMsg: 'جاري استعادة السجلات ومزامنة النظام...',
+    deleteBackupConfirmText: 'هل أنت متأكد من حذف هذه النسخة الاحتياطية نهائياً؟',
+    backupTypeManual: 'يدوي',
+    backupTypePreRestore: 'وقائي',
+    backupTypeImported: 'مستورد',
+    backupSearchPlaceholder: 'ابحث في النسخ الاحتياطية...'
   },
   am: {
     dashboard: 'ዳሽቦርድ',
@@ -4160,7 +4272,40 @@ const TRANSLATIONS = {
     systemAdminRole: 'የሲስተም አስተዳዳሪ',
     verifiedClearanceBadge: 'የተረጋገጠ ፈቃድ',
     inspectNotificationTooltip: 'ማንቂያውን ይመርምሩ',
-    viewAllAlertsLabel: 'ሁሉንም የተቋም ማንቂያዎች እና የደህንነት መላኪያዎችን በማሳየት ላይ'
+    viewAllAlertsLabel: 'ሁሉንም የተቋም ማንቂያዎች እና የደህንነት መላኪያዎችን በማሳየት ላይ',
+    backupsTab: 'ምትኬዎች',
+    backupsManagerTitle: 'የሲስተም ምትኬ እና መልሶ ማግኛ',
+    backupsManagerSubtitle: 'ሙሉ የሲስተም ምትኬዎችን በእጅ ይፍጠሩ፣ ወደ ውጭ ይላኩ ወይም የቀድሞ ሁኔታን ይመልሱ',
+    createManualBackupTitle: 'አዲስ ምትኬ በእጅ ይፍጠሩ',
+    backupNameLabel: 'የምትኬ መጠሪያ',
+    backupNamePlaceholder: 'ምሳሌ፡ የሴሚስተር መዝጊያ ምትኬ',
+    backupNotesLabel: 'ተጨማሪ ማስታወሻ (አማራጭ)',
+    backupNotesPlaceholder: 'ይህን ምትኬ የፈጠሩበትን ምክንያት ይግለጹ...',
+    takeBackupNowBtn: 'አሁን ምትኬ ይፍጠሩ',
+    creatingBackupMsg: 'ሁሉም የሲስተም መረጃዎች በመቀረጽ ላይ ናቸው...',
+    importBackupBtn: 'ምትኬ አስመጣ (.json)',
+    liveSnapshotScopeLabel: 'የሚቀረጸው መረጃ ስፋት',
+    savedBackupsTitle: 'ቀደም ሲል የተቀመጡ ምትኬዎች',
+    savedBackupsEmptyTitle: 'እስካሁን ምንም የተመዘገበ ምትኬ የለም',
+    savedBackupsEmptyDesc: 'የተቋሙን መረጃ ለመጠበቅ ከላይ የመጀመሪያውን ምትኬ ይፍጠሩ ወይም JSON ፋይል ያስመጡ።',
+    restoreBackupBtn: 'መልስ',
+    downloadBackupBtn: 'አውርድ',
+    deleteBackupBtn: 'ሰርዝ',
+    recordsLabel: 'መዝገቦች',
+    backupCreatedToast: 'የሲስተም ምትኬ ተፈጥሮ በደህና ተቀምጧል።',
+    backupRestoredToast: 'ሲስተሙ ወደ ተመረጠው ምትኬ በተሳካ ሁኔታ ተመልሷል።',
+    backupDeletedToast: 'ምትኬው ከማህደሩ ተሰርዟል።',
+    backupImportedToast: 'የምትኬ ፋይሉ ገብቷል እና ለመመለስ ዝግጁ ነው።',
+    restoreModalTitle: 'የሲስተም መመለስን ያረጋግጡ',
+    restoreWarningText: 'ይህን ምትኬ መመለስ አሁን ያሉትን ሁሉንም የተማሪዎች፣ የመምህራን፣ የፋይናንስ፣ የሰርተፍኬቶች እና የቅንብሮች መረጃዎች በምትኬው ጊዜ ወደነበረበት ሁኔታ ይተካል።',
+    preRestoreSafetyLabel: 'ከመተካቱ በፊት አሁን ካለው መረጃ አውቶማቲክ የደህንነት ምትኬ ይፍጠሩ',
+    confirmRestoreActionBtn: 'አዎ፣ ሲስተሙን አሁን መልስ',
+    restoringSystemMsg: 'መዝገቦችን በመመለስ እና በማመሳሰል ላይ...',
+    deleteBackupConfirmText: 'ይህን ምትኬ እስከመጨረሻው መሰረዝ ይፈልጋሉ?',
+    backupTypeManual: 'በእጅ',
+    backupTypePreRestore: 'ቅድመ-መመለስ',
+    backupTypeImported: 'የገባ',
+    backupSearchPlaceholder: 'ምትኬዎችን ይፈልጉ...'
   }
 };
 
@@ -4310,6 +4455,15 @@ interface DataContextType {
   setPrimaryColor: (color: string) => void;
   setSystemLanguage: (lang: AppTheme['language']) => void;
   updateUserProfile: (profile: UserProfile) => void;
+
+  // System Backup & Restore Actions
+  systemBackups: SystemBackup[];
+  isBackupBusy: boolean;
+  createManualBackup: (options?: { name?: string; notes?: string; type?: SystemBackupType }) => Promise<SystemBackup>;
+  restoreSystemBackup: (backupId: string, options?: { createSafetySnapshot?: boolean }) => Promise<void>;
+  deleteSystemBackup: (backupId: string) => Promise<void>;
+  exportSystemBackup: (backupId: string) => Promise<SystemBackupPayload>;
+  importSystemBackup: (rawJson: string, customName?: string) => Promise<SystemBackup>;
 }
 
 // Helper to get or generate persistent Device Hardware MAC Identifier
@@ -4405,11 +4559,11 @@ export const DataProvider: React.FC<{ children: ReactNode }> = ({ children }) =>
 
   const { data: accountingPeriods, add: addaccountingPeriodsDb, update: updateaccountingPeriodsDb, remove: removeaccountingPeriodsDb, setData: setAccountingPeriods } = useFirestoreSync<any>('accountingPeriods', []);
 
-  const { data: systemPrefs, update: setSystemPrefs, isLoaded: systemPrefsLoaded } = useFirestoreSingleton<{isLandingPageEnabled: boolean}>('settings/system', { isLandingPageEnabled: true });
+  const { data: systemPrefs, update: setSystemPrefs, replace: replaceSystemPrefs, isLoaded: systemPrefsLoaded } = useFirestoreSingleton<{isLandingPageEnabled: boolean}>('settings/system', { isLandingPageEnabled: true });
   const isLandingPageEnabled = systemPrefs?.isLandingPageEnabled ?? true;
   const setIsLandingPageEnabled = (enabled: boolean) => setSystemPrefs({ isLandingPageEnabled: enabled });
 
-  const { data: universityInfo, update: setUniversityInfo, isLoaded: universityLoaded } = useFirestoreSingleton<UniversityInfo>('settings/university', {
+  const { data: universityInfo, update: setUniversityInfo, replace: replaceUniversityInfo, isLoaded: universityLoaded } = useFirestoreSingleton<UniversityInfo>('settings/university', {
     name: 'University Name',
     email: 'info@university.edu',
     phone: '+1 234 567 8900',
@@ -4420,7 +4574,7 @@ export const DataProvider: React.FC<{ children: ReactNode }> = ({ children }) =>
     footerText: 'This document is official only if it bears the university seal.'
   });
 
-  const { data: financeSettings, update: setFinanceSettings } = useFirestoreSingleton<FinanceSettings>('settings/finance', {
+  const { data: financeSettings, update: setFinanceSettings, replace: replaceFinanceSettings } = useFirestoreSingleton<FinanceSettings>('settings/finance', {
     currencySymbol: '$',
     currencyCode: 'USD',
     schoolName: 'EduBahsane School Management',
@@ -4509,6 +4663,8 @@ export const DataProvider: React.FC<{ children: ReactNode }> = ({ children }) =>
   const { data: deletionRequests, add: adddeletionRequestsDb, update: updatedeletionRequestsDb, remove: removedeletionRequestsDb, setData: setDeletionRequests } = useFirestoreSync<any>('deletionRequests', []);
   const { data: certificates, add: addCertificateDb, update: updateCertificateDb, remove: removeCertificateDb, setData: setCertificates } = useFirestoreSync<Certificate>('certificates', INITIAL_CERTIFICATES);
   const { data: certificateTemplates, add: addCertificateTemplateDb, update: updateCertificateTemplateDb, remove: removeCertificateTemplateDb, setData: setCertificateTemplates } = useFirestoreSync<CertificateTemplate>('certificateTemplates', INITIAL_CERTIFICATE_TEMPLATES);
+  const { data: systemBackups, add: addsystemBackupsDb, remove: removesystemBackupsDb } = useFirestoreSync<SystemBackup>('systemBackups', []);
+  const [isBackupBusy, setIsBackupBusy] = useState<boolean>(false);
 
   // User Profile is strictly scoped to the active session user (currentUser),
   // NEVER shared globally across different users via Firestore singleton!
@@ -5446,6 +5602,449 @@ export const DataProvider: React.FC<{ children: ReactNode }> = ({ children }) =>
     }
   };
 
+  // --- SYSTEM BACKUP & RESTORE ENGINE ---
+  const CHUNK_CHAR_LIMIT = 180000;
+  const BATCH_OP_LIMIT = 350;
+
+  const commitInBatches = async (
+    operations: Array<(batch: ReturnType<typeof writeBatch>) => void>,
+    opType: OperationType,
+    targetPath: string
+  ) => {
+    for (let i = 0; i < operations.length; i += BATCH_OP_LIMIT) {
+      const batch = writeBatch(db);
+      const slice = operations.slice(i, i + BATCH_OP_LIMIT);
+      slice.forEach(apply => apply(batch));
+      try {
+        await batch.commit();
+      } catch (error) {
+        const code = (error as any)?.code;
+        if (code === 'permission-denied') {
+          handleFirestoreError(error, opType, targetPath);
+        }
+        throw error;
+      }
+    }
+  };
+
+  const buildCurrentPayload = (meta: { name: string; notes?: string; createdAt: string; createdBy: string }): SystemBackupPayload => {
+    const rawPayload: SystemBackupPayload = {
+      version: '1.0',
+      createdAt: meta.createdAt,
+      createdBy: meta.createdBy,
+      name: meta.name,
+      notes: meta.notes || '',
+      collections: {
+        students,
+        instructors,
+        courses,
+        exams,
+        examResults,
+        attendance,
+        behaviorRecords,
+        transactions,
+        accountingPeriods,
+        faculties,
+        rooms,
+        shifts,
+        classes,
+        systemUsers,
+        roleDefinitions,
+        auditLogs,
+        notifications,
+        deletionRequests,
+        leaveRequests,
+        jobVacancies,
+        certificates,
+        certificateTemplates,
+      },
+      singletons: {
+        systemPrefs: systemPrefs || { isLandingPageEnabled: true },
+        universityInfo,
+        financeSettings,
+      },
+    };
+    return JSON.parse(JSON.stringify(rawPayload)) as SystemBackupPayload;
+  };
+
+  const computeModuleCounts = (cols: SystemBackupPayload['collections']): SystemBackupModuleCounts => ({
+    students: cols.students.length,
+    instructors: cols.instructors.length,
+    courses: cols.courses.length,
+    classes: cols.classes.length,
+    exams: cols.exams.length,
+    examResults: cols.examResults.length,
+    attendance: cols.attendance.length,
+    behaviorRecords: cols.behaviorRecords.length,
+    transactions: cols.transactions.length,
+    accountingPeriods: cols.accountingPeriods.length,
+    faculties: cols.faculties.length,
+    rooms: cols.rooms.length,
+    shifts: cols.shifts.length,
+    systemUsers: cols.systemUsers.length,
+    roleDefinitions: cols.roleDefinitions.length,
+    auditLogs: cols.auditLogs.length,
+    notifications: cols.notifications.length,
+    deletionRequests: cols.deletionRequests.length,
+    leaveRequests: cols.leaveRequests.length,
+    jobVacancies: cols.jobVacancies.length,
+    certificates: cols.certificates.length,
+    certificateTemplates: cols.certificateTemplates.length,
+  });
+
+  const persistBackupPayload = async (
+    payload: SystemBackupPayload,
+    type: SystemBackupType
+  ): Promise<SystemBackup> => {
+    const serialized = JSON.stringify(payload);
+    const sizeBytes = typeof TextEncoder !== 'undefined' ? new TextEncoder().encode(serialized).length : serialized.length;
+    const backupId = `bkp_${Date.now()}_${Math.random().toString(36).slice(2, 8)}`;
+
+    const chunks: SystemBackupChunk[] = [];
+    for (let offset = 0, idx = 0; offset < serialized.length; offset += CHUNK_CHAR_LIMIT, idx++) {
+      chunks.push({
+        id: `${backupId}_chunk_${idx}`,
+        backupId,
+        index: idx,
+        data: serialized.slice(offset, offset + CHUNK_CHAR_LIMIT),
+      });
+    }
+    if (chunks.length === 0) {
+      chunks.push({ id: `${backupId}_chunk_0`, backupId, index: 0, data: serialized });
+    }
+
+    // Write payload chunks in Firestore batches
+    await commitInBatches(
+      chunks.map(chunk => (batch) => {
+        batch.set(doc(db, 'systemBackupChunks', chunk.id), chunk);
+      }),
+      OperationType.CREATE,
+      'systemBackupChunks'
+    );
+
+    // LocalStorage resilient fallback cache (best effort; ignores quota exceeded)
+    try {
+      localStorage.setItem(`edubahsane_backup_payload_${backupId}`, serialized);
+    } catch {}
+
+    const moduleCounts = computeModuleCounts(payload.collections);
+    const totalRecords = Object.values(moduleCounts).reduce((sum, count) => sum + count, 0);
+
+    const metadata: SystemBackup = {
+      id: backupId,
+      name: payload.name,
+      notes: payload.notes || '',
+      type,
+      createdAt: payload.createdAt,
+      createdBy: payload.createdBy,
+      createdById: currentUser?.id,
+      totalRecords,
+      sizeBytes,
+      chunkCount: chunks.length,
+      moduleCounts,
+      version: payload.version || '1.0',
+    };
+
+    addsystemBackupsDb(metadata);
+    return metadata;
+  };
+
+  const loadBackupPayload = async (backupId: string): Promise<SystemBackupPayload> => {
+    let serialized = '';
+    try {
+      const q = query(collection(db, 'systemBackupChunks'), where('backupId', '==', backupId));
+      const snap = await getDocs(q);
+      if (!snap.empty) {
+        const docs: SystemBackupChunk[] = [];
+        snap.forEach(d => docs.push(d.data() as SystemBackupChunk));
+        docs.sort((a, b) => a.index - b.index);
+        serialized = docs.map(d => d.data).join('');
+      }
+    } catch (error) {
+      if ((error as any)?.code === 'permission-denied') {
+        handleFirestoreError(error, OperationType.GET, 'systemBackupChunks');
+      }
+      // Fallback to local cache below if offline
+    }
+
+    if (!serialized && typeof window !== 'undefined') {
+      const cached = localStorage.getItem(`edubahsane_backup_payload_${backupId}`);
+      if (cached) serialized = cached;
+    }
+
+    if (!serialized) {
+      throw new Error('Backup payload chunks could not be located in cloud storage or local cache.');
+    }
+
+    const parsed = JSON.parse(serialized) as SystemBackupPayload;
+    if (!parsed || !parsed.collections || typeof parsed.collections !== 'object') {
+      throw new Error('Backup payload format is invalid or corrupted.');
+    }
+    return parsed;
+  };
+
+  const createManualBackup = async (options?: {
+    name?: string;
+    notes?: string;
+    type?: SystemBackupType;
+  }): Promise<SystemBackup> => {
+    setIsBackupBusy(true);
+    try {
+      const createdAt = new Date().toISOString();
+      const createdBy = currentUser?.fullName || currentUser?.username || 'System Administrator';
+      const defaultName = `Backup ${new Date().toLocaleDateString()} ${new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}`;
+      const payload = buildCurrentPayload({
+        name: options?.name?.trim() || defaultName,
+        notes: options?.notes?.trim() || '',
+        createdAt,
+        createdBy,
+      });
+      const backupType: SystemBackupType = options?.type || 'Manual';
+      const created = await persistBackupPayload(payload, backupType);
+      logAction(
+        'CREATE',
+        'System Backup',
+        `Created ${backupType} backup "${created.name}" (${created.totalRecords} records, ${(created.sizeBytes / 1024).toFixed(1)} KB)`,
+        'Settings -> Backups'
+      );
+      return created;
+    } finally {
+      setIsBackupBusy(false);
+    }
+  };
+
+  const restoreSystemBackup = async (
+    backupId: string,
+    options?: { createSafetySnapshot?: boolean }
+  ): Promise<void> => {
+    setIsBackupBusy(true);
+    try {
+      const payload = await loadBackupPayload(backupId);
+      const targetMeta = systemBackups.find(b => b.id === backupId);
+
+      // Step 1: Optional automatic pre-restore safety snapshot before overwriting live data
+      if (options?.createSafetySnapshot !== false) {
+        const safetyPayload = buildCurrentPayload({
+          name: `Pre-Restore (${targetMeta?.name || backupId})`,
+          notes: `Automatic safety snapshot created before restoring "${targetMeta?.name || backupId}"`,
+          createdAt: new Date().toISOString(),
+          createdBy: currentUser?.fullName || currentUser?.username || 'System Administrator',
+        });
+        await persistBackupPayload(safetyPayload, 'Pre-Restore');
+      }
+
+      // Step 2: Reconcile all 22 collections (delete post-backup additions, overwrite backup records)
+      const collectionTargets: Array<{
+        name: keyof SystemBackupPayload['collections'];
+        setter: React.Dispatch<React.SetStateAction<any[]>>;
+      }> = [
+        { name: 'students', setter: setStudents },
+        { name: 'instructors', setter: setInstructors },
+        { name: 'courses', setter: setCourses },
+        { name: 'exams', setter: setExams },
+        { name: 'examResults', setter: setExamResults },
+        { name: 'attendance', setter: setAttendance },
+        { name: 'behaviorRecords', setter: setBehaviorRecords },
+        { name: 'transactions', setter: setTransactions },
+        { name: 'accountingPeriods', setter: setAccountingPeriods },
+        { name: 'faculties', setter: setFaculties },
+        { name: 'rooms', setter: setRooms },
+        { name: 'shifts', setter: setShifts },
+        { name: 'classes', setter: setClasses },
+        { name: 'systemUsers', setter: setSystemUsers },
+        { name: 'roleDefinitions', setter: setRoleDefinitions },
+        { name: 'auditLogs', setter: setAuditLogs },
+        { name: 'notifications', setter: setNotifications },
+        { name: 'deletionRequests', setter: setDeletionRequests },
+        { name: 'leaveRequests', setter: setLeaveRequests },
+        { name: 'jobVacancies', setter: setJobVacancies },
+        { name: 'certificates', setter: setCertificates },
+        { name: 'certificateTemplates', setter: setCertificateTemplates },
+      ];
+
+      const allWriteOps: Array<(batch: ReturnType<typeof writeBatch>) => void> = [];
+
+      for (const col of collectionTargets) {
+        const rawItems = Array.isArray(payload.collections[col.name]) ? payload.collections[col.name] : [];
+        const cleanItems = JSON.parse(JSON.stringify(rawItems)) as Array<{ id?: string }>;
+        const targetIds = new Set<string>();
+
+        cleanItems.forEach((item, index) => {
+          const itemId = item?.id && /^[a-zA-Z0-9_\-]+$/.test(item.id)
+            ? item.id
+            : `${col.name}_${index}_${Date.now()}`;
+          item.id = itemId;
+          targetIds.add(itemId);
+          allWriteOps.push((batch) => {
+            batch.set(doc(db, col.name, itemId), item);
+          });
+        });
+
+        try {
+          const existingSnap = await getDocs(collection(db, col.name));
+          existingSnap.forEach((existingDoc) => {
+            if (!targetIds.has(existingDoc.id)) {
+              allWriteOps.push((batch) => {
+                batch.delete(doc(db, col.name, existingDoc.id));
+              });
+            }
+          });
+        } catch (error) {
+          if ((error as any)?.code === 'permission-denied') {
+            handleFirestoreError(error, OperationType.GET, col.name);
+          }
+        }
+      }
+
+      if (allWriteOps.length > 0) {
+        await commitInBatches(allWriteOps, OperationType.WRITE, 'systemRestore');
+      }
+
+      // Update React state & localStorage caches immediately
+      for (const col of collectionTargets) {
+        const rawItems = Array.isArray(payload.collections[col.name]) ? payload.collections[col.name] : [];
+        const cleanItems = JSON.parse(JSON.stringify(rawItems)) as Array<{ id?: string }>;
+        col.setter(cleanItems);
+        setCachedData(col.name, cleanItems);
+      }
+
+      // Step 3: Overwrite Singletons cleanly
+      if (payload.singletons?.systemPrefs) {
+        replaceSystemPrefs(payload.singletons.systemPrefs);
+      }
+      if (payload.singletons?.universityInfo) {
+        replaceUniversityInfo(payload.singletons.universityInfo);
+      }
+      if (payload.singletons?.financeSettings) {
+        replaceFinanceSettings(payload.singletons.financeSettings);
+      }
+
+      // Keep active session user synced if present in restored users
+      if (currentUser && Array.isArray(payload.collections.systemUsers)) {
+        const restoredSelf = payload.collections.systemUsers.find(
+          u => u.id === currentUser.id || u.username === currentUser.username
+        );
+        if (restoredSelf) {
+          setCurrentUser(restoredSelf);
+          try {
+            localStorage.setItem('current_user', JSON.stringify(restoredSelf));
+          } catch {}
+        }
+      }
+
+      // Step 4: Log restore security event cleanly on top of restored logs
+      logAction(
+        'SECURITY_EVENT',
+        'System Restore',
+        `Restored full system state from backup "${targetMeta?.name || payload.name || backupId}" (captured ${payload.createdAt})`,
+        'Settings -> Backups'
+      );
+    } finally {
+      setIsBackupBusy(false);
+    }
+  };
+
+  const deleteSystemBackup = async (backupId: string): Promise<void> => {
+    setIsBackupBusy(true);
+    try {
+      const target = systemBackups.find(b => b.id === backupId);
+      removesystemBackupsDb(backupId);
+
+      try {
+        const q = query(collection(db, 'systemBackupChunks'), where('backupId', '==', backupId));
+        const snap = await getDocs(q);
+        if (!snap.empty) {
+          await commitInBatches(
+            snap.docs.map(d => (batch) => {
+              batch.delete(doc(db, 'systemBackupChunks', d.id));
+            }),
+            OperationType.DELETE,
+            'systemBackupChunks'
+          );
+        }
+      } catch (error) {
+        if ((error as any)?.code === 'permission-denied') {
+          handleFirestoreError(error, OperationType.DELETE, 'systemBackupChunks');
+        }
+      }
+
+      try {
+        localStorage.removeItem(`edubahsane_backup_payload_${backupId}`);
+      } catch {}
+
+      logAction(
+        'DELETE',
+        'System Backup',
+        `Deleted backup snapshot "${target?.name || backupId}"`,
+        'Settings -> Backups'
+      );
+    } finally {
+      setIsBackupBusy(false);
+    }
+  };
+
+  const exportSystemBackup = async (backupId: string): Promise<SystemBackupPayload> => {
+    return loadBackupPayload(backupId);
+  };
+
+  const importSystemBackup = async (rawJson: string, customName?: string): Promise<SystemBackup> => {
+    setIsBackupBusy(true);
+    try {
+      const parsed = JSON.parse(rawJson) as SystemBackupPayload;
+      if (!parsed || !parsed.collections || typeof parsed.collections !== 'object') {
+        throw new Error('Invalid backup archive structure: missing collections.');
+      }
+
+      const normalizedPayload: SystemBackupPayload = {
+        version: parsed.version || '1.0',
+        createdAt: parsed.createdAt || new Date().toISOString(),
+        createdBy: parsed.createdBy || currentUser?.fullName || 'Imported Archive',
+        name: customName?.trim() || parsed.name || `Imported Backup (${new Date().toLocaleDateString()})`,
+        notes: parsed.notes || 'Imported from external JSON archive',
+        collections: {
+          students: Array.isArray(parsed.collections.students) ? parsed.collections.students : [],
+          instructors: Array.isArray(parsed.collections.instructors) ? parsed.collections.instructors : [],
+          courses: Array.isArray(parsed.collections.courses) ? parsed.collections.courses : [],
+          exams: Array.isArray(parsed.collections.exams) ? parsed.collections.exams : [],
+          examResults: Array.isArray(parsed.collections.examResults) ? parsed.collections.examResults : [],
+          attendance: Array.isArray(parsed.collections.attendance) ? parsed.collections.attendance : [],
+          behaviorRecords: Array.isArray(parsed.collections.behaviorRecords) ? parsed.collections.behaviorRecords : [],
+          transactions: Array.isArray(parsed.collections.transactions) ? parsed.collections.transactions : [],
+          accountingPeriods: Array.isArray(parsed.collections.accountingPeriods) ? parsed.collections.accountingPeriods : [],
+          faculties: Array.isArray(parsed.collections.faculties) ? parsed.collections.faculties : [],
+          rooms: Array.isArray(parsed.collections.rooms) ? parsed.collections.rooms : [],
+          shifts: Array.isArray(parsed.collections.shifts) ? parsed.collections.shifts : [],
+          classes: Array.isArray(parsed.collections.classes) ? parsed.collections.classes : [],
+          systemUsers: Array.isArray(parsed.collections.systemUsers) ? parsed.collections.systemUsers : [],
+          roleDefinitions: Array.isArray(parsed.collections.roleDefinitions) ? parsed.collections.roleDefinitions : [],
+          auditLogs: Array.isArray(parsed.collections.auditLogs) ? parsed.collections.auditLogs : [],
+          notifications: Array.isArray(parsed.collections.notifications) ? parsed.collections.notifications : [],
+          deletionRequests: Array.isArray(parsed.collections.deletionRequests) ? parsed.collections.deletionRequests : [],
+          leaveRequests: Array.isArray(parsed.collections.leaveRequests) ? parsed.collections.leaveRequests : [],
+          jobVacancies: Array.isArray(parsed.collections.jobVacancies) ? parsed.collections.jobVacancies : [],
+          certificates: Array.isArray(parsed.collections.certificates) ? parsed.collections.certificates : [],
+          certificateTemplates: Array.isArray(parsed.collections.certificateTemplates) ? parsed.collections.certificateTemplates : [],
+        },
+        singletons: {
+          systemPrefs: parsed.singletons?.systemPrefs || systemPrefs || { isLandingPageEnabled: true },
+          universityInfo: parsed.singletons?.universityInfo || universityInfo,
+          financeSettings: parsed.singletons?.financeSettings || financeSettings,
+        },
+      };
+
+      const imported = await persistBackupPayload(normalizedPayload, 'Imported');
+      logAction(
+        'CREATE',
+        'System Backup',
+        `Imported external backup "${imported.name}" (${imported.totalRecords} records)`,
+        'Settings -> Backups'
+      );
+      return imported;
+    } finally {
+      setIsBackupBusy(false);
+    }
+  };
+
   return (
     <DataContext.Provider value={{
       students, instructors, courses, exams, examResults, attendance, behaviorRecords, transactions, accountingPeriods, faculties, rooms, shifts, classes, systemUsers, roleDefinitions, auditLogs: normalizedAuditLogs, notifications, deletionRequests, 
@@ -5473,7 +6072,8 @@ export const DataProvider: React.FC<{ children: ReactNode }> = ({ children }) =>
       addJobVacancy, updateJobVacancy, deleteJobVacancy,
       addCertificate, updateCertificate, deleteCertificate, revokeCertificate,
       certificateTemplates, addCertificateTemplate, updateCertificateTemplate, deleteCertificateTemplate,
-      setThemeMode, setPrimaryColor, setSystemLanguage, updateUserProfile
+      setThemeMode, setPrimaryColor, setSystemLanguage, updateUserProfile,
+      systemBackups, isBackupBusy, createManualBackup, restoreSystemBackup, deleteSystemBackup, exportSystemBackup, importSystemBackup
     }}>
       {children}
     </DataContext.Provider>

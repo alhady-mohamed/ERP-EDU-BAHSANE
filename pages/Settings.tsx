@@ -1,20 +1,23 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useMemo } from 'react';
 import { useData } from '../services/dataService';
 import { COLOR_PRESETS, getInitialsAvatar } from '../constants';
-import { Moon, Sun, Monitor, Check, Camera, User, Mail, Briefcase, Save, Lock, Image as ImageIcon, Globe, LifeBuoy, MessageCircle, FileText, HelpCircle, Settings as SettingsIcon, Upload, Trash2, Loader2, GraduationCap, X, Database, Bell } from 'lucide-react';
-import { Button } from '../components/ui';
+import { Moon, Sun, Monitor, Check, Camera, User, Mail, Briefcase, Save, Lock, Image as ImageIcon, Globe, LifeBuoy, MessageCircle, FileText, HelpCircle, Settings as SettingsIcon, Upload, Trash2, Loader2, GraduationCap, X, Database, Bell, HardDrive, RotateCcw, Download, Search, AlertTriangle, ShieldCheck, Clock, Layers } from 'lucide-react';
+import { Button, Modal } from '../components/ui';
+import { SystemBackup } from '../types';
 
 export const Settings = () => {
   const { 
     theme, setThemeMode, setPrimaryColor, setSystemLanguage, 
     userProfile, updateUserProfile, hasPower, 
     isLandingPageEnabled, setLandingPageEnabled, 
-    universityInfo, setUniversityInfo, logAction, t 
+    universityInfo, setUniversityInfo, logAction, t,
+    students, instructors, courses, classes, exams, examResults, transactions, certificates, systemUsers, roleDefinitions, auditLogs,
+    systemBackups, isBackupBusy, createManualBackup, restoreSystemBackup, deleteSystemBackup, exportSystemBackup, importSystemBackup
   } = useData();
 
   const isRTL = theme?.language === 'ar';
 
-  const [activeTab, setActiveTab] = useState<'personal' | 'appearance' | 'system' | 'institution'>('personal');
+  const [activeTab, setActiveTab] = useState<'personal' | 'appearance' | 'system' | 'institution' | 'backups'>('personal');
   const [showToggleToast, setShowToggleToast] = useState(false);
   const [formData, setFormData] = useState(userProfile);
   const [isSaved, setIsSaved] = useState(false);
@@ -22,6 +25,16 @@ export const Settings = () => {
   const [isInstSaved, setIsInstSaved] = useState(false);
   const [isPhotoSaving, setIsPhotoSaving] = useState(false);
   const [photoSavedToast, setPhotoSavedToast] = useState<string | null>(null);
+
+  // Backups tab state
+  const [backupName, setBackupName] = useState('');
+  const [backupNotes, setBackupNotes] = useState('');
+  const [backupSearch, setBackupSearch] = useState('');
+  const [backupStatusToast, setBackupStatusToast] = useState<{ type: 'success' | 'error'; text: string } | null>(null);
+  const [restoreTarget, setRestoreTarget] = useState<SystemBackup | null>(null);
+  const [createSafetyBeforeRestore, setCreateSafetyBeforeRestore] = useState(true);
+  const [deleteTarget, setDeleteTarget] = useState<SystemBackup | null>(null);
+  const [downloadingBackupId, setDownloadingBackupId] = useState<string | null>(null);
 
   // Security Check: Only Administrators (MANAGEMENT power) can change registry identity (Name/Email)
   const canEditIdentityMetadata = hasPower('MANAGEMENT');
@@ -195,6 +208,109 @@ export const Settings = () => {
     setTimeout(() => setIsInstSaved(false), 2000);
   };
 
+  const showBackupToast = (type: 'success' | 'error', text: string) => {
+    setBackupStatusToast({ type, text });
+    setTimeout(() => setBackupStatusToast(null), 5000);
+  };
+
+  const formatBytes = (bytes: number): string => {
+    if (!bytes || bytes < 1024) return `${bytes || 0} B`;
+    if (bytes < 1024 * 1024) return `${(bytes / 1024).toFixed(1)} KB`;
+    return `${(bytes / (1024 * 1024)).toFixed(2)} MB`;
+  };
+
+  const sortedBackups = useMemo(() => {
+    const q = backupSearch.trim().toLowerCase();
+    return [...(systemBackups || [])]
+      .filter(b => {
+        if (!q) return true;
+        return (
+          b.name?.toLowerCase().includes(q) ||
+          b.createdBy?.toLowerCase().includes(q) ||
+          (b.notes || '').toLowerCase().includes(q) ||
+          b.type?.toLowerCase().includes(q)
+        );
+      })
+      .sort((a, b) => new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime());
+  }, [systemBackups, backupSearch]);
+
+  const handleCreateManualBackup = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!canEditIdentityMetadata || isBackupBusy) return;
+    try {
+      await createManualBackup({
+        name: backupName.trim() || undefined,
+        notes: backupNotes.trim() || undefined,
+        type: 'Manual',
+      });
+      setBackupName('');
+      setBackupNotes('');
+      showBackupToast('success', t('backupCreatedToast'));
+    } catch (err: any) {
+      showBackupToast('error', err?.message || 'Backup creation failed.');
+    }
+  };
+
+  const handleConfirmRestore = async () => {
+    if (!restoreTarget || !canEditIdentityMetadata || isBackupBusy) return;
+    try {
+      await restoreSystemBackup(restoreTarget.id, {
+        createSafetySnapshot: createSafetyBeforeRestore,
+      });
+      setRestoreTarget(null);
+      showBackupToast('success', t('backupRestoredToast'));
+    } catch (err: any) {
+      showBackupToast('error', err?.message || 'System restore failed.');
+    }
+  };
+
+  const handleConfirmDeleteBackup = async () => {
+    if (!deleteTarget || !canEditIdentityMetadata || isBackupBusy) return;
+    try {
+      await deleteSystemBackup(deleteTarget.id);
+      setDeleteTarget(null);
+      showBackupToast('success', t('backupDeletedToast'));
+    } catch (err: any) {
+      showBackupToast('error', err?.message || 'Failed to delete backup.');
+    }
+  };
+
+  const handleDownloadBackup = async (backup: SystemBackup) => {
+    if (!canEditIdentityMetadata || downloadingBackupId) return;
+    setDownloadingBackupId(backup.id);
+    try {
+      const payload = await exportSystemBackup(backup.id);
+      const jsonStr = JSON.stringify(payload, null, 2);
+      const blob = new Blob([jsonStr], { type: 'application/json' });
+      const url = URL.createObjectURL(blob);
+      const safeName = (backup.name || backup.id).toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/(^-|-$)/g, '');
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = `edubahsane-${safeName || backup.id}.json`;
+      document.body.appendChild(a);
+      a.click();
+      document.body.removeChild(a);
+      URL.revokeObjectURL(url);
+    } catch (err: any) {
+      showBackupToast('error', err?.message || 'Failed to export backup file.');
+    } finally {
+      setDownloadingBackupId(null);
+    }
+  };
+
+  const handleImportBackupFile = async (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    e.target.value = '';
+    if (!file || !canEditIdentityMetadata) return;
+    try {
+      const text = await file.text();
+      await importSystemBackup(text);
+      showBackupToast('success', t('backupImportedToast'));
+    } catch (err: any) {
+      showBackupToast('error', err?.message || 'Invalid backup JSON file.');
+    }
+  };
+
   const languages = [
     { code: 'en', label: 'English', native: 'English' },
     { code: 'so', label: 'Somali', native: 'Soomaali' },
@@ -308,6 +424,18 @@ export const Settings = () => {
             >
               <SettingsIcon size={15} /> {t('systemTab')}
             </button>
+            {canEditIdentityMetadata && (
+              <button
+                onClick={() => setActiveTab('backups')}
+                className={`flex items-center gap-2 px-4 py-2 rounded-lg text-[11px] font-black uppercase tracking-wider transition-all ${
+                  activeTab === 'backups'
+                    ? 'bg-[var(--color-primary)] text-white shadow-sm'
+                    : 'text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-700/70'
+                }`}
+              >
+                <HardDrive size={15} /> {t('backupsTab')}
+              </button>
+            )}
           </div>
         </div>
       </div>
@@ -968,6 +1096,424 @@ export const Settings = () => {
         </form>
       </div>
       )}
+
+      {/* BACKUPS TAB */}
+      {activeTab === 'backups' && canEditIdentityMetadata && (
+      <div className="space-y-6 animate-in fade-in slide-in-from-bottom-4 duration-300">
+        {backupStatusToast && (
+          <div
+            className={`p-4 rounded-2xl border flex items-center justify-between gap-3 text-xs sm:text-sm font-bold shadow-sm animate-in fade-in duration-200 ${
+              backupStatusToast.type === 'success'
+                ? 'bg-emerald-50 dark:bg-emerald-950/40 border-emerald-200 dark:border-emerald-800/60 text-emerald-800 dark:text-emerald-200'
+                : 'bg-rose-50 dark:bg-rose-950/40 border-rose-200 dark:border-rose-800/60 text-rose-800 dark:text-rose-200'
+            }`}
+          >
+            <div className="flex items-center gap-2.5">
+              {backupStatusToast.type === 'success' ? <ShieldCheck size={18} className="shrink-0" /> : <AlertTriangle size={18} className="shrink-0" />}
+              <span>{backupStatusToast.text}</span>
+            </div>
+            <button onClick={() => setBackupStatusToast(null)} className="opacity-70 hover:opacity-100">
+              <X size={16} />
+            </button>
+          </div>
+        )}
+
+        {/* Create Manual Backup Card */}
+        <div className="bg-white dark:bg-slate-800/95 p-6 sm:p-8 rounded-[2rem] shadow-sm border border-slate-200/80 dark:border-slate-700/80">
+          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 mb-6 pb-5 border-b border-slate-100 dark:border-slate-700/70">
+            <div className="flex items-center gap-3.5">
+              <div className="w-11 h-11 rounded-2xl bg-indigo-50 dark:bg-indigo-950/40 text-[var(--color-primary)] border border-indigo-200/70 dark:border-indigo-800/50 flex items-center justify-center shrink-0">
+                <HardDrive size={22} />
+              </div>
+              <div>
+                <h3 className="text-lg sm:text-xl font-black text-slate-900 dark:text-white uppercase tracking-tight">
+                  {t('backupsManagerTitle')}
+                </h3>
+                <p className="text-xs text-slate-500 dark:text-slate-400 font-medium mt-0.5">
+                  {t('backupsManagerSubtitle')}
+                </p>
+              </div>
+            </div>
+
+            <label className="inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl bg-slate-100 hover:bg-slate-200 dark:bg-slate-700/80 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200 text-xs font-black uppercase tracking-wider cursor-pointer transition-all shrink-0 border border-slate-200/80 dark:border-slate-600/80">
+              <Upload size={14} />
+              <span>{t('importBackupBtn')}</span>
+              <input
+                type="file"
+                accept=".json,application/json"
+                className="hidden"
+                onChange={handleImportBackupFile}
+                disabled={isBackupBusy}
+              />
+            </label>
+          </div>
+
+          {/* Live Snapshot Scope Preview */}
+          <div className="mb-6 p-4 rounded-2xl bg-slate-50/90 dark:bg-slate-900/50 border border-slate-200/70 dark:border-slate-700/70">
+            <div className="flex items-center gap-2 mb-3">
+              <Layers size={14} className="text-[var(--color-primary)]" />
+              <span className="text-[10px] font-black uppercase tracking-widest text-slate-500 dark:text-slate-400">
+                {t('liveSnapshotScopeLabel')}
+              </span>
+            </div>
+            <div className="grid grid-cols-2 sm:grid-cols-4 gap-2.5 text-xs">
+              <div className="px-3 py-2 rounded-xl bg-white dark:bg-slate-800 border border-slate-200/60 dark:border-slate-700/60 flex items-center justify-between">
+                <span className="text-slate-500 dark:text-slate-400 font-semibold">{t('students')}</span>
+                <span className="font-black text-slate-900 dark:text-white">{students.length}</span>
+              </div>
+              <div className="px-3 py-2 rounded-xl bg-white dark:bg-slate-800 border border-slate-200/60 dark:border-slate-700/60 flex items-center justify-between">
+                <span className="text-slate-500 dark:text-slate-400 font-semibold">{t('instructors')}</span>
+                <span className="font-black text-slate-900 dark:text-white">{instructors.length}</span>
+              </div>
+              <div className="px-3 py-2 rounded-xl bg-white dark:bg-slate-800 border border-slate-200/60 dark:border-slate-700/60 flex items-center justify-between">
+                <span className="text-slate-500 dark:text-slate-400 font-semibold">{t('courses')}</span>
+                <span className="font-black text-slate-900 dark:text-white">{courses.length + classes.length}</span>
+              </div>
+              <div className="px-3 py-2 rounded-xl bg-white dark:bg-slate-800 border border-slate-200/60 dark:border-slate-700/60 flex items-center justify-between">
+                <span className="text-slate-500 dark:text-slate-400 font-semibold">{t('finance')}</span>
+                <span className="font-black text-slate-900 dark:text-white">{transactions.length}</span>
+              </div>
+              <div className="px-3 py-2 rounded-xl bg-white dark:bg-slate-800 border border-slate-200/60 dark:border-slate-700/60 flex items-center justify-between">
+                <span className="text-slate-500 dark:text-slate-400 font-semibold">{t('exams')}</span>
+                <span className="font-black text-slate-900 dark:text-white">{exams.length + examResults.length}</span>
+              </div>
+              <div className="px-3 py-2 rounded-xl bg-white dark:bg-slate-800 border border-slate-200/60 dark:border-slate-700/60 flex items-center justify-between">
+                <span className="text-slate-500 dark:text-slate-400 font-semibold">{t('credentials')}</span>
+                <span className="font-black text-slate-900 dark:text-white">{certificates.length}</span>
+              </div>
+              <div className="px-3 py-2 rounded-xl bg-white dark:bg-slate-800 border border-slate-200/60 dark:border-slate-700/60 flex items-center justify-between">
+                <span className="text-slate-500 dark:text-slate-400 font-semibold">{t('management')}</span>
+                <span className="font-black text-slate-900 dark:text-white">{systemUsers.length + roleDefinitions.length}</span>
+              </div>
+              <div className="px-3 py-2 rounded-xl bg-white dark:bg-slate-800 border border-slate-200/60 dark:border-slate-700/60 flex items-center justify-between">
+                <span className="text-slate-500 dark:text-slate-400 font-semibold">Audit</span>
+                <span className="font-black text-slate-900 dark:text-white">{auditLogs.length}</span>
+              </div>
+            </div>
+          </div>
+
+          <form onSubmit={handleCreateManualBackup} className="space-y-4">
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+              <div className="space-y-1.5">
+                <label className="text-[10px] font-black text-gray-400 uppercase tracking-widest px-1">
+                  {t('backupNameLabel')}
+                </label>
+                <input
+                  type="text"
+                  value={backupName}
+                  onChange={e => setBackupName(e.target.value)}
+                  placeholder={t('backupNamePlaceholder')}
+                  className="w-full px-4 py-3 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50/70 dark:bg-slate-900 text-sm font-bold text-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-[var(--color-primary)]/30"
+                />
+              </div>
+              <div className="space-y-1.5">
+                <label className="text-[10px] font-black text-gray-400 uppercase tracking-widest px-1">
+                  {t('backupNotesLabel')}
+                </label>
+                <input
+                  type="text"
+                  value={backupNotes}
+                  onChange={e => setBackupNotes(e.target.value)}
+                  placeholder={t('backupNotesPlaceholder')}
+                  className="w-full px-4 py-3 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50/70 dark:bg-slate-900 text-sm font-bold text-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-[var(--color-primary)]/30"
+                />
+              </div>
+            </div>
+
+            <div className="flex justify-end pt-2">
+              <Button
+                type="submit"
+                disabled={isBackupBusy}
+                className="h-12 px-8 rounded-xl shadow-lg shadow-[var(--color-primary)]/20 bg-[var(--color-primary)] hover:opacity-95 text-white font-black uppercase text-[11px] tracking-wider flex items-center gap-2"
+              >
+                {isBackupBusy ? (
+                  <>
+                    <Loader2 size={16} className="animate-spin" />
+                    <span>{t('creatingBackupMsg')}</span>
+                  </>
+                ) : (
+                  <>
+                    <Database size={16} />
+                    <span>{t('takeBackupNowBtn')}</span>
+                  </>
+                )}
+              </Button>
+            </div>
+          </form>
+        </div>
+
+        {/* Saved Backups Vault History */}
+        <div className="bg-white dark:bg-slate-800/95 p-6 sm:p-8 rounded-[2rem] shadow-sm border border-slate-200/80 dark:border-slate-700/80">
+          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 mb-6 pb-4 border-b border-slate-100 dark:border-slate-700/70">
+            <div className="flex items-center gap-2.5">
+              <h4 className="text-base sm:text-lg font-black text-slate-900 dark:text-white uppercase tracking-tight">
+                {t('savedBackupsTitle')}
+              </h4>
+              <span className="px-2.5 py-0.5 rounded-lg text-[11px] font-black bg-indigo-50 dark:bg-indigo-950/40 text-[var(--color-primary)] border border-indigo-200/70 dark:border-indigo-800/50">
+                {systemBackups.length}
+              </span>
+            </div>
+
+            <div className="relative w-full sm:w-72">
+              <Search size={15} className={`absolute ${isRTL ? 'right-3.5' : 'left-3.5'} top-1/2 -translate-y-1/2 text-slate-400`} />
+              <input
+                type="text"
+                value={backupSearch}
+                onChange={e => setBackupSearch(e.target.value)}
+                placeholder={t('backupSearchPlaceholder')}
+                className={`w-full ${isRTL ? 'pr-10 pl-3.5' : 'pl-10 pr-3.5'} py-2.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-900 text-xs font-bold text-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-[var(--color-primary)]/30`}
+              />
+            </div>
+          </div>
+
+          {sortedBackups.length === 0 ? (
+            <div className="py-12 px-4 text-center rounded-2xl border-2 border-dashed border-slate-200 dark:border-slate-700/80 bg-slate-50/50 dark:bg-slate-900/30">
+              <HardDrive size={36} className="mx-auto text-slate-300 dark:text-slate-600 mb-3" />
+              <p className="text-sm font-black text-slate-700 dark:text-slate-200">
+                {t('savedBackupsEmptyTitle')}
+              </p>
+              <p className="text-xs text-slate-500 dark:text-slate-400 mt-1 max-w-md mx-auto">
+                {t('savedBackupsEmptyDesc')}
+              </p>
+            </div>
+          ) : (
+            <div className="space-y-3">
+              {sortedBackups.map((backup) => {
+                const typeBadgeClass =
+                  backup.type === 'Pre-Restore'
+                    ? 'bg-amber-50 dark:bg-amber-950/40 text-amber-700 dark:text-amber-300 border-amber-200 dark:border-amber-800/60'
+                    : backup.type === 'Imported'
+                    ? 'bg-sky-50 dark:bg-sky-950/40 text-sky-700 dark:text-sky-300 border-sky-200 dark:border-sky-800/60'
+                    : 'bg-emerald-50 dark:bg-emerald-950/40 text-emerald-700 dark:text-emerald-300 border-emerald-200 dark:border-emerald-800/60';
+                const typeLabel =
+                  backup.type === 'Pre-Restore'
+                    ? t('backupTypePreRestore')
+                    : backup.type === 'Imported'
+                    ? t('backupTypeImported')
+                    : t('backupTypeManual');
+
+                return (
+                  <div
+                    key={backup.id}
+                    className="p-4 sm:p-5 rounded-2xl border border-slate-200/80 dark:border-slate-700/80 bg-slate-50/50 dark:bg-slate-900/40 hover:border-[var(--color-primary)]/40 transition-all flex flex-col lg:flex-row lg:items-center justify-between gap-4"
+                  >
+                    <div className="space-y-1.5 min-w-0">
+                      <div className="flex flex-wrap items-center gap-2">
+                        <span className="text-sm sm:text-base font-black text-slate-900 dark:text-white truncate">
+                          {backup.name}
+                        </span>
+                        <span className={`px-2 py-0.5 rounded-lg text-[10px] font-black uppercase tracking-wider border ${typeBadgeClass}`}>
+                          {typeLabel}
+                        </span>
+                        <span className="px-2 py-0.5 rounded-lg text-[10px] font-bold bg-white dark:bg-slate-800 text-slate-600 dark:text-slate-300 border border-slate-200/80 dark:border-slate-700">
+                          {backup.totalRecords.toLocaleString()} {t('recordsLabel')} · {formatBytes(backup.sizeBytes)}
+                        </span>
+                      </div>
+
+                      <div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-[11px] font-semibold text-slate-500 dark:text-slate-400">
+                        <span className="inline-flex items-center gap-1">
+                          <Clock size={12} />
+                          {new Date(backup.createdAt).toLocaleString()}
+                        </span>
+                        <span className="inline-flex items-center gap-1">
+                          <User size={12} />
+                          {backup.createdBy}
+                        </span>
+                      </div>
+
+                      {backup.notes && (
+                        <p className="text-xs text-slate-600 dark:text-slate-300 font-medium">
+                          {backup.notes}
+                        </p>
+                      )}
+
+                      {backup.moduleCounts && (
+                        <div className="flex flex-wrap gap-1.5 pt-1 text-[10px] font-bold text-slate-500 dark:text-slate-400">
+                          <span className="px-2 py-0.5 rounded bg-white dark:bg-slate-800 border border-slate-200/60 dark:border-slate-700">
+                            {t('students')}: {backup.moduleCounts.students}
+                          </span>
+                          <span className="px-2 py-0.5 rounded bg-white dark:bg-slate-800 border border-slate-200/60 dark:border-slate-700">
+                            {t('instructors')}: {backup.moduleCounts.instructors}
+                          </span>
+                          <span className="px-2 py-0.5 rounded bg-white dark:bg-slate-800 border border-slate-200/60 dark:border-slate-700">
+                            {t('finance')}: {backup.moduleCounts.transactions}
+                          </span>
+                          <span className="px-2 py-0.5 rounded bg-white dark:bg-slate-800 border border-slate-200/60 dark:border-slate-700">
+                            {t('credentials')}: {backup.moduleCounts.certificates}
+                          </span>
+                          <span className="px-2 py-0.5 rounded bg-white dark:bg-slate-800 border border-slate-200/60 dark:border-slate-700">
+                            {t('exams')}: {backup.moduleCounts.exams}
+                          </span>
+                        </div>
+                      )}
+                    </div>
+
+                    <div className="flex flex-wrap items-center gap-2 shrink-0">
+                      <Button
+                        type="button"
+                        variant="primary"
+                        size="sm"
+                        disabled={isBackupBusy}
+                        onClick={() => {
+                          setCreateSafetyBeforeRestore(true);
+                          setRestoreTarget(backup);
+                        }}
+                        className="gap-1.5 font-black uppercase text-[10px] tracking-wider rounded-xl px-3.5 py-2"
+                      >
+                        <RotateCcw size={13} />
+                        <span>{t('restoreBackupBtn')}</span>
+                      </Button>
+
+                      <Button
+                        type="button"
+                        variant="secondary"
+                        size="sm"
+                        disabled={isBackupBusy || downloadingBackupId === backup.id}
+                        onClick={() => handleDownloadBackup(backup)}
+                        className="gap-1.5 font-black uppercase text-[10px] tracking-wider rounded-xl px-3 py-2"
+                      >
+                        {downloadingBackupId === backup.id ? <Loader2 size={13} className="animate-spin" /> : <Download size={13} />}
+                        <span>{t('downloadBackupBtn')}</span>
+                      </Button>
+
+                      <button
+                        type="button"
+                        disabled={isBackupBusy}
+                        onClick={() => setDeleteTarget(backup)}
+                        className="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl text-[10px] font-black uppercase tracking-wider bg-rose-50 hover:bg-rose-100 text-rose-600 dark:bg-rose-950/40 dark:hover:bg-rose-900/50 dark:text-rose-400 border border-rose-200/70 dark:border-rose-800/50 transition-all disabled:opacity-50"
+                      >
+                        <Trash2 size={13} />
+                        <span>{t('deleteBackupBtn')}</span>
+                      </button>
+                    </div>
+                  </div>
+                );
+              })}
+            </div>
+          )}
+        </div>
+      </div>
+      )}
+
+      {/* Restore Confirmation Modal */}
+      <Modal
+        isOpen={Boolean(restoreTarget)}
+        onClose={() => { if (!isBackupBusy) setRestoreTarget(null); }}
+        title={t('restoreModalTitle')}
+        size="lg"
+      >
+        {restoreTarget && (
+          <div className="space-y-5" dir={isRTL ? 'rtl' : 'ltr'}>
+            <div className="p-4 rounded-2xl bg-amber-50 dark:bg-amber-950/30 border border-amber-200 dark:border-amber-800/60 flex items-start gap-3">
+              <AlertTriangle size={20} className="text-amber-600 dark:text-amber-400 shrink-0 mt-0.5" />
+              <p className="text-xs sm:text-sm font-semibold text-amber-900 dark:text-amber-200 leading-relaxed">
+                {t('restoreWarningText')}
+              </p>
+            </div>
+
+            <div className="p-4 rounded-2xl bg-slate-50 dark:bg-slate-900/60 border border-slate-200 dark:border-slate-700 space-y-2 text-xs">
+              <div className="flex justify-between gap-2">
+                <span className="font-bold text-slate-500 dark:text-slate-400">{t('backupNameLabel')}:</span>
+                <span className="font-black text-slate-900 dark:text-white">{restoreTarget.name}</span>
+              </div>
+              <div className="flex justify-between gap-2">
+                <span className="font-bold text-slate-500 dark:text-slate-400">Timestamp:</span>
+                <span className="font-bold text-slate-700 dark:text-slate-200">{new Date(restoreTarget.createdAt).toLocaleString()}</span>
+              </div>
+              <div className="flex justify-between gap-2">
+                <span className="font-bold text-slate-500 dark:text-slate-400">{t('recordsLabel')}:</span>
+                <span className="font-black text-slate-900 dark:text-white">
+                  {restoreTarget.totalRecords.toLocaleString()} ({formatBytes(restoreTarget.sizeBytes)})
+                </span>
+              </div>
+            </div>
+
+            <label className="flex items-start gap-3 p-3.5 rounded-xl bg-emerald-50/70 dark:bg-emerald-950/20 border border-emerald-200/80 dark:border-emerald-800/50 cursor-pointer select-none">
+              <input
+                type="checkbox"
+                checked={createSafetyBeforeRestore}
+                onChange={e => setCreateSafetyBeforeRestore(e.target.checked)}
+                disabled={isBackupBusy}
+                className="mt-0.5 w-4 h-4 rounded accent-emerald-600"
+              />
+              <span className="text-xs font-bold text-emerald-900 dark:text-emerald-200">
+                {t('preRestoreSafetyLabel')}
+              </span>
+            </label>
+
+            <div className="flex items-center justify-end gap-3 pt-3 border-t border-slate-200 dark:border-slate-700">
+              <Button
+                type="button"
+                variant="secondary"
+                disabled={isBackupBusy}
+                onClick={() => setRestoreTarget(null)}
+              >
+                {t('cancelBtn')}
+              </Button>
+              <Button
+                type="button"
+                variant="danger"
+                disabled={isBackupBusy}
+                onClick={handleConfirmRestore}
+                className="gap-2 font-black"
+              >
+                {isBackupBusy ? (
+                  <>
+                    <Loader2 size={15} className="animate-spin" />
+                    <span>{t('restoringSystemMsg')}</span>
+                  </>
+                ) : (
+                  <>
+                    <RotateCcw size={15} />
+                    <span>{t('confirmRestoreActionBtn')}</span>
+                  </>
+                )}
+              </Button>
+            </div>
+          </div>
+        )}
+      </Modal>
+
+      {/* Delete Backup Confirmation Modal */}
+      <Modal
+        isOpen={Boolean(deleteTarget)}
+        onClose={() => { if (!isBackupBusy) setDeleteTarget(null); }}
+        title={t('deleteBackupBtn')}
+        size="sm"
+      >
+        {deleteTarget && (
+          <div className="space-y-4" dir={isRTL ? 'rtl' : 'ltr'}>
+            <p className="text-sm font-semibold text-slate-700 dark:text-slate-200">
+              {t('deleteBackupConfirmText')}
+            </p>
+            <div className="p-3 rounded-xl bg-slate-50 dark:bg-slate-900/60 border border-slate-200 dark:border-slate-700 text-xs font-bold text-slate-800 dark:text-slate-100">
+              {deleteTarget.name}
+            </div>
+            <div className="flex justify-end gap-2 pt-2">
+              <Button
+                type="button"
+                variant="secondary"
+                size="sm"
+                disabled={isBackupBusy}
+                onClick={() => setDeleteTarget(null)}
+              >
+                {t('cancelBtn')}
+              </Button>
+              <Button
+                type="button"
+                variant="danger"
+                size="sm"
+                disabled={isBackupBusy}
+                onClick={handleConfirmDeleteBackup}
+                className="gap-1.5"
+              >
+                {isBackupBusy ? <Loader2 size={14} className="animate-spin" /> : <Trash2 size={14} />}
+                <span>{t('deleteBackupBtn')}</span>
+              </Button>
+            </div>
+          </div>
+        )}
+      </Modal>
     </div>
   );
 };

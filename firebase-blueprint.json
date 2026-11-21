@@ -98,6 +98,8 @@
     "jobVacancies": { "schema": "any", "description": "Job vacancies" },
     "financeSettings": { "schema": "any", "description": "Finance settings" },
     "certificates": { "schema": "any", "description": "Stores academic credentials and certificates" },
-    "certificateTemplates": { "schema": "any", "description": "Reusable HTML and CSS certificate template designs with dynamic variables" }
+    "certificateTemplates": { "schema": "any", "description": "Reusable HTML and CSS certificate template designs with dynamic variables" },
+    "systemBackups": { "schema": "any", "description": "Metadata snapshots for manual and pre-restore full-system backups" },
+    "systemBackupChunks": { "schema": "any", "description": "Serialized payload chunks belonging to system backup snapshots" }
   }
 }

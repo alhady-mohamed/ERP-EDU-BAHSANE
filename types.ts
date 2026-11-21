@@ -460,3 +460,89 @@ export interface CertificateTemplate {
   updatedAt?: string;
 }
 
+// System Backup & Restore Types
+export type SystemBackupType = 'Manual' | 'Pre-Restore' | 'Imported';
+
+export interface SystemBackupModuleCounts {
+  students: number;
+  instructors: number;
+  courses: number;
+  classes: number;
+  exams: number;
+  examResults: number;
+  attendance: number;
+  behaviorRecords: number;
+  transactions: number;
+  accountingPeriods: number;
+  faculties: number;
+  rooms: number;
+  shifts: number;
+  systemUsers: number;
+  roleDefinitions: number;
+  auditLogs: number;
+  notifications: number;
+  deletionRequests: number;
+  leaveRequests: number;
+  jobVacancies: number;
+  certificates: number;
+  certificateTemplates: number;
+}
+
+export interface SystemBackup {
+  id: string;
+  name: string;
+  notes?: string;
+  type: SystemBackupType;
+  createdAt: string;
+  createdBy: string;
+  createdById?: string;
+  totalRecords: number;
+  sizeBytes: number;
+  chunkCount: number;
+  moduleCounts: SystemBackupModuleCounts;
+  version: string;
+}
+
+export interface SystemBackupChunk {
+  id: string;
+  backupId: string;
+  index: number;
+  data: string;
+}
+
+export interface SystemBackupPayload {
+  version: string;
+  createdAt: string;
+  createdBy: string;
+  name: string;
+  notes?: string;
+  collections: {
+    students: Student[];
+    instructors: Instructor[];
+    courses: Course[];
+    exams: Exam[];
+    examResults: ExamResult[];
+    attendance: AttendanceRecord[];
+    behaviorRecords: BehaviorRecord[];
+    transactions: Transaction[];
+    accountingPeriods: AccountingPeriod[];
+    faculties: Faculty[];
+    rooms: Room[];
+    shifts: Shift[];
+    classes: SchoolClass[];
+    systemUsers: SystemUser[];
+    roleDefinitions: RoleDefinition[];
+    auditLogs: AuditLog[];
+    notifications: Notification[];
+    deletionRequests: DeletionRequest[];
+    leaveRequests: LeaveRequest[];
+    jobVacancies: JobVacancy[];
+    certificates: Certificate[];
+    certificateTemplates: CertificateTemplate[];
+  };
+  singletons: {
+    systemPrefs: { isLandingPageEnabled: boolean };
+    universityInfo: UniversityInfo;
+    financeSettings: FinanceSettings;
+  };
+}
