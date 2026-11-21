@@ -69,7 +69,7 @@
         "password": { "type": "string", "maxLength": 150 },
         "role": { "type": "string", "maxLength": 50 },
         "status": { "type": "string", "enum": ["Active", "Locked", "Disabled"] },
-        "avatarUrl": { "type": "string", "maxLength": 500 },
+        "avatarUrl": { "type": "string" },
         "assignedFacultyId": { "type": "string", "maxLength": 128 },
         "allowedShiftIds": { "type": "array" }
       },

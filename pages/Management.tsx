@@ -5,7 +5,7 @@ import { Button, Input, Modal, Select } from '../components/ui';
 import { SYSTEM_PAGES } from '../constants';
 import { 
   ShieldAlert, Trash2, Pencil, Search, Key, ShieldCheck, Lock, Unlock,
-  UserPlus, Users, Eye, History, Check,
+  UserPlus, Users, Eye, EyeOff, History, Check,
   ChevronRight, ChevronLeft, Shield, FileSearch, AlertCircle,
   Activity, ListPlus, Terminal,
   Ban, UserCheck, Monitor,
@@ -13,7 +13,7 @@ import {
   Mail, User as UserIcon, Building2,
   CheckCircle2, XCircle, AlertTriangle, Download, Filter,
   RotateCcw, Calendar, Laptop, Smartphone, Clock, FileDown, PlusCircle,
-  ArrowUpDown, ExternalLink, UploadCloud, X
+  ArrowUpDown, ExternalLink, UploadCloud, X, Camera, Upload
 } from 'lucide-react';
 
 export const Management = () => {
@@ -80,9 +80,11 @@ export const Management = () => {
   const [editingRole, setEditingRole] = useState<RoleDefinition | null>(null);
 
   const [formData, setFormData] = useState<Partial<SystemUser>>({
-    username: '', fullName: '', email: '', password: '', role: 'Registrar', status: 'Active', assignedFacultyId: '', allowedShiftIds: []
+    username: '', fullName: '', email: '', password: '', role: 'Registrar', status: 'Active', assignedFacultyId: '', allowedShiftIds: [], avatarUrl: ''
   });
+  const [showPassword, setShowPassword] = useState(false);
   const [isSyncingShifts, setIsSyncingShifts] = useState(false);
+  const [avatarUploadError, setAvatarUploadError] = useState<string | null>(null);
 
   const academicsShifts = useMemo(() => {
     return [...shifts].sort((a, b) => (a.startTime || '').localeCompare(b.startTime || ''));
@@ -428,18 +430,76 @@ export const Management = () => {
       );
   }, [auditLogs]);
 
+  const resizeUserAvatar = (file: File, maxDim = 320): Promise<string> => {
+    return new Promise((resolve, reject) => {
+      const reader = new FileReader();
+      reader.onload = (ev) => {
+        const img = new Image();
+        img.onload = () => {
+          let width = img.width;
+          let height = img.height;
+          if (width > height) {
+            if (width > maxDim) {
+              height = Math.round((height * maxDim) / width);
+              width = maxDim;
+            }
+          } else if (height > maxDim) {
+            width = Math.round((width * maxDim) / height);
+            height = maxDim;
+          }
+          const canvas = document.createElement('canvas');
+          canvas.width = width;
+          canvas.height = height;
+          const ctx = canvas.getContext('2d');
+          if (!ctx) {
+            resolve(ev.target?.result as string);
+            return;
+          }
+          ctx.drawImage(img, 0, 0, width, height);
+          resolve(canvas.toDataURL('image/jpeg', 0.85));
+        };
+        img.onerror = () => reject(new Error('Failed to load image'));
+        img.src = ev.target?.result as string;
+      };
+      reader.onerror = () => reject(new Error('Failed to read file'));
+      reader.readAsDataURL(file);
+    });
+  };
+
+  const handleUserAvatarUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    e.target.value = '';
+    if (!file) return;
+    if (!file.type.startsWith('image/')) {
+      setAvatarUploadError(t('userAvatarInvalidError'));
+      return;
+    }
+    try {
+      setAvatarUploadError(null);
+      const compressedDataUrl = await resizeUserAvatar(file, 320);
+      setFormData(prev => ({ ...prev, avatarUrl: compressedDataUrl }));
+    } catch {
+      setAvatarUploadError(t('userAvatarInvalidError'));
+    }
+  };
+
   const handleOpenAdd = () => {
     setEditingUser(null);
+    setShowPassword(false);
+    setAvatarUploadError(null);
     const defaultRole = roleDefinitions[1] || roleDefinitions[0];
-    setFormData({ username: '', fullName: '', email: '', password: '', role: defaultRole.name, status: 'Active', assignedFacultyId: '', allowedShiftIds: [] });
+    setFormData({ username: '', fullName: '', email: '', password: '', role: defaultRole.name, status: 'Active', assignedFacultyId: '', allowedShiftIds: [], avatarUrl: '' });
     setIsModalOpen(true);
   };
 
   const handleOpenEdit = (e: React.MouseEvent, user: SystemUser) => {
     e.stopPropagation();
     setEditingUser(user);
+    setShowPassword(false);
+    setAvatarUploadError(null);
     setFormData({
       ...user,
+      avatarUrl: user.avatarUrl || '',
       allowedShiftIds: Array.isArray(user.allowedShiftIds) ? [...user.allowedShiftIds] : []
     });
     setIsModalOpen(true);
@@ -1842,71 +1902,285 @@ export const Management = () => {
       )}
 
       {/* USER PROVISIONING MODAL */}
-      <Modal isOpen={isModalOpen} onClose={() => setIsModalOpen(false)} title={editingUser ? t('modifyUserModalTitle') : t('registerUserModalTitle')}>
-         <form onSubmit={handleSubmit} className="space-y-6 p-2 animate-in fade-in zoom-in-95 duration-300" dir={isRTL ? 'rtl' : 'ltr'}>
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-               <Input label={t('fullNameInputLabel')} required value={formData.fullName} onChange={e => setFormData({...formData, fullName: e.target.value})} placeholder={t('fullNamePlaceholder')} />
-               <Input label={t('systemUsernameInputLabel')} required value={formData.username} onChange={e => setFormData({...formData, username: e.target.value})} placeholder={t('systemUsernamePlaceholder')} />
-            </div>
-            <Input label={t('institutionalEmailInputLabel')} type="email" required value={formData.email} onChange={e => setFormData({...formData, email: e.target.value})} placeholder={t('institutionalEmailPlaceholder')} />
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-               <div className="space-y-1.5">
-                  <label className="text-[10px] font-black text-gray-400 uppercase tracking-widest px-1">{t('secretPassphraseInputLabel')}</label>
-                  <div className="relative group">
-                     <Key className={`absolute ${isRTL ? 'right-4' : 'left-4'} top-1/2 -translate-y-1/2 text-gray-400 group-focus-within:text-indigo-500 transition-colors`} size={18} />
-                     <input 
-                        type="password"
-                        required
-                        value={formData.password}
-                        onChange={e => setFormData({...formData, password: e.target.value})}
-                        className={`w-full ${isRTL ? 'pr-12 pl-4' : 'pl-12 pr-4'} py-3 rounded-2xl border border-gray-200 dark:border-slate-700 bg-white dark:bg-slate-800 text-sm font-bold focus:ring-4 focus:ring-indigo-500/10 outline-none`}
-                     />
-                  </div>
-               </div>
-               <Select label={t('roleAssignmentInputLabel')} value={formData.role} onChange={e => setFormData({...formData, role: e.target.value, assignedFacultyId: ''})} options={roleDefinitions.map(r => ({value: r.name, label: formatRoleName(r.name)}))} />
-            </div>
-            
-            {/* Faculty Head Assignment Logic */}
-            {(formData.role || '').trim().toLowerCase().includes('faculty head') && (
-                <div className="p-4 bg-indigo-50 dark:bg-indigo-900/20 rounded-2xl border border-indigo-100 dark:border-indigo-800 space-y-2 animate-in slide-in-from-top-2">
-                    <label className="text-[10px] font-black text-indigo-600 dark:text-indigo-400 uppercase tracking-widest flex items-center gap-2">
-                        <Shield size={14} /> {t('assignedFacultyJurisdictionHeader')}
-                    </label>
-                    <Select 
-                        required
-                        value={formData.assignedFacultyId || ''} 
-                        onChange={e => setFormData({...formData, assignedFacultyId: e.target.value})} 
-                        options={[{value: '', label: t('selectFacultyOptionPrompt')}, ...faculties.map(f => ({value: f.id, label: f.name}))]} 
-                        className="mb-0 bg-white"
+      <Modal
+        isOpen={isModalOpen}
+        onClose={() => setIsModalOpen(false)}
+        title={editingUser ? t('modifyUserModalTitle') : t('registerUserModalTitle')}
+        size="2xl"
+      >
+         <form onSubmit={handleSubmit} className="space-y-6 p-1 sm:p-2" dir={isRTL ? 'rtl' : 'ltr'}>
+            {/* Executive Identity Live Preview & Photo Upload Strip */}
+            <div className="pb-5 border-b border-slate-200/80 dark:border-slate-700/80 space-y-3">
+              <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+                <div className="flex items-center gap-4 min-w-0">
+                  <label className="relative group w-16 h-16 rounded-2xl bg-slate-900 dark:bg-indigo-600 text-white font-bold text-lg flex items-center justify-center shrink-0 tracking-tight overflow-hidden border border-slate-200/80 dark:border-slate-700 cursor-pointer shadow-xs">
+                    {formData.avatarUrl ? (
+                      <img src={formData.avatarUrl} alt={formData.fullName || 'User avatar'} className="w-full h-full object-cover" />
+                    ) : (formData.fullName || '').trim() ? (
+                      formData.fullName!.trim().split(/\s+/).slice(0, 2).map(n => n[0]).join('').toUpperCase()
+                    ) : (
+                      <UserPlus size={22} />
+                    )}
+                    <span className="absolute inset-0 bg-slate-950/65 opacity-0 group-hover:opacity-100 transition-opacity flex items-center justify-center text-white">
+                      <Camera size={18} />
+                    </span>
+                    <input
+                      type="file"
+                      accept="image/png,image/jpeg,image/webp,image/gif"
+                      onChange={handleUserAvatarUpload}
+                      className="sr-only"
+                      aria-label={t('userAvatarLabel')}
                     />
-                    <p className="text-[10px] text-gray-500 dark:text-gray-400 italic px-1">{t('facultyRestrictionNotice')}</p>
-                </div>
-            )}
-
-            <Select 
-              label={t('accountRegistryStatusInputLabel')} 
-              value={formData.status} 
-              onChange={e => setFormData({...formData, status: e.target.value as any})} 
-              options={[
-                {value: 'Active', label: t('statusActiveOperationalOption')}, 
-                {value: 'Locked', label: t('statusLockedSuspendedOption')}, 
-                {value: 'Disabled', label: t('statusDisabledExpungedOption')}
-              ]} 
-            />
-
-            {/* Allowed Work Shifts (Synced from Academics -> Shifts Tab) */}
-            <div className="p-4 rounded-2xl bg-slate-50/90 dark:bg-slate-900/50 border border-slate-200/80 dark:border-slate-700/80 space-y-3">
-              <div className="flex flex-wrap items-center justify-between gap-2">
-                <div className="flex flex-wrap items-center gap-2">
-                  <label className="text-[10px] font-black text-slate-700 dark:text-slate-200 uppercase tracking-widest flex items-center gap-2">
-                    <Clock size={14} className="text-[var(--color-primary)]" />
-                    <span>{t('allowedWorkShiftsHeader')}</span>
                   </label>
-                  <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md text-[9px] font-bold bg-amber-50 dark:bg-amber-950/40 text-amber-700 dark:text-amber-300 border border-amber-200/80 dark:border-amber-800/60">
-                    {t('syncedFromAcademicsBadge', { n: academicsShifts.length })}
-                  </span>
+                  <div className="min-w-0">
+                    <p className="text-sm font-bold text-slate-900 dark:text-white truncate">
+                      {(formData.fullName || '').trim() || t('fullNamePlaceholder')}
+                    </p>
+                    <div className="flex flex-wrap items-center gap-2 text-xs text-slate-500 dark:text-slate-400 mt-0.5">
+                      <span className="font-mono tabular-nums">
+                        @{(formData.username || '').trim() || t('systemUsernamePlaceholder')}
+                      </span>
+                      <span aria-hidden="true">·</span>
+                      <span>{formatRoleName(formData.role || 'Registrar')}</span>
+                      <span aria-hidden="true">·</span>
+                      <span className={
+                        formData.status === 'Active' ? 'text-emerald-600 dark:text-emerald-400 font-semibold' :
+                        formData.status === 'Locked' ? 'text-amber-600 dark:text-amber-400 font-semibold' :
+                        'text-rose-600 dark:text-rose-400 font-semibold'
+                      }>
+                        {formatStatus(formData.status || 'Active')}
+                      </span>
+                    </div>
+                    <p className="text-[11px] text-slate-400 dark:text-slate-500 mt-1">
+                      {t('userAvatarHint')}
+                    </p>
+                  </div>
                 </div>
-                <div className="flex flex-wrap items-center gap-2">
+
+                <div className="flex flex-wrap items-center gap-2 shrink-0">
+                  <label className="h-9 px-3.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800/80 hover:bg-slate-100 dark:hover:bg-slate-700 text-xs font-semibold text-slate-700 dark:text-slate-200 inline-flex items-center gap-1.5 transition-colors cursor-pointer whitespace-nowrap">
+                    <Upload size={14} className="text-[var(--color-primary)]" />
+                    <span>{formData.avatarUrl ? t('changePhotoBtn') : t('uploadPhotoBtn')}</span>
+                    <input
+                      type="file"
+                      accept="image/png,image/jpeg,image/webp,image/gif"
+                      onChange={handleUserAvatarUpload}
+                      className="sr-only"
+                    />
+                  </label>
+                  {formData.avatarUrl && (
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setAvatarUploadError(null);
+                        setFormData(prev => ({ ...prev, avatarUrl: '' }));
+                      }}
+                      className="h-9 px-3 rounded-xl border border-rose-200/80 dark:border-rose-800/60 bg-rose-50/70 dark:bg-rose-950/30 hover:bg-rose-100 dark:hover:bg-rose-900/40 text-xs font-semibold text-rose-600 dark:text-rose-400 inline-flex items-center gap-1.5 transition-colors cursor-pointer whitespace-nowrap"
+                    >
+                      <Trash2 size={13} />
+                      <span>{t('deletePhotoBtn')}</span>
+                    </button>
+                  )}
+                </div>
+              </div>
+              {avatarUploadError && (
+                <p className="text-xs font-medium text-rose-600 dark:text-rose-400 flex items-center gap-1.5">
+                  <AlertCircle size={14} className="shrink-0" />
+                  <span>{avatarUploadError}</span>
+                </p>
+              )}
+            </div>
+
+            {/* Section 1: Identity & Contact Information */}
+            <div className="space-y-4">
+              <div className="flex items-center justify-between">
+                <h4 className="text-xs font-bold text-slate-800 dark:text-slate-100 tracking-tight">
+                  01. {t('userModalIdentitySection')}
+                </h4>
+              </div>
+
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                <div className="space-y-1.5">
+                  <label htmlFor="mgmt-user-fullname" className="block text-xs font-semibold text-slate-700 dark:text-slate-300">
+                    {t('fullNameInputLabel')} <span className="text-rose-500">*</span>
+                  </label>
+                  <div className="relative">
+                    <UserIcon size={16} className={`absolute ${isRTL ? 'right-3.5' : 'left-3.5'} top-1/2 -translate-y-1/2 text-slate-400 pointer-events-none`} />
+                    <input
+                      id="mgmt-user-fullname"
+                      type="text"
+                      required
+                      value={formData.fullName || ''}
+                      onChange={e => setFormData({ ...formData, fullName: e.target.value })}
+                      placeholder={t('fullNamePlaceholder')}
+                      className={`w-full h-11 ${isRTL ? 'pr-10 pl-3.5' : 'pl-10 pr-3.5'} rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-sm font-medium text-slate-900 dark:text-white placeholder:text-slate-400 dark:placeholder:text-slate-500 focus:outline-none focus:ring-2 focus:ring-[var(--color-primary)]/20 focus:border-[var(--color-primary)] transition-colors`}
+                    />
+                  </div>
+                </div>
+
+                <div className="space-y-1.5">
+                  <label htmlFor="mgmt-user-username" className="block text-xs font-semibold text-slate-700 dark:text-slate-300">
+                    {t('systemUsernameInputLabel')} <span className="text-rose-500">*</span>
+                  </label>
+                  <div className="relative">
+                    <span className={`absolute ${isRTL ? 'right-3.5' : 'left-3.5'} top-1/2 -translate-y-1/2 text-sm font-mono font-bold text-slate-400 pointer-events-none`}>
+                      @
+                    </span>
+                    <input
+                      id="mgmt-user-username"
+                      type="text"
+                      required
+                      value={formData.username || ''}
+                      onChange={e => setFormData({ ...formData, username: e.target.value })}
+                      placeholder={t('systemUsernamePlaceholder')}
+                      className={`w-full h-11 ${isRTL ? 'pr-9 pl-3.5' : 'pl-9 pr-3.5'} rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-sm font-mono font-medium text-slate-900 dark:text-white placeholder:text-slate-400 dark:placeholder:text-slate-500 focus:outline-none focus:ring-2 focus:ring-[var(--color-primary)]/20 focus:border-[var(--color-primary)] transition-colors`}
+                    />
+                  </div>
+                </div>
+
+                <div className="space-y-1.5 sm:col-span-2">
+                  <label htmlFor="mgmt-user-email" className="block text-xs font-semibold text-slate-700 dark:text-slate-300">
+                    {t('institutionalEmailInputLabel')} <span className="text-rose-500">*</span>
+                  </label>
+                  <div className="relative">
+                    <Mail size={16} className={`absolute ${isRTL ? 'right-3.5' : 'left-3.5'} top-1/2 -translate-y-1/2 text-slate-400 pointer-events-none`} />
+                    <input
+                      id="mgmt-user-email"
+                      type="email"
+                      required
+                      value={formData.email || ''}
+                      onChange={e => setFormData({ ...formData, email: e.target.value })}
+                      placeholder={t('institutionalEmailPlaceholder')}
+                      className={`w-full h-11 ${isRTL ? 'pr-10 pl-3.5' : 'pl-10 pr-3.5'} rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-sm font-medium text-slate-900 dark:text-white placeholder:text-slate-400 dark:placeholder:text-slate-500 focus:outline-none focus:ring-2 focus:ring-[var(--color-primary)]/20 focus:border-[var(--color-primary)] transition-colors`}
+                    />
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            {/* Section 2: Credentials, Role & Access Status */}
+            <div className="pt-5 border-t border-slate-200/80 dark:border-slate-700/80 space-y-4">
+              <h4 className="text-xs font-bold text-slate-800 dark:text-slate-100 tracking-tight">
+                02. {t('userModalSecuritySection')}
+              </h4>
+
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                <div className="space-y-1.5">
+                  <label htmlFor="mgmt-user-password" className="block text-xs font-semibold text-slate-700 dark:text-slate-300">
+                    {t('secretPassphraseInputLabel')} <span className="text-rose-500">*</span>
+                  </label>
+                  <div className="relative">
+                    <Key size={16} className={`absolute ${isRTL ? 'right-3.5' : 'left-3.5'} top-1/2 -translate-y-1/2 text-slate-400 pointer-events-none`} />
+                    <input
+                      id="mgmt-user-password"
+                      type={showPassword ? 'text' : 'password'}
+                      required
+                      value={formData.password || ''}
+                      onChange={e => setFormData({ ...formData, password: e.target.value })}
+                      placeholder="••••••••"
+                      className={`w-full h-11 ${isRTL ? 'pr-10 pl-10' : 'pl-10 pr-10'} rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-sm font-medium text-slate-900 dark:text-white placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-[var(--color-primary)]/20 focus:border-[var(--color-primary)] transition-colors`}
+                    />
+                    <button
+                      type="button"
+                      onClick={() => setShowPassword(prev => !prev)}
+                      className={`absolute ${isRTL ? 'left-3' : 'right-3'} top-1/2 -translate-y-1/2 p-1 rounded-lg text-slate-400 hover:text-slate-600 dark:hover:text-slate-200 transition-colors cursor-pointer`}
+                      aria-label={showPassword ? 'Hide password' : 'Show password'}
+                    >
+                      {showPassword ? <EyeOff size={16} /> : <Eye size={16} />}
+                    </button>
+                  </div>
+                </div>
+
+                <div className="space-y-1.5">
+                  <label htmlFor="mgmt-user-role" className="block text-xs font-semibold text-slate-700 dark:text-slate-300">
+                    {t('roleAssignmentInputLabel')}
+                  </label>
+                  <div className="relative">
+                    <Shield size={16} className={`absolute ${isRTL ? 'right-3.5' : 'left-3.5'} top-1/2 -translate-y-1/2 text-slate-400 pointer-events-none`} />
+                    <select
+                      id="mgmt-user-role"
+                      value={formData.role || ''}
+                      onChange={e => setFormData({ ...formData, role: e.target.value, assignedFacultyId: '' })}
+                      className={`w-full h-11 ${isRTL ? 'pr-10 pl-3.5' : 'pl-10 pr-3.5'} rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-sm font-medium text-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-[var(--color-primary)]/20 focus:border-[var(--color-primary)] transition-colors`}
+                    >
+                      {roleDefinitions.map(r => (
+                        <option key={r.id} value={r.name}>{formatRoleName(r.name)}</option>
+                      ))}
+                    </select>
+                  </div>
+                </div>
+              </div>
+
+              {/* Faculty Head Assignment Logic */}
+              {(formData.role || '').trim().toLowerCase().includes('faculty head') && (
+                <div className="p-4 rounded-xl bg-slate-50 dark:bg-slate-900/60 border border-slate-200 dark:border-slate-700 space-y-2">
+                  <label htmlFor="mgmt-user-faculty" className="text-xs font-semibold text-slate-800 dark:text-slate-100 flex items-center gap-2">
+                    <Building2 size={15} className="text-[var(--color-primary)]" />
+                    <span>{t('assignedFacultyJurisdictionHeader')}</span>
+                  </label>
+                  <select
+                    id="mgmt-user-faculty"
+                    required
+                    value={formData.assignedFacultyId || ''}
+                    onChange={e => setFormData({ ...formData, assignedFacultyId: e.target.value })}
+                    className="w-full h-11 px-3.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-sm font-medium text-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-[var(--color-primary)]/20 focus:border-[var(--color-primary)]"
+                  >
+                    <option value="">{t('selectFacultyOptionPrompt')}</option>
+                    {faculties.map(f => (
+                      <option key={f.id} value={f.id}>{f.name}</option>
+                    ))}
+                  </select>
+                  <p className="text-xs text-slate-500 dark:text-slate-400">{t('facultyRestrictionNotice')}</p>
+                </div>
+              )}
+
+              {/* Account Status Segmented Selector */}
+              <div className="space-y-1.5">
+                <label className="block text-xs font-semibold text-slate-700 dark:text-slate-300">
+                  {t('accountRegistryStatusInputLabel')}
+                </label>
+                <div className="grid grid-cols-3 gap-2 p-1 rounded-xl bg-slate-100 dark:bg-slate-900/70 border border-slate-200/80 dark:border-slate-700/80">
+                  {([
+                    { value: 'Active' as const, label: t('statusActiveBadge'), icon: UserCheck, activeCls: 'bg-white dark:bg-slate-800 text-emerald-700 dark:text-emerald-300 shadow-xs border border-emerald-200/80 dark:border-emerald-700/60' },
+                    { value: 'Locked' as const, label: t('statusLockedBadge'), icon: Lock, activeCls: 'bg-white dark:bg-slate-800 text-amber-700 dark:text-amber-300 shadow-xs border border-amber-200/80 dark:border-amber-700/60' },
+                    { value: 'Disabled' as const, label: t('statusDisabledBadge'), icon: Ban, activeCls: 'bg-white dark:bg-slate-800 text-rose-700 dark:text-rose-300 shadow-xs border border-rose-200/80 dark:border-rose-700/60' },
+                  ]).map(opt => {
+                    const isSelected = (formData.status || 'Active') === opt.value;
+                    const StatusIcon = opt.icon;
+                    return (
+                      <button
+                        key={opt.value}
+                        type="button"
+                        onClick={() => setFormData({ ...formData, status: opt.value })}
+                        className={`h-10 px-3 rounded-lg text-xs font-semibold flex items-center justify-center gap-2 transition-all cursor-pointer whitespace-nowrap ${
+                          isSelected
+                            ? opt.activeCls
+                            : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-slate-200 border border-transparent'
+                        }`}
+                      >
+                        <StatusIcon size={14} />
+                        <span>{opt.label}</span>
+                      </button>
+                    );
+                  })}
+                </div>
+              </div>
+            </div>
+
+            {/* Section 3: Allowed Work Shifts (Synced from Academics -> Shifts Tab) */}
+            <div className="pt-5 border-t border-slate-200/80 dark:border-slate-700/80 space-y-3.5">
+              <div className="flex flex-wrap items-center justify-between gap-3">
+                <div>
+                  <h4 className="text-xs font-bold text-slate-800 dark:text-slate-100 tracking-tight flex items-center gap-2">
+                    <Clock size={14} className="text-[var(--color-primary)]" />
+                    <span>03. {t('allowedWorkShiftsHeader')}</span>
+                  </h4>
+                  <p className="text-xs text-slate-500 dark:text-slate-400 mt-0.5">
+                    {t('syncedFromAcademicsBadge', { n: academicsShifts.length })}
+                  </p>
+                </div>
+
+                <div className="flex flex-wrap items-center gap-1.5">
                   <button
                     type="button"
                     disabled={isSyncingShifts}
@@ -1914,9 +2188,9 @@ export const Management = () => {
                       setIsSyncingShifts(true);
                       try { await refreshShifts(); } finally { setIsSyncingShifts(false); }
                     }}
-                    className="inline-flex items-center gap-1 text-[10px] font-black uppercase tracking-wider text-amber-700 dark:text-amber-300 bg-amber-50 dark:bg-amber-950/40 hover:bg-amber-100 dark:hover:bg-amber-900/50 border border-amber-200/80 dark:border-amber-800/50 rounded-lg px-2 py-1 transition-colors cursor-pointer disabled:opacity-50"
+                    className="h-8 px-2.5 rounded-lg text-xs font-semibold text-slate-700 dark:text-slate-200 bg-slate-100 dark:bg-slate-800 hover:bg-slate-200/80 dark:hover:bg-slate-700 border border-slate-200 dark:border-slate-700 inline-flex items-center gap-1.5 transition-colors cursor-pointer disabled:opacity-50 whitespace-nowrap"
                   >
-                    <RotateCcw size={11} className={isSyncingShifts ? 'animate-spin' : ''} />
+                    <RotateCcw size={12} className={isSyncingShifts ? 'animate-spin' : ''} />
                     <span>{t('refreshShiftsBtn')}</span>
                   </button>
                   {academicsShifts.length > 0 && (
@@ -1924,15 +2198,14 @@ export const Management = () => {
                       <button
                         type="button"
                         onClick={() => setFormData(prev => ({ ...prev, allowedShiftIds: academicsShifts.map(s => s.id) }))}
-                        className="text-[10px] font-black uppercase tracking-wider text-indigo-600 dark:text-indigo-400 hover:underline px-1.5 py-0.5 cursor-pointer"
+                        className="h-8 px-2.5 rounded-lg text-xs font-semibold text-indigo-700 dark:text-indigo-300 bg-indigo-50 dark:bg-indigo-950/40 hover:bg-indigo-100 dark:hover:bg-indigo-900/50 border border-indigo-200/70 dark:border-indigo-800/60 transition-colors cursor-pointer whitespace-nowrap"
                       >
                         {t('selectAllShiftsBtn')}
                       </button>
-                      <span className="text-slate-300 dark:text-slate-600">•</span>
                       <button
                         type="button"
                         onClick={() => setFormData(prev => ({ ...prev, allowedShiftIds: [] }))}
-                        className="text-[10px] font-black uppercase tracking-wider text-slate-500 dark:text-slate-400 hover:text-slate-700 dark:hover:text-slate-200 hover:underline px-1.5 py-0.5 cursor-pointer"
+                        className="h-8 px-2.5 rounded-lg text-xs font-semibold text-slate-600 dark:text-slate-300 bg-white dark:bg-slate-800 hover:bg-slate-50 dark:hover:bg-slate-700 border border-slate-200 dark:border-slate-700 transition-colors cursor-pointer whitespace-nowrap"
                       >
                         {t('clearAllShiftsBtn')}
                       </button>
@@ -1941,26 +2214,26 @@ export const Management = () => {
                 </div>
               </div>
 
-              <p className="text-[11px] font-medium text-slate-500 dark:text-slate-400 leading-relaxed">
+              <p className="text-xs text-slate-500 dark:text-slate-400 leading-relaxed">
                 {t('allowedWorkShiftsHint')}
               </p>
 
               {academicsShifts.length === 0 ? (
-                <div className="p-3 rounded-xl bg-white dark:bg-slate-800 border border-dashed border-slate-200 dark:border-slate-700 text-xs text-slate-500 dark:text-slate-400 text-center">
+                <div className="p-4 rounded-xl bg-slate-50 dark:bg-slate-900/40 border border-dashed border-slate-200 dark:border-slate-700 text-xs text-slate-500 dark:text-slate-400 text-center">
                   {t('noShiftsDefinedNotice')}
                 </div>
               ) : (
-                <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                   {academicsShifts.map(shift => {
                     const isChecked = (formData.allowedShiftIds || []).includes(shift.id);
                     const isActiveNow = isTimeWithinShift(shift);
                     return (
                       <label
                         key={shift.id}
-                        className={`flex items-start gap-3 p-3 rounded-xl border cursor-pointer select-none transition-all ${
+                        className={`flex items-start gap-3 p-3.5 rounded-xl border cursor-pointer select-none transition-all ${
                           isChecked
-                            ? 'bg-indigo-50/80 dark:bg-indigo-950/40 border-indigo-400 dark:border-indigo-600 shadow-2xs ring-1 ring-indigo-500/20'
-                            : 'bg-white dark:bg-slate-800 border-slate-200/80 dark:border-slate-700 hover:border-slate-300 dark:hover:border-slate-600'
+                            ? 'bg-indigo-50/70 dark:bg-indigo-950/35 border-indigo-400 dark:border-indigo-500 ring-1 ring-indigo-500/20'
+                            : 'bg-white dark:bg-slate-900/60 border-slate-200 dark:border-slate-700 hover:border-slate-300 dark:hover:border-slate-600'
                         }`}
                       >
                         <input
@@ -1970,32 +2243,30 @@ export const Management = () => {
                           onChange={() => toggleUserAllowedShift(shift.id)}
                         />
                         <div
-                          className={`mt-0.5 w-5 h-5 rounded-lg border flex items-center justify-center shrink-0 transition-colors ${
+                          className={`mt-0.5 w-5 h-5 rounded-md border flex items-center justify-center shrink-0 transition-colors ${
                             isChecked
-                              ? 'bg-indigo-600 border-indigo-600 text-white shadow-xs'
-                              : 'border-slate-300 dark:border-slate-600 bg-white dark:bg-slate-900 text-transparent'
+                              ? 'bg-indigo-600 border-indigo-600 text-white'
+                              : 'border-slate-300 dark:border-slate-600 bg-white dark:bg-slate-800 text-transparent'
                           }`}
                         >
                           <Check size={12} strokeWidth={3} />
                         </div>
                         <div className="min-w-0 flex-1">
-                          <div className="flex items-center justify-between gap-1.5">
-                            <span className={`text-xs font-black truncate ${isChecked ? 'text-indigo-950 dark:text-white' : 'text-slate-800 dark:text-slate-200'}`}>
+                          <div className="flex items-center justify-between gap-2">
+                            <span className={`text-sm font-semibold truncate ${isChecked ? 'text-slate-900 dark:text-white' : 'text-slate-800 dark:text-slate-200'}`}>
                               {shift.name}
                             </span>
                             {isActiveNow && (
-                              <span className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded-md text-[9px] font-black uppercase bg-emerald-100 dark:bg-emerald-950/60 text-emerald-700 dark:text-emerald-300 shrink-0">
-                                <span className="w-1.5 h-1.5 rounded-full bg-emerald-500 animate-pulse" />
+                              <span className="text-[11px] font-semibold text-emerald-600 dark:text-emerald-400 shrink-0">
                                 {t('shiftActiveNowTag')}
                               </span>
                             )}
                           </div>
-                          <p className="text-[11px] font-mono font-bold text-slate-600 dark:text-slate-300 mt-0.5 tabular-nums">
-                            {formatShiftClock(shift.startTime)} — {formatShiftClock(shift.endTime)}
-                          </p>
-                          <p className="text-[10px] font-mono text-slate-400 tabular-nums">
-                            ({shift.startTime} – {shift.endTime})
-                          </p>
+                          <div className="flex items-center gap-1.5 text-xs font-mono text-slate-600 dark:text-slate-300 mt-1 tabular-nums">
+                            <span>{formatShiftClock(shift.startTime)} — {formatShiftClock(shift.endTime)}</span>
+                            <span className="text-slate-400">·</span>
+                            <span className="text-slate-400">{shift.startTime}–{shift.endTime}</span>
+                          </div>
                         </div>
                       </label>
                     );
@@ -2007,16 +2278,36 @@ export const Management = () => {
                 Array.isArray(formData.allowedShiftIds) &&
                 formData.allowedShiftIds.length > 0 &&
                 !academicsShifts.some(s => formData.allowedShiftIds!.includes(s.id) && isTimeWithinShift(s)) && (
-                  <div className="p-2.5 rounded-xl bg-amber-50 dark:bg-amber-950/40 border border-amber-200 dark:border-amber-800/60 flex items-start gap-2 text-[11px] font-semibold text-amber-800 dark:text-amber-300">
-                    <AlertTriangle size={14} className="shrink-0 mt-0.5" />
+                  <div className="p-3 rounded-xl bg-amber-50 dark:bg-amber-950/40 border border-amber-200 dark:border-amber-800/60 flex items-start gap-2.5 text-xs font-medium text-amber-800 dark:text-amber-300">
+                    <AlertTriangle size={16} className="shrink-0 mt-0.5" />
                     <span>{t('outsideShiftWarningSelf')}</span>
                   </div>
                 )}
             </div>
-            
-            <div className={`pt-8 border-t dark:border-slate-700 flex ${isRTL ? 'flex-row-reverse' : ''} justify-end gap-3`}>
-               <Button type="button" variant="ghost" onClick={() => setIsModalOpen(false)} className="rounded-xl px-10 h-12 text-[10px] font-black uppercase text-gray-400">{t('abortBtnLabel')}</Button>
-               <Button type="submit" className="h-12 px-12 rounded-2xl bg-indigo-600 hover:bg-indigo-700 text-white font-black uppercase text-[10px] tracking-widest shadow-xl shadow-indigo-600/20 transition-all active:scale-95">{t('commitRegistryBtnLabel')}</Button>
+
+            {/* Modal Footer */}
+            <div className={`pt-5 border-t border-slate-200/80 dark:border-slate-700/80 flex flex-col-reverse sm:flex-row sm:items-center justify-between gap-3`}>
+              <p className="text-xs font-medium text-slate-500 dark:text-slate-400 tabular-nums">
+                {(formData.allowedShiftIds || []).length > 0
+                  ? t('userModalShiftSummaryCount', { n: (formData.allowedShiftIds || []).length })
+                  : t('shiftUnrestrictedBadge')}
+              </p>
+              <div className={`flex items-center justify-end gap-2.5 ${isRTL ? 'flex-row-reverse' : ''}`}>
+                <Button
+                  type="button"
+                  variant="secondary"
+                  onClick={() => setIsModalOpen(false)}
+                  className="h-11 px-5 rounded-xl text-xs font-semibold"
+                >
+                  {t('abortBtnLabel')}
+                </Button>
+                <Button
+                  type="submit"
+                  className="h-11 px-6 rounded-xl bg-[var(--color-primary)] hover:opacity-95 text-white text-xs font-bold shadow-sm transition-all active:scale-[0.99]"
+                >
+                  {t('commitRegistryBtnLabel')}
+                </Button>
+              </div>
             </div>
          </form>
       </Modal>
