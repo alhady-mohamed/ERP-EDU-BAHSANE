@@ -124,6 +124,7 @@ export const Academics = () => {
   
   // Export Menus
   const [isExportMenuOpen, setIsExportMenuOpen] = useState(false);
+  const [isDetailExportMenuOpen, setIsDetailExportMenuOpen] = useState(false);
 
   // Bulk Import States
   const [isImportModalOpen, setIsImportModalOpen] = useState(false);
@@ -608,6 +609,313 @@ export const Academics = () => {
     const safeName = (fac.name || 'faculty').replace(/[^a-zA-Z0-9_-]+/g, '_');
     doc.save(`Faculty_Profile_${safeName}_${new Date().toISOString().split('T')[0]}.pdf`);
   };
+
+  const exportClassProfileCSV = (cls: SchoolClass) => {
+    const instructor = instructors.find(i => i.id === cls.instructorId);
+    const room = rooms.find(r => r.id === cls.roomId);
+    const shift = shifts.find(s => s.id === cls.shiftId);
+    const enrolledStudents = students.filter(s => cls.studentIds.includes(s.id));
+    const classCourses = courses.filter(c => cls.courseIds.includes(c.id));
+    const classAttendance = attendance.filter(a => cls.studentIds.includes(a.studentId));
+    const presentCount = classAttendance.filter(a => a.status === 'Present').length;
+    const attendanceRate = classAttendance.length > 0 ? ((presentCount / classAttendance.length) * 100).toFixed(1) : '0.0';
+    const escapeCsv = (val: unknown) => `"${String(val ?? '').replace(/"/g, '""')}"`;
+
+    const lines: string[] = [];
+    lines.push(['CLASS PROFILE SUMMARY', cls.name].map(escapeCsv).join(','));
+    lines.push(['Faculty', cls.faculty, 'Program', cls.program, 'Level', `Y${cls.year} S${cls.semester}`, 'Status', cls.status || 'Active'].map(escapeCsv).join(','));
+    lines.push(['Lead Instructor', instructor ? `${instructor.firstName} ${instructor.lastName}` : 'Unassigned', 'Facility', room?.name || 'TBD', 'Shift', shift ? `${shift.name} (${formatTime(shift.startTime)} - ${formatTime(shift.endTime)})` : 'Flexible'].map(escapeCsv).join(','));
+    lines.push(['Enrolled Students', enrolledStudents.length, 'Assigned Modules', classCourses.length, 'Presence Rate', `${attendanceRate}%`].map(escapeCsv).join(','));
+    lines.push('');
+
+    lines.push(['ASSIGNED CURRICULUM MODULES', 'Code', 'Credits', 'Year', 'Semester'].map(escapeCsv).join(','));
+    if (classCourses.length > 0) {
+      classCourses.forEach(c => lines.push([c.name, c.code, c.credits, `Y${c.year}`, `S${c.semester}`].map(escapeCsv).join(',')));
+    } else {
+      lines.push(['No modules assigned'].map(escapeCsv).join(','));
+    }
+    lines.push('');
+
+    lines.push(['ENROLLED STUDENT ROSTER', 'Student ID', 'Email', 'Status'].map(escapeCsv).join(','));
+    if (enrolledStudents.length > 0) {
+      enrolledStudents.forEach(s => lines.push([`${s.firstName} ${s.lastName}`, s.studentId, s.email, s.status].map(escapeCsv).join(',')));
+    } else {
+      lines.push(['No students enrolled'].map(escapeCsv).join(','));
+    }
+
+    const blob = new Blob(['\uFEFF' + lines.join('\n')], { type: 'text/csv;charset=utf-8;' });
+    const link = document.createElement('a');
+    const safeName = (cls.name || 'class').replace(/[^a-zA-Z0-9_-]+/g, '_');
+    link.href = URL.createObjectURL(blob);
+    link.download = `Class_Profile_${safeName}_${new Date().toISOString().split('T')[0]}.csv`;
+    link.click();
+  };
+
+  const exportClassProfilePDF = (cls: SchoolClass) => {
+    const instructor = instructors.find(i => i.id === cls.instructorId);
+    const room = rooms.find(r => r.id === cls.roomId);
+    const shift = shifts.find(s => s.id === cls.shiftId);
+    const enrolledStudents = students.filter(s => cls.studentIds.includes(s.id));
+    const classCourses = courses.filter(c => cls.courseIds.includes(c.id));
+    const classAttendance = attendance.filter(a => cls.studentIds.includes(a.studentId));
+    const presentCount = classAttendance.filter(a => a.status === 'Present').length;
+    const attendanceRate = classAttendance.length > 0 ? `${((presentCount / classAttendance.length) * 100).toFixed(1)}%` : '0.0%';
+
+    const doc = new jsPDF('portrait');
+    doc.setFillColor(109, 40, 217);
+    doc.rect(0, 0, 210, 42, 'F');
+    doc.setTextColor(255, 255, 255);
+    doc.setFontSize(18);
+    doc.setFont('helvetica', 'bold');
+    doc.text(`${universityInfo?.name || 'EduBahsane'} — Class Profile`, 14, 15);
+    doc.setFontSize(13);
+    doc.text(`${cls.name} (Y${cls.year} • S${cls.semester})`, 14, 24);
+    doc.setFontSize(9);
+    doc.setFont('helvetica', 'normal');
+    doc.text(`${cls.faculty} • ${cls.program} | Generated: ${new Date().toLocaleString()}`, 14, 33);
+    doc.setTextColor(0, 0, 0);
+
+    autoTable(doc, {
+      startY: 48,
+      head: [['Lead Instructor', 'Facility', 'Shift', 'Students', 'Presence Rate', 'Status']],
+      body: [[
+        instructor ? `${instructor.firstName} ${instructor.lastName}` : 'Unassigned',
+        room?.name || 'TBD',
+        shift?.name || 'Flexible',
+        enrolledStudents.length,
+        attendanceRate,
+        cls.status || 'Active'
+      ]],
+      theme: 'grid',
+      headStyles: { fillColor: [109, 40, 217] }
+    });
+
+    let nextY = ((doc as any).lastAutoTable?.finalY || 68) + 8;
+
+    autoTable(doc, {
+      startY: nextY,
+      head: [['Module Code', 'Course Title', 'Credits', 'Level']],
+      body: classCourses.length > 0
+        ? classCourses.map(c => [c.code, c.name, `${c.credits}`, `Y${c.year} S${c.semester}`])
+        : [['-', 'No modules assigned yet', '-', '-']],
+      theme: 'grid',
+      headStyles: { fillColor: [67, 56, 202] }
+    });
+
+    nextY = ((doc as any).lastAutoTable?.finalY || nextY + 20) + 8;
+
+    autoTable(doc, {
+      startY: nextY,
+      head: [['Student ID', 'Full Name', 'Email', 'Status']],
+      body: enrolledStudents.length > 0
+        ? enrolledStudents.map(s => [s.studentId, `${s.firstName} ${s.lastName}`, s.email, s.status])
+        : [['-', 'No students enrolled', '-', '-']],
+      theme: 'grid',
+      headStyles: { fillColor: [16, 185, 129] }
+    });
+
+    const safeName = (cls.name || 'class').replace(/[^a-zA-Z0-9_-]+/g, '_');
+    doc.save(`Class_Profile_${safeName}_${new Date().toISOString().split('T')[0]}.pdf`);
+  };
+
+  const exportFacilityProfileCSV = (room: Room) => {
+    const roomClasses = classes.filter(c => c.roomId === room.id);
+    const totalStudentsScheduled = roomClasses.reduce((acc, c) => acc + (c.studentIds?.length || 0), 0);
+    const escapeCsv = (val: unknown) => `"${String(val ?? '').replace(/"/g, '""')}"`;
+
+    const lines: string[] = [];
+    lines.push(['FACILITY PROFILE SUMMARY', room.name].map(escapeCsv).join(','));
+    lines.push(['Building', room.building || 'N/A', 'Type', room.type, 'Capacity', `${room.capacity} Pax`].map(escapeCsv).join(','));
+    lines.push(['Active Cohorts', roomClasses.length, 'Scheduled Students', totalStudentsScheduled].map(escapeCsv).join(','));
+    lines.push('');
+
+    lines.push(['ASSIGNED COHORTS & CLASSES', 'Faculty', 'Program', 'Level', 'Enrolled Students', 'Status'].map(escapeCsv).join(','));
+    if (roomClasses.length > 0) {
+      roomClasses.forEach(c => lines.push([c.name, c.faculty, c.program, `Y${c.year} S${c.semester}`, c.studentIds.length, c.status || 'Active'].map(escapeCsv).join(',')));
+    } else {
+      lines.push(['No classes currently scheduled in this facility'].map(escapeCsv).join(','));
+    }
+
+    const blob = new Blob(['\uFEFF' + lines.join('\n')], { type: 'text/csv;charset=utf-8;' });
+    const link = document.createElement('a');
+    const safeName = (room.name || 'facility').replace(/[^a-zA-Z0-9_-]+/g, '_');
+    link.href = URL.createObjectURL(blob);
+    link.download = `Facility_Profile_${safeName}_${new Date().toISOString().split('T')[0]}.csv`;
+    link.click();
+  };
+
+  const exportFacilityProfilePDF = (room: Room) => {
+    const roomClasses = classes.filter(c => c.roomId === room.id);
+    const totalStudentsScheduled = roomClasses.reduce((acc, c) => acc + (c.studentIds?.length || 0), 0);
+
+    const doc = new jsPDF('portrait');
+    doc.setFillColor(5, 150, 105);
+    doc.rect(0, 0, 210, 40, 'F');
+    doc.setTextColor(255, 255, 255);
+    doc.setFontSize(18);
+    doc.setFont('helvetica', 'bold');
+    doc.text(`${universityInfo?.name || 'EduBahsane'} — Facility Profile`, 14, 16);
+    doc.setFontSize(13);
+    doc.text(`${room.name} (${room.type})`, 14, 25);
+    doc.setFontSize(9);
+    doc.setFont('helvetica', 'normal');
+    doc.text(`Building: ${room.building || 'N/A'} | Generated: ${new Date().toLocaleString()}`, 14, 33);
+    doc.setTextColor(0, 0, 0);
+
+    autoTable(doc, {
+      startY: 46,
+      head: [['Building', 'Facility Type', 'Capacity', 'Active Cohorts', 'Scheduled Students']],
+      body: [[
+        room.building || 'N/A',
+        room.type,
+        `${room.capacity} Pax`,
+        roomClasses.length,
+        totalStudentsScheduled
+      ]],
+      theme: 'grid',
+      headStyles: { fillColor: [5, 150, 105] }
+    });
+
+    const nextY = ((doc as any).lastAutoTable?.finalY || 66) + 8;
+
+    autoTable(doc, {
+      startY: nextY,
+      head: [['Class Name', 'Faculty', 'Program', 'Level', 'Enrolled', 'Status']],
+      body: roomClasses.length > 0
+        ? roomClasses.map(c => [c.name, c.faculty, c.program, `Y${c.year} S${c.semester}`, c.studentIds.length, c.status || 'Active'])
+        : [['No classes scheduled', '-', '-', '-', '-', '-']],
+      theme: 'grid',
+      headStyles: { fillColor: [15, 118, 110] }
+    });
+
+    const safeName = (room.name || 'facility').replace(/[^a-zA-Z0-9_-]+/g, '_');
+    doc.save(`Facility_Profile_${safeName}_${new Date().toISOString().split('T')[0]}.pdf`);
+  };
+
+  const exportShiftProfileCSV = (shift: Shift) => {
+    const shiftClasses = classes.filter(c => c.shiftId === shift.id);
+    const totalStudentsScheduled = shiftClasses.reduce((acc, c) => acc + (c.studentIds?.length || 0), 0);
+    const escapeCsv = (val: unknown) => `"${String(val ?? '').replace(/"/g, '""')}"`;
+
+    const lines: string[] = [];
+    lines.push(['SHIFT SCHEDULE PROFILE', shift.name].map(escapeCsv).join(','));
+    lines.push(['Start Time', formatTime(shift.startTime), 'End Time', formatTime(shift.endTime), 'Active Cohorts', shiftClasses.length, 'Enrolled Students', totalStudentsScheduled].map(escapeCsv).join(','));
+    lines.push('');
+
+    lines.push(['ASSIGNED COHORTS & CLASSES', 'Faculty', 'Program', 'Facility', 'Enrolled Students', 'Status'].map(escapeCsv).join(','));
+    if (shiftClasses.length > 0) {
+      shiftClasses.forEach(c => {
+        const room = rooms.find(r => r.id === c.roomId);
+        lines.push([c.name, c.faculty, c.program, room?.name || 'TBD', c.studentIds.length, c.status || 'Active'].map(escapeCsv).join(','));
+      });
+    } else {
+      lines.push(['No classes currently assigned to this shift'].map(escapeCsv).join(','));
+    }
+
+    const blob = new Blob(['\uFEFF' + lines.join('\n')], { type: 'text/csv;charset=utf-8;' });
+    const link = document.createElement('a');
+    const safeName = (shift.name || 'shift').replace(/[^a-zA-Z0-9_-]+/g, '_');
+    link.href = URL.createObjectURL(blob);
+    link.download = `Shift_Profile_${safeName}_${new Date().toISOString().split('T')[0]}.csv`;
+    link.click();
+  };
+
+  const exportShiftProfilePDF = (shift: Shift) => {
+    const shiftClasses = classes.filter(c => c.shiftId === shift.id);
+    const totalStudentsScheduled = shiftClasses.reduce((acc, c) => acc + (c.studentIds?.length || 0), 0);
+
+    const doc = new jsPDF('portrait');
+    doc.setFillColor(217, 119, 6);
+    doc.rect(0, 0, 210, 40, 'F');
+    doc.setTextColor(255, 255, 255);
+    doc.setFontSize(18);
+    doc.setFont('helvetica', 'bold');
+    doc.text(`${universityInfo?.name || 'EduBahsane'} — Shift Schedule Profile`, 14, 16);
+    doc.setFontSize(13);
+    doc.text(`${shift.name} (${formatTime(shift.startTime)} — ${formatTime(shift.endTime)})`, 14, 25);
+    doc.setFontSize(9);
+    doc.setFont('helvetica', 'normal');
+    doc.text(`Operating Window | Generated: ${new Date().toLocaleString()}`, 14, 33);
+    doc.setTextColor(0, 0, 0);
+
+    autoTable(doc, {
+      startY: 46,
+      head: [['Shift Name', 'Start Time', 'End Time', 'Active Cohorts', 'Enrolled Students']],
+      body: [[
+        shift.name,
+        formatTime(shift.startTime),
+        formatTime(shift.endTime),
+        shiftClasses.length,
+        totalStudentsScheduled
+      ]],
+      theme: 'grid',
+      headStyles: { fillColor: [217, 119, 6] }
+    });
+
+    const nextY = ((doc as any).lastAutoTable?.finalY || 66) + 8;
+
+    autoTable(doc, {
+      startY: nextY,
+      head: [['Class Name', 'Faculty', 'Program', 'Facility', 'Enrolled', 'Status']],
+      body: shiftClasses.length > 0
+        ? shiftClasses.map(c => {
+            const room = rooms.find(r => r.id === c.roomId);
+            return [c.name, c.faculty, c.program, room?.name || 'TBD', c.studentIds.length, c.status || 'Active'];
+          })
+        : [['No classes assigned', '-', '-', '-', '-', '-']],
+      theme: 'grid',
+      headStyles: { fillColor: [180, 83, 9] }
+    });
+
+    const safeName = (shift.name || 'shift').replace(/[^a-zA-Z0-9_-]+/g, '_');
+    doc.save(`Shift_Profile_${safeName}_${new Date().toISOString().split('T')[0]}.pdf`);
+  };
+
+  const renderDetailExportDropdown = (onExportCsv: () => void, onExportPdf: () => void) => (
+    <div className="relative shrink-0">
+      <button
+        type="button"
+        onClick={() => setIsDetailExportMenuOpen(prev => !prev)}
+        className="inline-flex items-center gap-2 px-4 h-10 rounded-xl bg-white dark:bg-slate-800 hover:bg-slate-50 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200 border border-slate-200 dark:border-slate-700 shadow-sm text-[10px] font-black uppercase tracking-wider transition-all cursor-pointer"
+      >
+        <Download size={14} />
+        <span>{t('registryExport') || 'Export'}</span>
+        <ChevronDown size={13} className={`transition-transform duration-200 ${isDetailExportMenuOpen ? 'rotate-180' : ''}`} />
+      </button>
+      {isDetailExportMenuOpen && (
+        <>
+          <div className="fixed inset-0 z-20" onClick={() => setIsDetailExportMenuOpen(false)}></div>
+          <div className={`absolute ${isRTL ? 'left-0' : 'right-0'} mt-2 w-60 bg-white dark:bg-slate-800 rounded-2xl shadow-2xl z-30 border border-slate-200/80 dark:border-slate-700 p-2 overflow-hidden animate-in fade-in zoom-in-95 duration-200`}>
+            <div className="px-3.5 py-2 text-[9px] font-black text-slate-400 uppercase tracking-widest border-b border-slate-100 dark:border-slate-700 mb-1">
+              {t('auditFormats') || 'Export Format'}
+            </div>
+            <button
+              type="button"
+              onClick={() => { onExportCsv(); setIsDetailExportMenuOpen(false); }}
+              className="w-full text-start px-3.5 py-2.5 text-sm flex items-center gap-3 hover:bg-emerald-50 dark:hover:bg-emerald-900/20 rounded-xl transition-colors group cursor-pointer"
+            >
+              <div className="p-2 bg-emerald-100 dark:bg-emerald-900/30 text-emerald-600 rounded-lg group-hover:scale-110 transition-transform"><FileText size={16}/></div>
+              <div className="flex flex-col">
+                <span className="font-black text-xs text-slate-900 dark:text-white">{t('exportCsv') || 'Export CSV'}</span>
+                <span className="text-[9px] text-slate-400 uppercase font-bold tracking-tight">{t('excelSpreadsheet') || 'Excel Spreadsheet'}</span>
+              </div>
+            </button>
+            <button
+              type="button"
+              onClick={() => { onExportPdf(); setIsDetailExportMenuOpen(false); }}
+              className="w-full text-start px-3.5 py-2.5 text-sm flex items-center gap-3 hover:bg-rose-50 dark:hover:bg-rose-900/20 rounded-xl transition-colors group cursor-pointer"
+            >
+              <div className="p-2 bg-rose-100 dark:bg-rose-900/30 text-rose-600 rounded-lg group-hover:scale-110 transition-transform"><FileBadge size={16}/></div>
+              <div className="flex flex-col">
+                <span className="font-black text-xs text-slate-900 dark:text-white">{t('exportPdf') || 'Export PDF'}</span>
+                <span className="text-[9px] text-slate-400 uppercase font-bold tracking-tight">{t('officialAuditLog') || 'Official PDF Report'}</span>
+              </div>
+            </button>
+          </div>
+        </>
+      )}
+    </div>
+  );
 
   // --- Filtered Data ---
   const filteredData = useMemo(() => {
@@ -1207,7 +1515,7 @@ export const Academics = () => {
        {/* Viewing Detail Modals */}
        <Modal
           isOpen={!!viewingItem}
-          onClose={() => setViewingItem(null)}
+          onClose={() => { setViewingItem(null); setIsDetailExportMenuOpen(false); }}
           title={
             activeTab === 'faculties' ? (viewingItem?.name ? `${t('facultyProfileTitle') || 'Faculty Profile'} — ${viewingItem.name}` : (t('facultyProfileTitle') || 'Faculty Profile')) :
             activeTab === 'classes' ? (viewingItem?.name ? `${t('classProfileTitle') || 'Class Profile'} — ${viewingItem.name}` : (t('classProfileTitle') || 'Class Profile')) :
@@ -1449,21 +1757,27 @@ export const Academics = () => {
                         <div className={`absolute top-0 ${isRTL ? 'left-0 -rotate-12' : 'right-0 rotate-12'} p-8 opacity-10 pointer-events-none`}><Presentation size={300} /></div>
                      </div>
 
-                     <div className="flex p-1.5 bg-gray-100 dark:bg-slate-800 rounded-2xl w-fit border border-gray-200 dark:border-slate-700">
-                        {[
-                           { id: 'overview', label: t('overview') || 'Overview', icon: LayoutGrid },
-                           { id: 'curriculum', label: t('curriculumTab') || 'Curriculum', icon: BookOpen },
-                           { id: 'attendance', label: t('attendance') || 'Attendance', icon: CalendarCheck },
-                           { id: 'roster', label: t('rosterTab') || 'Student Roster', icon: Users }
-                        ].map(tab => (
-                           <button
-                              key={tab.id}
-                              onClick={() => setClassDetailTab(tab.id as ClassDetailTab)}
-                              className={`flex items-center gap-2 px-6 py-2.5 rounded-xl text-[10px] font-black uppercase tracking-widest transition-all ${classDetailTab === tab.id ? 'bg-white dark:bg-slate-700 text-purple-600 shadow-sm' : 'text-gray-500 hover:text-gray-900 dark:hover:text-white'}`}
-                           >
-                              <tab.icon size={14} /> {tab.label}
-                           </button>
-                        ))}
+                     <div className="flex flex-wrap items-center justify-between gap-3">
+                        <div className="flex p-1.5 bg-gray-100 dark:bg-slate-800 rounded-2xl w-fit border border-gray-200 dark:border-slate-700 overflow-x-auto">
+                           {[
+                              { id: 'overview', label: t('overview') || 'Overview', icon: LayoutGrid },
+                              { id: 'curriculum', label: t('curriculumTab') || 'Curriculum', icon: BookOpen },
+                              { id: 'attendance', label: t('attendance') || 'Attendance', icon: CalendarCheck },
+                              { id: 'roster', label: t('rosterTab') || 'Student Roster', icon: Users }
+                           ].map(tab => (
+                              <button
+                                 key={tab.id}
+                                 onClick={() => setClassDetailTab(tab.id as ClassDetailTab)}
+                                 className={`flex items-center gap-2 px-6 py-2.5 rounded-xl text-[10px] font-black uppercase tracking-widest transition-all whitespace-nowrap ${classDetailTab === tab.id ? 'bg-white dark:bg-slate-700 text-purple-600 shadow-sm' : 'text-gray-500 hover:text-gray-900 dark:hover:text-white'}`}
+                              >
+                                 <tab.icon size={14} /> {tab.label}
+                              </button>
+                           ))}
+                        </div>
+                        {renderDetailExportDropdown(
+                           () => exportClassProfileCSV(viewingItem),
+                           () => exportClassProfilePDF(viewingItem)
+                        )}
                      </div>
                      
                      {classDetailTab === 'overview' && (
@@ -1672,6 +1986,16 @@ export const Academics = () => {
                      <div className={`absolute top-0 ${isRTL ? 'left-0 -rotate-12' : 'right-0 rotate-12'} p-8 opacity-10 pointer-events-none`}><Building2 size={300} /></div>
                    </div>
 
+                   <div className="flex flex-wrap items-center justify-between gap-3">
+                     <span className="text-[10px] font-black uppercase tracking-[0.2em] text-gray-400">
+                       {t('facilityProfileTitle') || 'Facility Profile'}
+                     </span>
+                     {renderDetailExportDropdown(
+                       () => exportFacilityProfileCSV(viewingItem),
+                       () => exportFacilityProfilePDF(viewingItem)
+                     )}
+                   </div>
+
                    <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
                      <div className="bg-white dark:bg-slate-800 p-6 rounded-[2rem] border border-gray-100 dark:border-slate-700 shadow-sm text-center">
                        <p className="text-[10px] font-black text-gray-400 uppercase tracking-widest mb-1">{t('capacityLoad') || 'Capacity Load'}</p>
@@ -1748,6 +2072,16 @@ export const Academics = () => {
                      <div className={`absolute top-0 ${isRTL ? 'left-0 -rotate-12' : 'right-0 rotate-12'} p-8 opacity-10 pointer-events-none`}><Clock size={300} /></div>
                    </div>
 
+                   <div className="flex flex-wrap items-center justify-between gap-3">
+                     <span className="text-[10px] font-black uppercase tracking-[0.2em] text-gray-400">
+                       {t('shiftProfileTitle') || 'Shift Schedule Profile'}
+                     </span>
+                     {renderDetailExportDropdown(
+                       () => exportShiftProfileCSV(viewingItem),
+                       () => exportShiftProfilePDF(viewingItem)
+                     )}
+                   </div>
+
                    <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
                      <div className="bg-white dark:bg-slate-800 p-6 rounded-[2rem] border border-gray-100 dark:border-slate-700 shadow-sm text-center">
                        <p className="text-[10px] font-black text-gray-400 uppercase tracking-widest mb-1">{t('shiftDuration') || 'Operating Window'}</p>
@@ -1808,7 +2142,7 @@ export const Academics = () => {
              return null;
           })()}
           <div className="pt-8 border-t dark:border-slate-700 flex justify-end">
-             <Button variant="ghost" onClick={() => setViewingItem(null)} className="rounded-xl px-12 h-12 text-[10px] font-black uppercase tracking-[0.3em] text-gray-400 hover:text-gray-900 dark:hover:text-white transition-all">
+             <Button variant="ghost" onClick={() => { setViewingItem(null); setIsDetailExportMenuOpen(false); }} className="rounded-xl px-12 h-12 text-[10px] font-black uppercase tracking-[0.3em] text-gray-400 hover:text-gray-900 dark:hover:text-white transition-all">
                 {t('dismissRegistryAudit') || 'Dismiss Registry Audit'}
              </Button>
           </div>

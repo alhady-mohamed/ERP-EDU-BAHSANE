@@ -1,13 +1,14 @@
 import React, { useState, useMemo, useEffect } from 'react';
 import { useData } from '../services/dataService';
-import { Instructor, LeaveRequest, JobVacancy, Transaction } from '../types';
+import { Instructor, LeaveRequest, JobVacancy, Transaction, StaffAttendanceRecord } from '../types';
 import { Button, Input, Modal, Select } from '../components/ui';
 import { 
   Users, Briefcase, DollarSign, Search, 
   UserPlus, FileText, CheckCircle2, XCircle, Clock, Plus, Trash2, 
   Pencil, Filter, Download, ChevronDown, UserCheck, ShieldCheck, 
   Wallet, X, TableProperties, FileSpreadsheet, Database, FileDown, 
-  Zap, FileBadge, Upload, Camera, ChevronRight, BarChart3, PieChart as PieChartIcon
+  Zap, FileBadge, Upload, Camera, ChevronRight, BarChart3, PieChart as PieChartIcon,
+  Play, Square, CalendarCheck
 } from 'lucide-react';
 import { 
   BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip as RechartsTooltip, ResponsiveContainer, PieChart, Pie, Cell 
@@ -15,7 +16,7 @@ import {
 import { jsPDF } from 'jspdf';
 import autoTable from 'jspdf-autotable';
 
-type HRTab = 'Overview' | 'Employees' | 'Leave Management' | 'Recruitment' | 'Payroll';
+type HRTab = 'Overview' | 'Employees' | 'Attendance' | 'Leave Management' | 'Recruitment' | 'Payroll';
 
 const PIE_COLORS = ['#6366f1', '#10b981', '#f59e0b', '#ef4444', '#8b5cf6'];
 
@@ -24,6 +25,9 @@ export const HR = () => {
     instructors, leaveRequests, jobVacancies, canAccessTab, canPerformAction,
     addLeaveRequest, updateLeaveRequest, deleteLeaveRequest,
     addJobVacancy, updateJobVacancy, deleteJobVacancy,
+    staffAttendance, activeUserShift, startUserShift, endUserShift,
+    addStaffAttendance, updateStaffAttendance, deleteStaffAttendance,
+    currentUser, userProfile,
     addTransaction, faculties, addInstructor, updateInstructor, transactions,
     logAction, theme, t, financeSettings
   } = useData();
@@ -33,7 +37,7 @@ export const HR = () => {
   const isRTL = theme?.language === 'ar';
   const currentLang = theme?.language || 'en';
 
-  const allHRTabs = useMemo<HRTab[]>(() => ['Overview', 'Employees', 'Leave Management', 'Recruitment', 'Payroll'], []);
+  const allHRTabs = useMemo<HRTab[]>(() => ['Overview', 'Employees', 'Attendance', 'Leave Management', 'Recruitment', 'Payroll'], []);
   const getHRPermKey = (tab: HRTab) => (tab === 'Overview' ? 'Dashboard' : tab);
   const allowedHRTabs = useMemo(() => allHRTabs.filter(tab => canAccessTab('hr', getHRPermKey(tab))), [allHRTabs, canAccessTab]);
   const [activeTab, setActiveTab] = useState<HRTab>(() => allowedHRTabs[0] || 'Overview');
@@ -207,6 +211,7 @@ export const HR = () => {
     switch (tab) {
       case 'Overview': return t('tabHRDashboard');
       case 'Employees': return t('tabEmployees');
+      case 'Attendance': return t('tabHRAttendance') || 'Attendance';
       case 'Leave Management': return t('tabLeaveManagement');
       case 'Recruitment': return t('tabRecruitment');
       case 'Payroll': return t('tabPayroll');
@@ -259,6 +264,218 @@ export const HR = () => {
   // Payroll Confirmation
   const [isPayrollModalOpen, setIsPayrollModalOpen] = useState(false);
   const payrollMonth = new Date().toLocaleString(isRTL ? 'ar-EG' : currentLang === 'so' ? 'so-SO' : 'en-US', { month: 'long', year: 'numeric' });
+
+  // Staff Attendance Tab State
+  const todayDateStr = useMemo(() => {
+    const d = new Date();
+    return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+  }, []);
+  const [attendanceDateFilter, setAttendanceDateFilter] = useState<string>(() => {
+    const d = new Date();
+    return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+  });
+  const [attendanceAllDates, setAttendanceAllDates] = useState<boolean>(false);
+  const [attendanceStatusFilter, setAttendanceStatusFilter] = useState<string>('All');
+  const [attendanceDeptFilter, setAttendanceDeptFilter] = useState<string>('All');
+  const [isAttendanceModalOpen, setIsAttendanceModalOpen] = useState<boolean>(false);
+  const [editingAttendanceId, setEditingAttendanceId] = useState<string | null>(null);
+  const [attendanceFormData, setAttendanceFormData] = useState<{
+    employeeId: string;
+    date: string;
+    checkInClock: string;
+    checkOutClock: string;
+    status: StaffAttendanceRecord['status'];
+    notes: string;
+  }>({
+    employeeId: '',
+    date: todayDateStr,
+    checkInClock: '08:00',
+    checkOutClock: '',
+    status: 'Active',
+    notes: ''
+  });
+  const [shiftTick, setShiftTick] = useState<number>(() => Date.now());
+
+  useEffect(() => {
+    if (activeTab !== 'Attendance' && !activeUserShift) return;
+    const timer = setInterval(() => setShiftTick(Date.now()), 30000);
+    return () => clearInterval(timer);
+  }, [activeTab, activeUserShift]);
+
+  const formatShiftClock = (iso?: string) => {
+    if (!iso) return '—';
+    const d = new Date(iso);
+    if (isNaN(d.getTime())) return iso;
+    return d.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
+  };
+
+  const toClockInputValue = (iso?: string) => {
+    if (!iso) return '';
+    const d = new Date(iso);
+    if (isNaN(d.getTime())) return '';
+    return `${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}`;
+  };
+
+  const computeRecordMinutes = (rec: StaffAttendanceRecord): number => {
+    if (rec.status === 'Absent') return 0;
+    if (typeof rec.durationMinutes === 'number' && rec.durationMinutes >= 0 && rec.checkOutTime) {
+      return rec.durationMinutes;
+    }
+    const startMs = new Date(rec.checkInTime).getTime();
+    if (!Number.isFinite(startMs)) return 0;
+    const endMs = rec.checkOutTime ? new Date(rec.checkOutTime).getTime() : shiftTick;
+    if (!Number.isFinite(endMs) || endMs < startMs) return 0;
+    return Math.round((endMs - startMs) / 60000);
+  };
+
+  const formatDurationLabel = (minutes: number): string => {
+    if (minutes <= 0) return '0m';
+    const hrs = Math.floor(minutes / 60);
+    const mins = minutes % 60;
+    return hrs > 0 ? `${hrs}h ${mins}m` : `${mins}m`;
+  };
+
+  const filteredStaffAttendance = useMemo(() => {
+    const term = searchTerm.toLowerCase().trim();
+    return [...staffAttendance]
+      .filter(rec => {
+        const matchesDate = attendanceAllDates || rec.date === attendanceDateFilter;
+        const matchesStatus = attendanceStatusFilter === 'All' || rec.status === attendanceStatusFilter;
+        const matchesDept = attendanceDeptFilter === 'All' || (rec.faculty || '') === attendanceDeptFilter;
+        const matchesTerm = !term ||
+          (rec.employeeName || '').toLowerCase().includes(term) ||
+          (rec.employeeEmail || '').toLowerCase().includes(term) ||
+          (rec.role || '').toLowerCase().includes(term) ||
+          (rec.faculty || '').toLowerCase().includes(term) ||
+          (rec.notes || '').toLowerCase().includes(term);
+        return matchesDate && matchesStatus && matchesDept && matchesTerm;
+      })
+      .sort((a, b) => new Date(b.checkInTime).getTime() - new Date(a.checkInTime).getTime());
+  }, [staffAttendance, attendanceAllDates, attendanceDateFilter, attendanceStatusFilter, attendanceDeptFilter, searchTerm]);
+
+  const attendanceMetrics = useMemo(() => {
+    const scoped = attendanceAllDates ? staffAttendance : staffAttendance.filter(a => a.date === attendanceDateFilter);
+    const onDutyCount = scoped.filter(a => a.status === 'Active' && !a.checkOutTime).length;
+    const completedCount = scoped.filter(a => a.status === 'Completed').length;
+    const presentCount = scoped.filter(a => a.status === 'Active' || a.status === 'Completed' || a.status === 'Late').length;
+    const totalMinutes = scoped.reduce((sum, rec) => sum + computeRecordMinutes(rec), 0);
+    return { onDutyCount, completedCount, presentCount, totalMinutes, totalRecords: scoped.length };
+  }, [staffAttendance, attendanceAllDates, attendanceDateFilter, shiftTick]);
+
+  const getAttendanceStatusBadge = (status: StaffAttendanceRecord['status']) => {
+    switch (status) {
+      case 'Active':
+        return {
+          cls: 'bg-emerald-50 text-emerald-700 border-emerald-200 dark:bg-emerald-950/40 dark:text-emerald-300 dark:border-emerald-800/50',
+          label: t('onDutyNow') || 'On Duty'
+        };
+      case 'Completed':
+        return {
+          cls: 'bg-indigo-50 text-indigo-700 border-indigo-200 dark:bg-indigo-950/40 dark:text-indigo-300 dark:border-indigo-800/50',
+          label: currentLang === 'so' ? 'Dhammaaday' : isRTL ? 'مكتمل' : currentLang === 'am' ? 'ተጠናቋል' : 'Completed'
+        };
+      case 'Late':
+        return {
+          cls: 'bg-amber-50 text-amber-700 border-amber-200 dark:bg-amber-950/40 dark:text-amber-300 dark:border-amber-800/50',
+          label: currentLang === 'so' ? 'Daahay' : isRTL ? 'متأخر' : currentLang === 'am' ? 'ዘግይቷል' : 'Late'
+        };
+      case 'Excused':
+        return {
+          cls: 'bg-sky-50 text-sky-700 border-sky-200 dark:bg-sky-950/40 dark:text-sky-300 dark:border-sky-800/50',
+          label: currentLang === 'so' ? 'Fasax Haysta' : isRTL ? 'بعذر' : currentLang === 'am' ? 'በፈቃድ' : 'Excused'
+        };
+      case 'Absent':
+        return {
+          cls: 'bg-rose-50 text-rose-700 border-rose-200 dark:bg-rose-950/40 dark:text-rose-300 dark:border-rose-800/50',
+          label: currentLang === 'so' ? 'Maqan' : isRTL ? 'غائب' : currentLang === 'am' ? 'ቀሪ' : 'Absent'
+        };
+    }
+  };
+
+  const handleOpenNewAttendance = () => {
+    const now = new Date();
+    const curClock = `${String(now.getHours()).padStart(2, '0')}:${String(now.getMinutes()).padStart(2, '0')}`;
+    setEditingAttendanceId(null);
+    setAttendanceFormData({
+      employeeId: instructors[0]?.id || '',
+      date: attendanceDateFilter || todayDateStr,
+      checkInClock: curClock,
+      checkOutClock: '',
+      status: 'Active',
+      notes: ''
+    });
+    setIsAttendanceModalOpen(true);
+  };
+
+  const handleOpenEditAttendance = (rec: StaffAttendanceRecord) => {
+    setEditingAttendanceId(rec.id);
+    setAttendanceFormData({
+      employeeId: rec.employeeId || '',
+      date: rec.date || todayDateStr,
+      checkInClock: toClockInputValue(rec.checkInTime) || '08:00',
+      checkOutClock: toClockInputValue(rec.checkOutTime),
+      status: rec.status,
+      notes: rec.notes || ''
+    });
+    setIsAttendanceModalOpen(true);
+  };
+
+  const handleEndRowShift = (rec: StaffAttendanceRecord) => {
+    const now = new Date();
+    const startMs = new Date(rec.checkInTime).getTime();
+    const durationMinutes = Number.isFinite(startMs) ? Math.max(1, Math.round((now.getTime() - startMs) / 60000)) : 1;
+    updateStaffAttendance({
+      ...rec,
+      checkOutTime: now.toISOString(),
+      durationMinutes,
+      status: 'Completed'
+    });
+  };
+
+  const handleAttendanceSubmit = (e: React.FormEvent) => {
+    e.preventDefault();
+    const emp = instructors.find(i => i.id === attendanceFormData.employeeId);
+    const existing = editingAttendanceId ? staffAttendance.find(r => r.id === editingAttendanceId) : undefined;
+    const datePart = attendanceFormData.date || todayDateStr;
+    const checkInIso = new Date(`${datePart}T${attendanceFormData.checkInClock || '08:00'}:00`).toISOString();
+    const checkOutIso = attendanceFormData.checkOutClock
+      ? new Date(`${datePart}T${attendanceFormData.checkOutClock}:00`).toISOString()
+      : undefined;
+
+    let durationMinutes: number | undefined;
+    if (checkOutIso) {
+      const diff = Math.round((new Date(checkOutIso).getTime() - new Date(checkInIso).getTime()) / 60000);
+      durationMinutes = Math.max(0, diff);
+    }
+
+    const finalStatus: StaffAttendanceRecord['status'] =
+      checkOutIso && attendanceFormData.status === 'Active' ? 'Completed' : attendanceFormData.status;
+
+    const payload: StaffAttendanceRecord = {
+      id: editingAttendanceId || crypto.randomUUID(),
+      userId: existing?.userId,
+      employeeId: emp?.id || existing?.employeeId,
+      employeeName: emp ? `${emp.firstName} ${emp.lastName}` : (existing?.employeeName || currentUser?.fullName || 'Staff Member'),
+      employeeEmail: emp?.email || existing?.employeeEmail || '',
+      role: emp?.subject || existing?.role || 'Staff',
+      faculty: emp?.faculty || existing?.faculty || '',
+      date: datePart,
+      checkInTime: checkInIso,
+      checkOutTime: checkOutIso,
+      durationMinutes,
+      status: finalStatus,
+      notes: attendanceFormData.notes,
+      recordedBy: existing?.recordedBy || currentUser?.fullName || currentUser?.username || 'HR Admin'
+    };
+
+    if (editingAttendanceId) {
+      updateStaffAttendance(payload);
+    } else {
+      addStaffAttendance(payload);
+    }
+    setIsAttendanceModalOpen(false);
+    setEditingAttendanceId(null);
+  };
 
   // --- Derived Data ---
   const activeEmployees = instructors.filter(i => i.status === 'Active');
@@ -553,6 +770,19 @@ export const HR = () => {
     if (activeTab === 'Employees') {
         headers = ['First Name', 'Last Name', 'Email', 'Faculty', 'Subject', 'Salary', 'Status'];
         rows = instructors.map(i => [i.firstName, i.lastName, i.email, i.faculty, i.subject, i.salary, i.status]);
+    } else if (activeTab === 'Attendance') {
+        headers = ['Employee', 'Role', 'Department', 'Date', 'Check In', 'Check Out', 'Duration', 'Status', 'Notes'];
+        rows = filteredStaffAttendance.map(rec => [
+          rec.employeeName,
+          rec.role || '',
+          rec.faculty || '',
+          rec.date,
+          formatShiftClock(rec.checkInTime),
+          formatShiftClock(rec.checkOutTime),
+          formatDurationLabel(computeRecordMinutes(rec)),
+          rec.status,
+          rec.notes || ''
+        ]);
     } else if (activeTab === 'Leave Management') {
         headers = ['Employee', 'Type', 'Start', 'End', 'Days', 'Status'];
         rows = leaveRequests.map(l => {
@@ -567,8 +797,8 @@ export const HR = () => {
         rows = payrollHistory.map(p => [p.date, p.relatedName, p.description, p.amount, p.status]);
     }
 
-    const csvContent = [headers.join(','), ...rows.map(r => r.map(v => `"${v}"`).join(','))].join('\n');
-    const blob = new Blob([csvContent], { type: 'text/csv' });
+    const csvContent = '\uFEFF' + [headers.join(','), ...rows.map(r => r.map(v => `"${String(v ?? '').replace(/"/g, '""')}"`).join(','))].join('\n');
+    const blob = new Blob([csvContent], { type: 'text/csv;charset=utf-8;' });
     const url = URL.createObjectURL(blob);
     const a = document.createElement('a');
     a.href = url;
@@ -593,6 +823,17 @@ export const HR = () => {
     if (activeTab === 'Employees') {
         head = [[t('firstNameLabel') + ' & ' + t('lastNameLabel'), t('institutionalEmailLabel'), t('departmentLabel'), t('rolePositionLabel'), t('monthlySalaryLabel'), t('statusLabel')]];
         body = instructors.map(i => [`${i.firstName} ${i.lastName}`, i.email, getLocalizedDepartment(i.faculty), i.subject, `$${i.salary}`, getStatusLabel(i.status)]);
+    } else if (activeTab === 'Attendance') {
+        head = [[t('colEmployee'), t('departmentLabel'), t('colDate'), t('colCheckIn'), t('colCheckOut'), t('colShiftDuration'), t('colStatus')]];
+        body = filteredStaffAttendance.map(rec => [
+          rec.employeeName,
+          getLocalizedDepartment(rec.faculty || '') || '—',
+          rec.date,
+          formatShiftClock(rec.checkInTime),
+          formatShiftClock(rec.checkOutTime),
+          formatDurationLabel(computeRecordMinutes(rec)),
+          getAttendanceStatusBadge(rec.status).label
+        ]);
     } else if (activeTab === 'Leave Management') {
         head = [[t('colEmployee'), t('colType'), t('colDuration'), t('reasonLabel'), t('colStatus')]];
         body = leaveRequests.map(l => {
@@ -662,6 +903,7 @@ export const HR = () => {
             {allowedHRTabs.map((tab) => {
               const isActive = activeTab === tab;
               const tabCount = tab === 'Employees' ? stats.totalStaff
+                : tab === 'Attendance' ? staffAttendance.filter(a => a.date === todayDateStr).length
                 : tab === 'Leave Management' ? leaveRequests.length
                 : tab === 'Recruitment' ? stats.openJobs
                 : tab === 'Payroll' ? payrollHistory.length
@@ -1684,6 +1926,320 @@ export const HR = () => {
          </div>
       )}
 
+      {/* STAFF ATTENDANCE & SHIFTS TAB */}
+      {activeTab === 'Attendance' && (
+         <div className="space-y-6 animate-in slide-in-from-right-4">
+            {/* Personal Self Check-In / Out Shift Card */}
+            <div className="bg-gradient-to-br from-slate-900 via-indigo-950 to-slate-900 text-white p-6 sm:p-8 rounded-[2.5rem] shadow-xl border border-slate-800 relative overflow-hidden">
+               <div className="relative z-10 flex flex-col lg:flex-row items-start lg:items-center justify-between gap-6">
+                  <div className="flex items-center gap-4 min-w-0">
+                     <div className={`w-14 h-14 rounded-2xl flex items-center justify-center shrink-0 border ${activeUserShift ? 'bg-emerald-500/20 border-emerald-400/40 text-emerald-300' : 'bg-white/10 border-white/15 text-indigo-200'}`}>
+                        <Clock size={26} />
+                     </div>
+                     <div className="min-w-0">
+                        <div className="flex flex-wrap items-center gap-2 mb-1">
+                           <span className="text-[10px] font-black uppercase tracking-[0.2em] text-indigo-300">
+                              {t('myShiftPanelTitle') || 'My Daily Shift'}
+                           </span>
+                           <span className={`inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-[10px] font-black uppercase tracking-wider border ${activeUserShift ? 'bg-emerald-500/20 text-emerald-300 border-emerald-400/40' : 'bg-white/10 text-slate-300 border-white/15'}`}>
+                              <span className={`w-1.5 h-1.5 rounded-full ${activeUserShift ? 'bg-emerald-400 animate-pulse' : 'bg-slate-400'}`} />
+                              {activeUserShift ? (t('shiftActiveLabel') || 'Shift Active') : (t('shiftNotStarted') || 'Not clocked in yet')}
+                           </span>
+                        </div>
+                        <h3 className="text-xl sm:text-2xl font-black tracking-tight truncate">
+                           {currentUser?.fullName || userProfile.name}
+                        </h3>
+                        <p className="text-xs text-slate-300 font-medium mt-0.5">
+                           {activeUserShift
+                              ? `${t('shiftStartedAt') || 'Started at'} ${formatShiftClock(activeUserShift.checkInTime)} • ${formatDurationLabel(computeRecordMinutes(activeUserShift))}`
+                              : `${currentUser?.role || userProfile.role} • ${todayDateStr}`
+                           }
+                        </p>
+                     </div>
+                  </div>
+
+                  <div className="flex flex-wrap items-center gap-3 w-full lg:w-auto">
+                     {activeUserShift ? (
+                        <Button
+                           type="button"
+                           onClick={() => endUserShift()}
+                           className="w-full sm:w-auto h-12 px-7 rounded-2xl bg-amber-500 hover:bg-amber-600 text-slate-950 font-black uppercase text-xs tracking-wider shadow-lg shadow-amber-500/25 border-none flex items-center justify-center gap-2.5"
+                        >
+                           <Square size={15} className="fill-current" />
+                           <span>{t('endShiftBtn') || 'End Shift'}</span>
+                        </Button>
+                     ) : (
+                        <Button
+                           type="button"
+                           onClick={() => startUserShift()}
+                           className="w-full sm:w-auto h-12 px-7 rounded-2xl bg-emerald-500 hover:bg-emerald-600 text-slate-950 font-black uppercase text-xs tracking-wider shadow-lg shadow-emerald-500/25 border-none flex items-center justify-center gap-2.5"
+                        >
+                           <Play size={15} className="fill-current" />
+                           <span>{t('startShiftBtn') || 'Start Shift'}</span>
+                        </Button>
+                     )}
+                  </div>
+               </div>
+               <div className={`absolute -bottom-10 ${isRTL ? '-left-8' : '-right-8'} opacity-10 pointer-events-none`}>
+                  <CalendarCheck size={200} />
+               </div>
+            </div>
+
+            {/* 4-Column Shift & Attendance Metrics */}
+            <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-4">
+               <div className="bg-white dark:bg-slate-800/95 p-5 rounded-2xl border border-slate-200/80 dark:border-slate-700/80 shadow-sm flex items-center justify-between">
+                  <div>
+                     <p className="text-[11px] font-black uppercase tracking-wider text-slate-400">{t('onDutyNow') || 'On Duty Now'}</p>
+                     <h4 className="text-2xl font-black text-emerald-600 dark:text-emerald-400 mt-1 tabular-nums">{attendanceMetrics.onDutyCount}</h4>
+                  </div>
+                  <div className="w-11 h-11 rounded-2xl bg-emerald-50 dark:bg-emerald-950/40 text-emerald-600 dark:text-emerald-400 flex items-center justify-center">
+                     <Play size={20} />
+                  </div>
+               </div>
+
+               <div className="bg-white dark:bg-slate-800/95 p-5 rounded-2xl border border-slate-200/80 dark:border-slate-700/80 shadow-sm flex items-center justify-between">
+                  <div>
+                     <p className="text-[11px] font-black uppercase tracking-wider text-slate-400">{t('presentToday') || 'Present Today'}</p>
+                     <h4 className="text-2xl font-black text-slate-900 dark:text-white mt-1 tabular-nums">{attendanceMetrics.presentCount}</h4>
+                  </div>
+                  <div className="w-11 h-11 rounded-2xl bg-indigo-50 dark:bg-indigo-950/40 text-indigo-600 dark:text-indigo-400 flex items-center justify-center">
+                     <UserCheck size={20} />
+                  </div>
+               </div>
+
+               <div className="bg-white dark:bg-slate-800/95 p-5 rounded-2xl border border-slate-200/80 dark:border-slate-700/80 shadow-sm flex items-center justify-between">
+                  <div>
+                     <p className="text-[11px] font-black uppercase tracking-wider text-slate-400">{t('completedShiftsToday') || 'Completed Shifts'}</p>
+                     <h4 className="text-2xl font-black text-purple-600 dark:text-purple-400 mt-1 tabular-nums">{attendanceMetrics.completedCount}</h4>
+                  </div>
+                  <div className="w-11 h-11 rounded-2xl bg-purple-50 dark:bg-purple-950/40 text-purple-600 dark:text-purple-400 flex items-center justify-center">
+                     <CheckCircle2 size={20} />
+                  </div>
+               </div>
+
+               <div className="bg-white dark:bg-slate-800/95 p-5 rounded-2xl border border-slate-200/80 dark:border-slate-700/80 shadow-sm flex items-center justify-between">
+                  <div>
+                     <p className="text-[11px] font-black uppercase tracking-wider text-slate-400">{t('totalHoursLogged') || 'Total Hours Logged'}</p>
+                     <h4 className="text-2xl font-black text-amber-600 dark:text-amber-400 mt-1 tabular-nums">{formatDurationLabel(attendanceMetrics.totalMinutes)}</h4>
+                  </div>
+                  <div className="w-11 h-11 rounded-2xl bg-amber-50 dark:bg-amber-950/40 text-amber-600 dark:text-amber-400 flex items-center justify-center">
+                     <Clock size={20} />
+                  </div>
+               </div>
+            </div>
+
+            {/* Filter & Action Toolbar */}
+            <div className="flex flex-col xl:flex-row justify-between items-stretch xl:items-center gap-4 bg-gray-50 dark:bg-slate-900/50 p-4 rounded-[2rem] border border-gray-100 dark:border-slate-800 shadow-inner">
+               <div className="flex flex-wrap items-center gap-3 flex-1">
+                  <div className="flex items-center gap-2 bg-white dark:bg-slate-800 p-1 rounded-xl border border-gray-200 dark:border-slate-700">
+                     <input
+                        type="date"
+                        value={attendanceDateFilter}
+                        disabled={attendanceAllDates}
+                        onChange={e => { setAttendanceDateFilter(e.target.value); setAttendanceAllDates(false); }}
+                        className="px-3 py-2 text-xs font-bold bg-transparent text-gray-800 dark:text-gray-200 outline-none disabled:opacity-40"
+                     />
+                     <button
+                        type="button"
+                        onClick={() => setAttendanceAllDates(prev => !prev)}
+                        className={`px-3 py-1.5 rounded-lg text-[10px] font-black uppercase tracking-wider transition-all ${attendanceAllDates ? 'bg-indigo-600 text-white' : 'text-gray-500 hover:bg-gray-100 dark:hover:bg-slate-700'}`}
+                     >
+                        {t('filterAll') || 'All'}
+                     </button>
+                  </div>
+
+                  <div className="relative flex-1 min-w-[200px]">
+                     <Search className={`absolute ${isRTL ? 'right-3.5' : 'left-3.5'} top-1/2 -translate-y-1/2 text-gray-400`} size={16} />
+                     <input
+                        type="text"
+                        placeholder={t('searchEmployeesPlaceholder') || 'Search employees...'}
+                        value={searchTerm}
+                        onChange={e => setSearchTerm(e.target.value)}
+                        className={`w-full ${isRTL ? 'pr-10 pl-4 text-right' : 'pl-10 pr-4 text-left'} py-2.5 rounded-xl border border-gray-200 dark:border-slate-700 bg-white dark:bg-slate-800 text-xs font-bold outline-none focus:ring-2 focus:ring-indigo-500/20`}
+                     />
+                  </div>
+
+                  <select
+                     value={attendanceStatusFilter}
+                     onChange={e => setAttendanceStatusFilter(e.target.value)}
+                     className="px-3.5 py-2.5 rounded-xl border border-gray-200 dark:border-slate-700 bg-white dark:bg-slate-800 text-xs font-bold text-gray-700 dark:text-gray-200 outline-none"
+                  >
+                     <option value="All">{t('filterAll') || 'All'}</option>
+                     <option value="Active">{getAttendanceStatusBadge('Active').label}</option>
+                     <option value="Completed">{getAttendanceStatusBadge('Completed').label}</option>
+                     <option value="Late">{getAttendanceStatusBadge('Late').label}</option>
+                     <option value="Excused">{getAttendanceStatusBadge('Excused').label}</option>
+                     <option value="Absent">{getAttendanceStatusBadge('Absent').label}</option>
+                  </select>
+
+                  <select
+                     value={attendanceDeptFilter}
+                     onChange={e => setAttendanceDeptFilter(e.target.value)}
+                     className="px-3.5 py-2.5 rounded-xl border border-gray-200 dark:border-slate-700 bg-white dark:bg-slate-800 text-xs font-bold text-gray-700 dark:text-gray-200 outline-none"
+                  >
+                     <option value="All">{t('allDepartments') || 'All Departments'}</option>
+                     {faculties.map(f => (
+                        <option key={f.id} value={f.name}>{getLocalizedDepartment(f.name)}</option>
+                     ))}
+                  </select>
+               </div>
+
+               <div className="flex flex-wrap items-center gap-2 shrink-0">
+                  {canExportCurrent && (
+                     <div className="relative bg-white dark:bg-slate-800 p-1 rounded-xl border border-gray-200 dark:border-slate-700 shadow-sm">
+                        <button
+                           type="button"
+                           onClick={() => setIsExportMenuOpen(!isExportMenuOpen)}
+                           className="px-4 py-2 rounded-lg text-[10px] font-black uppercase tracking-wider text-gray-600 dark:text-gray-300 hover:bg-gray-50 dark:hover:bg-slate-700 transition-all flex items-center gap-2"
+                        >
+                           <Download size={14} /> {t('exportLabel')} <ChevronDown size={12} className={`transition-transform ${isExportMenuOpen ? 'rotate-180' : ''}`} />
+                        </button>
+                        {isExportMenuOpen && (
+                           <div className={`absolute top-full ${isRTL ? 'left-0' : 'right-0'} mt-2 w-40 bg-white dark:bg-slate-800 rounded-xl shadow-xl z-20 border border-gray-100 dark:border-slate-700 p-1`}>
+                              <button type="button" onClick={handleExportCSV} className={`w-full ${isRTL ? 'text-right' : 'text-left'} px-3 py-2 text-xs hover:bg-gray-50 dark:hover:bg-slate-700 rounded-lg`}>{t('exportCsv')}</button>
+                              <button type="button" onClick={handleExportPDF} className={`w-full ${isRTL ? 'text-right' : 'text-left'} px-3 py-2 text-xs hover:bg-gray-50 dark:hover:bg-slate-700 rounded-lg`}>{t('exportPdf')}</button>
+                           </div>
+                        )}
+                     </div>
+                  )}
+
+                  {canWriteCurrent && (
+                     <Button
+                        type="button"
+                        onClick={handleOpenNewAttendance}
+                        className="rounded-xl h-11 px-5 bg-indigo-600 hover:bg-indigo-700 text-white font-black uppercase text-[10px] tracking-wider shadow-lg shadow-indigo-600/20 flex items-center gap-2"
+                     >
+                        <Plus size={15} /> {t('recordAttendanceBtn') || 'Record Shift / Check-In'}
+                     </Button>
+                  )}
+               </div>
+            </div>
+
+            {/* Staff Attendance Table */}
+            <div className="bg-white dark:bg-slate-800 rounded-[2.5rem] border border-gray-100 dark:border-slate-700 shadow-sm overflow-hidden">
+               <div className="px-8 py-5 border-b dark:border-slate-700 flex flex-wrap justify-between items-center gap-3">
+                  <h3 className="text-base font-black text-gray-900 dark:text-white flex items-center gap-2">
+                     <CalendarCheck size={18} className="text-indigo-500" />
+                     <span>{t('staffAttendanceHeader') || 'Staff Shift & Attendance Registry'}</span>
+                  </h3>
+                  <span className="px-3 py-1 rounded-full text-[10px] font-black uppercase bg-indigo-50 dark:bg-indigo-950/40 text-indigo-600 dark:text-indigo-300 tabular-nums">
+                     {filteredStaffAttendance.length} {t('recordsLabel') || 'Records'}
+                  </span>
+               </div>
+
+               <div className="overflow-x-auto">
+                  <table className={`w-full ${isRTL ? 'text-right' : 'text-left'}`}>
+                     <thead className="bg-gray-50 dark:bg-slate-900/50 border-b dark:border-slate-700">
+                        <tr>
+                           <th className="px-8 py-4 text-[10px] font-black text-gray-400 uppercase tracking-widest">{t('colEmployee')}</th>
+                           <th className="px-6 py-4 text-[10px] font-black text-gray-400 uppercase tracking-widest">{t('departmentLabel')}</th>
+                           <th className="px-6 py-4 text-[10px] font-black text-gray-400 uppercase tracking-widest">{t('colDate')}</th>
+                           <th className="px-6 py-4 text-[10px] font-black text-gray-400 uppercase tracking-widest">{t('colCheckIn') || 'Check In'}</th>
+                           <th className="px-6 py-4 text-[10px] font-black text-gray-400 uppercase tracking-widest">{t('colCheckOut') || 'Check Out'}</th>
+                           <th className="px-6 py-4 text-[10px] font-black text-gray-400 uppercase tracking-widest">{t('colShiftDuration') || 'Duration'}</th>
+                           <th className="px-6 py-4 text-[10px] font-black text-gray-400 uppercase tracking-widest">{t('colStatus')}</th>
+                           <th className={`px-6 py-4 text-[10px] font-black text-gray-400 uppercase tracking-widest ${isRTL ? 'text-left' : 'text-right'}`}>{t('colActions')}</th>
+                        </tr>
+                     </thead>
+                     <tbody className="divide-y divide-gray-50 dark:divide-slate-700">
+                        {filteredStaffAttendance.map(rec => {
+                           const badge = getAttendanceStatusBadge(rec.status);
+                           const mins = computeRecordMinutes(rec);
+                           return (
+                              <tr key={rec.id} className="hover:bg-gray-50 dark:hover:bg-slate-700/20 transition-colors">
+                                 <td className="px-8 py-4">
+                                    <div className="flex items-center gap-3">
+                                       <div className="w-9 h-9 rounded-xl bg-indigo-50 dark:bg-indigo-900/30 text-indigo-600 dark:text-indigo-400 flex items-center justify-center font-black text-xs shrink-0">
+                                          {(rec.employeeName || 'S').split(/\s+/).map(n => n[0]).slice(0, 2).join('').toUpperCase()}
+                                       </div>
+                                       <div className="min-w-0">
+                                          <p className="text-sm font-bold text-gray-900 dark:text-white truncate">{rec.employeeName}</p>
+                                          <p className="text-[10px] text-gray-400 truncate">{rec.role || rec.employeeEmail || 'Staff'}</p>
+                                       </div>
+                                    </div>
+                                 </td>
+                                 <td className="px-6 py-4 text-xs font-bold text-gray-600 dark:text-gray-300">
+                                    {rec.faculty ? getLocalizedDepartment(rec.faculty) : '—'}
+                                 </td>
+                                 <td className="px-6 py-4 text-xs font-mono font-bold text-gray-500">
+                                    <span dir="ltr">{rec.date}</span>
+                                 </td>
+                                 <td className="px-6 py-4 text-xs font-mono font-bold text-emerald-600 dark:text-emerald-400">
+                                    <span dir="ltr">{rec.status === 'Absent' ? '—' : formatShiftClock(rec.checkInTime)}</span>
+                                 </td>
+                                 <td className="px-6 py-4 text-xs font-mono font-bold text-gray-600 dark:text-gray-300">
+                                    {rec.checkOutTime ? (
+                                       <span dir="ltr">{formatShiftClock(rec.checkOutTime)}</span>
+                                    ) : rec.status === 'Active' ? (
+                                       <span className="inline-flex items-center gap-1 text-[10px] font-black uppercase text-emerald-600 dark:text-emerald-400">
+                                          <span className="w-1.5 h-1.5 rounded-full bg-emerald-500 animate-pulse" />
+                                          {t('shiftActiveLabel') || 'Active'}
+                                       </span>
+                                    ) : '—'}
+                                 </td>
+                                 <td className="px-6 py-4 text-xs font-mono font-black text-gray-700 dark:text-gray-200 tabular-nums">
+                                    {rec.status === 'Absent' ? '—' : formatDurationLabel(mins)}
+                                 </td>
+                                 <td className="px-6 py-4">
+                                    <span className={`px-2.5 py-1 rounded-full text-[9px] font-black uppercase tracking-wider border ${badge.cls}`}>
+                                       {badge.label}
+                                    </span>
+                                 </td>
+                                 <td className={`px-6 py-4 ${isRTL ? 'text-left' : 'text-right'}`}>
+                                    <div className={`flex ${isRTL ? 'justify-start' : 'justify-end'} items-center gap-1.5`}>
+                                       {canUpdateCurrent && rec.status === 'Active' && !rec.checkOutTime && (
+                                          <button
+                                             type="button"
+                                             onClick={() => handleEndRowShift(rec)}
+                                             className="px-2.5 py-1.5 rounded-lg bg-amber-50 hover:bg-amber-100 dark:bg-amber-950/40 dark:hover:bg-amber-900/50 text-amber-700 dark:text-amber-300 text-[10px] font-black uppercase tracking-wider flex items-center gap-1 transition-colors"
+                                             title={t('endShiftBtn') || 'End Shift'}
+                                          >
+                                             <Square size={11} className="fill-current" />
+                                             <span>{t('endShiftBtn') || 'End Shift'}</span>
+                                          </button>
+                                       )}
+                                       {canUpdateCurrent && (
+                                          <button
+                                             type="button"
+                                             onClick={() => handleOpenEditAttendance(rec)}
+                                             className="p-1.5 text-gray-400 hover:text-indigo-600 hover:bg-gray-100 dark:hover:bg-slate-700 rounded-lg transition-colors"
+                                             title="Edit"
+                                          >
+                                             <Pencil size={15} />
+                                          </button>
+                                       )}
+                                       {canUpdateCurrent && (
+                                          <button
+                                             type="button"
+                                             onClick={() => deleteStaffAttendance(rec.id)}
+                                             className="p-1.5 text-gray-400 hover:text-rose-600 hover:bg-rose-50 dark:hover:bg-rose-950/30 rounded-lg transition-colors"
+                                             title="Delete"
+                                          >
+                                             <Trash2 size={15} />
+                                          </button>
+                                       )}
+                                    </div>
+                                 </td>
+                              </tr>
+                           );
+                        })}
+                        {filteredStaffAttendance.length === 0 && (
+                           <tr>
+                              <td colSpan={8} className="py-14 text-center">
+                                 <CalendarCheck size={40} className="mx-auto mb-3 text-gray-300 dark:text-slate-600" />
+                                 <p className="text-xs font-bold text-gray-400 uppercase tracking-wider">
+                                    {t('noStaffAttendanceFound') || 'No staff shift or attendance records match your filters.'}
+                                 </p>
+                              </td>
+                           </tr>
+                        )}
+                     </tbody>
+                  </table>
+               </div>
+            </div>
+         </div>
+      )}
+
       {/* LEAVE MANAGEMENT TAB */}
       {activeTab === 'Leave Management' && (
          <div className="space-y-6 animate-in slide-in-from-right-4">
@@ -2206,6 +2762,74 @@ export const HR = () => {
                <Button onClick={runPayroll} className="rounded-xl px-10 bg-indigo-600 text-white font-black uppercase tracking-wider shadow-lg">{t('confirmAndPayBtn')}</Button>
             </div>
          </div>
+      </Modal>
+
+      {/* Staff Attendance / Shift Modal */}
+      <Modal
+         isOpen={isAttendanceModalOpen}
+         onClose={() => { setIsAttendanceModalOpen(false); setEditingAttendanceId(null); }}
+         title={t('recordAttendanceBtn') || 'Record Shift / Check-In'}
+      >
+         <form onSubmit={handleAttendanceSubmit} dir={isRTL ? 'rtl' : 'ltr'} className={`space-y-4 p-2 ${isRTL ? 'text-right' : 'text-left'}`}>
+            <Select
+               label={t('colEmployee')}
+               required
+               value={attendanceFormData.employeeId}
+               onChange={e => setAttendanceFormData({ ...attendanceFormData, employeeId: e.target.value })}
+               options={[
+                  { value: '', label: t('selectEmployeePrompt') },
+                  ...instructors.map(i => ({ value: i.id, label: `${i.firstName} ${i.lastName} (${getLocalizedDepartment(i.faculty)})` }))
+               ]}
+            />
+            <div className="grid grid-cols-2 gap-4">
+               <Input
+                  label={t('colDate')}
+                  type="date"
+                  required
+                  value={attendanceFormData.date}
+                  onChange={e => setAttendanceFormData({ ...attendanceFormData, date: e.target.value })}
+               />
+               <Select
+                  label={t('colStatus')}
+                  value={attendanceFormData.status}
+                  onChange={e => setAttendanceFormData({ ...attendanceFormData, status: e.target.value as StaffAttendanceRecord['status'] })}
+                  options={[
+                     { value: 'Active', label: getAttendanceStatusBadge('Active').label },
+                     { value: 'Completed', label: getAttendanceStatusBadge('Completed').label },
+                     { value: 'Late', label: getAttendanceStatusBadge('Late').label },
+                     { value: 'Excused', label: getAttendanceStatusBadge('Excused').label },
+                     { value: 'Absent', label: getAttendanceStatusBadge('Absent').label },
+                  ]}
+               />
+            </div>
+            <div className="grid grid-cols-2 gap-4">
+               <Input
+                  label={t('colCheckIn') || 'Check In'}
+                  type="time"
+                  required={attendanceFormData.status !== 'Absent'}
+                  value={attendanceFormData.checkInClock}
+                  onChange={e => setAttendanceFormData({ ...attendanceFormData, checkInClock: e.target.value })}
+               />
+               <Input
+                  label={t('colCheckOut') || 'Check Out'}
+                  type="time"
+                  value={attendanceFormData.checkOutClock}
+                  onChange={e => setAttendanceFormData({ ...attendanceFormData, checkOutClock: e.target.value })}
+               />
+            </div>
+            <Input
+               label={t('reasonLabel') || 'Notes'}
+               value={attendanceFormData.notes}
+               onChange={e => setAttendanceFormData({ ...attendanceFormData, notes: e.target.value })}
+               placeholder="..."
+            />
+            <div className="flex justify-end gap-3 pt-4 border-t dark:border-slate-700">
+               <Button type="button" variant="ghost" onClick={() => { setIsAttendanceModalOpen(false); setEditingAttendanceId(null); }}>{t('cancelBtn')}</Button>
+               <Button type="submit" className="bg-indigo-600 hover:bg-indigo-700 text-white rounded-xl px-8 font-black uppercase text-[10px] tracking-wider">
+                  {t('saveRecord') || 'Save Record'}
+               </Button>
+            </div>
+         </form>
       </Modal>
 
     </div>

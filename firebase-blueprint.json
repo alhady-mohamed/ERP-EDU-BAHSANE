@@ -70,7 +70,8 @@
         "role": { "type": "string", "maxLength": 50 },
         "status": { "type": "string", "enum": ["Active", "Locked", "Disabled"] },
         "avatarUrl": { "type": "string", "maxLength": 500 },
-        "assignedFacultyId": { "type": "string", "maxLength": 128 }
+        "assignedFacultyId": { "type": "string", "maxLength": 128 },
+        "allowedShiftIds": { "type": "array" }
       },
       "required": ["username", "fullName", "email", "role", "status"]
     }
@@ -96,6 +97,7 @@
     "deletionRequests": { "schema": "any", "description": "Deletion requests" },
     "leaveRequests": { "schema": "any", "description": "Leave requests" },
     "jobVacancies": { "schema": "any", "description": "Job vacancies" },
+    "staffAttendance": { "schema": "any", "description": "Employee shift check-in and check-out attendance logs" },
     "financeSettings": { "schema": "any", "description": "Finance settings" },
     "certificates": { "schema": "any", "description": "Stores academic credentials and certificates" },
     "certificateTemplates": { "schema": "any", "description": "Reusable HTML and CSS certificate template designs with dynamic variables" },

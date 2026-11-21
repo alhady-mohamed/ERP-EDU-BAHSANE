@@ -57,7 +57,7 @@ export interface Notification {
 
 export interface DeletionRequest {
   id: string;
-  entityType: 'Student' | 'Instructor' | 'Finance' | 'Course' | 'Class' | 'Room' | 'Shift' | 'Exam' | 'Attendance' | 'ExamResult' | 'Faculty' | 'LeaveRequest' | 'JobVacancy' | 'Certificate';
+  entityType: 'Student' | 'Instructor' | 'Finance' | 'Course' | 'Class' | 'Room' | 'Shift' | 'Exam' | 'Attendance' | 'StaffAttendance' | 'ExamResult' | 'Faculty' | 'LeaveRequest' | 'JobVacancy' | 'Certificate';
   entityName: string;
   entityId: string;
   requestedBy: string;
@@ -91,6 +91,7 @@ export interface SystemUser {
   status: 'Active' | 'Locked' | 'Disabled';
   avatarUrl?: string;
   assignedFacultyId?: string;
+  allowedShiftIds?: string[];
   preferences?: {
     mode?: 'light' | 'dark' | 'system';
     primaryColor?: string;
@@ -246,6 +247,23 @@ export interface AttendanceRecord {
   date: string;
   studentId: string;
   status: 'Present' | 'Absent' | 'Late' | 'Excused';
+}
+
+export interface StaffAttendanceRecord {
+  id: string;
+  userId?: string;
+  employeeId?: string;
+  employeeName: string;
+  employeeEmail?: string;
+  role?: string;
+  faculty?: string;
+  date: string;
+  checkInTime: string;
+  checkOutTime?: string;
+  durationMinutes?: number;
+  status: 'Active' | 'Completed' | 'Late' | 'Excused' | 'Absent';
+  notes?: string;
+  recordedBy?: string;
 }
 
 export interface BehaviorRecord {
@@ -484,6 +502,7 @@ export interface SystemBackupModuleCounts {
   deletionRequests: number;
   leaveRequests: number;
   jobVacancies: number;
+  staffAttendance?: number;
   certificates: number;
   certificateTemplates: number;
 }
@@ -537,6 +556,7 @@ export interface SystemBackupPayload {
     deletionRequests: DeletionRequest[];
     leaveRequests: LeaveRequest[];
     jobVacancies: JobVacancy[];
+    staffAttendance?: StaffAttendanceRecord[];
     certificates: Certificate[];
     certificateTemplates: CertificateTemplate[];
   };

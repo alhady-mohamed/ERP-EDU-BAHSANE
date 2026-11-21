@@ -51,7 +51,7 @@ function useFirestoreSync<T extends { id?: string }>(
         if (!snapshot.empty) {
           seededRef.current = true;
           const items: T[] = [];
-          snapshot.forEach(doc => items.push(doc.data() as T));
+          snapshot.forEach(d => items.push({ id: d.id, ...(d.data() as any) } as T));
           setData(items);
           setCachedData(collectionName, items);
         } else if (!seededRef.current && initialData && initialData.length > 0 && !snapshot.metadata.fromCache) {
@@ -257,7 +257,7 @@ function useFirestoreSingleton<T>(docPath: string, initialData: T) {
   return { data, update, replace, isLoaded };
 }
 
-import { Student, Instructor, Exam, AttendanceRecord, Transaction, AppTheme, UserProfile, Course, ExamResult, BehaviorRecord, Faculty, Room, Shift, Program, SchoolClass, SystemUser, AuditLog, RoleDefinition, Notification, DeletionRequest, AccountingPeriod, LeaveRequest, JobVacancy, FinanceSettings, UniversityInfo, Certificate, CertificateTemplate, SystemBackup, SystemBackupChunk, SystemBackupModuleCounts, SystemBackupPayload, SystemBackupType } from '../types';
+import { Student, Instructor, Exam, AttendanceRecord, StaffAttendanceRecord, Transaction, AppTheme, UserProfile, Course, ExamResult, BehaviorRecord, Faculty, Room, Shift, Program, SchoolClass, SystemUser, AuditLog, RoleDefinition, Notification, DeletionRequest, AccountingPeriod, LeaveRequest, JobVacancy, FinanceSettings, UniversityInfo, Certificate, CertificateTemplate, SystemBackup, SystemBackupChunk, SystemBackupModuleCounts, SystemBackupPayload, SystemBackupType } from '../types';
 import { INITIAL_STUDENTS, INITIAL_INSTRUCTORS, INITIAL_EXAMS, INITIAL_ATTENDANCE, INITIAL_TRANSACTIONS, INITIAL_COURSES, INITIAL_EXAM_RESULTS, INITIAL_BEHAVIOR_RECORDS, INITIAL_FACULTIES, INITIAL_ROOMS, INITIAL_SHIFTS, INITIAL_CLASSES, COLOR_PRESETS, INITIAL_SYSTEM_USERS, INITIAL_ROLE_DEFINITIONS, INITIAL_LEAVE_REQUESTS, INITIAL_JOB_VACANCIES, INITIAL_AUDIT_LOGS, INITIAL_CERTIFICATES, INITIAL_CERTIFICATE_TEMPLATES } from '../constants';
 
 // Translation Dictionary
@@ -904,9 +904,25 @@ const TRANSLATIONS = {
     hrSubtitle: 'Manage personnel, recruitment, and compensation',
     tabHRDashboard: 'Overview',
     tabEmployees: 'Employees',
+    tabHRAttendance: 'Attendance',
     tabLeaveManagement: 'Leave Management',
     tabRecruitment: 'Recruitment',
     tabPayroll: 'Payroll',
+    startShiftBtn: 'Start Shift',
+    endShiftBtn: 'End Shift',
+    shiftActiveLabel: 'Shift Active',
+    shiftStartedAt: 'Started at',
+    shiftNotStarted: 'Not clocked in yet',
+    onDutyNow: 'On Duty Now',
+    completedShiftsToday: 'Completed Shifts',
+    totalHoursLogged: 'Total Hours Logged',
+    staffAttendanceHeader: 'Staff Shift & Attendance Registry',
+    recordAttendanceBtn: 'Record Shift / Check-In',
+    colCheckIn: 'Check In',
+    colCheckOut: 'Check Out',
+    colShiftDuration: 'Duration',
+    myShiftPanelTitle: 'My Daily Shift',
+    noStaffAttendanceFound: 'No staff shift or attendance records match your filters.',
     totalStaff: 'Total Staff',
     onLeave: 'On Leave',
     openPositions: 'Open Positions',
@@ -1132,6 +1148,17 @@ const TRANSLATIONS = {
     systemCapabilitiesHeader: 'System Capabilities',
     grantAllBtnLabel: 'Grant All',
     revokeAllBtnLabel: 'Revoke All',
+    allowedWorkShiftsHeader: 'Allowed Work Shifts (Login Schedule)',
+    allowedWorkShiftsHint: 'Tick the shift(s) this user is permitted to work. They cannot sign in outside these shift hours. Leave all unticked for 24/7 unrestricted access.',
+    shiftUnrestrictedBadge: 'All Shifts (24/7)',
+    shiftActiveNowTag: 'Active Now',
+    noShiftsDefinedNotice: 'No work shifts have been configured in Academics -> Shifts yet.',
+    colAllowedShifts: 'Allowed Shifts',
+    selectAllShiftsBtn: 'Select All',
+    clearAllShiftsBtn: '24/7 Unrestricted',
+    syncedFromAcademicsBadge: 'Source: Academics -> Shifts ({n})',
+    refreshShiftsBtn: 'Sync Shifts',
+    outsideShiftWarningSelf: 'Current local time is outside the ticked shift(s); once you sign out, you will not be able to log back in until those shift hours.',
     allBtnLabel: 'All',
     noneBtnLabel: 'None',
     saveConfigurationBtnLabel: 'Save Configuration',
@@ -1979,9 +2006,25 @@ const TRANSLATIONS = {
     hrSubtitle: 'Maamul shaqaalaha, qorista, iyo mushaaraadka',
     tabHRDashboard: 'Guudmar',
     tabEmployees: 'Shaqaalaha',
+    tabHRAttendance: 'Xaadiriska',
     tabLeaveManagement: 'Fasaxyada',
     tabRecruitment: 'Qorista Shaqaalaha',
     tabPayroll: 'Mushaaraadka',
+    startShiftBtn: 'Bilow Shift-ka',
+    endShiftBtn: 'Dhammee Shift-ka',
+    shiftActiveLabel: 'Shift-ku Wuu Socdaa',
+    shiftStartedAt: 'La bilaabay',
+    shiftNotStarted: 'Weli lama bilaabin',
+    onDutyNow: 'Shaqada Ku Jira Hadda',
+    completedShiftsToday: 'Shift-yada Dhammaaday',
+    totalHoursLogged: 'Wadarta Saacadaha',
+    staffAttendanceHeader: 'Diiwaanka Shift-yada & Xaadiriska Shaqaalaha',
+    recordAttendanceBtn: 'Diiwaangeli Xaadiris',
+    colCheckIn: 'Bilowga',
+    colCheckOut: 'Dhammaadka',
+    colShiftDuration: 'Muddada',
+    myShiftPanelTitle: 'Shift-kayga Maanta',
+    noStaffAttendanceFound: 'Ma jiraan xog xaadiris shaqaale ah oo u dhiganta shaandhadaada.',
     totalStaff: 'Wadarta Shaqaalaha',
     onLeave: 'Fasax Ku Maqan',
     openPositions: 'Boosaska Bannaan',
@@ -2207,6 +2250,17 @@ const TRANSLATIONS = {
     systemCapabilitiesHeader: 'Awoodaha Nidaamka',
     grantAllBtnLabel: 'Oggolow Dhammaan',
     revokeAllBtnLabel: 'Ka Noqo Dhammaan',
+    allowedWorkShiftsHeader: 'Wareegyada Shaqada ee Loo Oggol Yahay (Shift Access)',
+    allowedWorkShiftsHint: 'Tick saar wareegyada (shifts) uu shaqaalahani shaqayn karo. Nidaamka masoo gali karo xilli aan ahayn kuwa la doortay. Haddii aan midna la dooran, 24/7 ayuu furan yahay.',
+    shiftUnrestrictedBadge: '24/7 (Dhammaan)',
+    shiftActiveNowTag: 'Hadda Waa Shaqo',
+    noShiftsDefinedNotice: 'Weli laguma darin wax shifts ah qaybta Academics -> Shifts.',
+    colAllowedShifts: 'Shift-yada Oggolaanshaha',
+    selectAllShiftsBtn: 'Dooro Dhammaan',
+    clearAllShiftsBtn: 'Furan 24/7 (Ka Qaad)',
+    syncedFromAcademicsBadge: 'Isha: Academics -> Shifts ({n})',
+    refreshShiftsBtn: 'Cusboonaysii',
+    outsideShiftWarningSelf: 'Saacaddan hadda ah kuma jirto shift-yada aad calaamadaysay; haddii aad baxdo ma soo geli kartid ilaa saacadda shift-kaaga la gaaro.',
     allBtnLabel: 'Dhammaan',
     noneBtnLabel: 'Waxba',
     saveConfigurationBtnLabel: 'Keydi Habeynta',
@@ -3053,9 +3107,25 @@ const TRANSLATIONS = {
     hrSubtitle: 'إدارة الكادر الوظيفي والتوظيف ومسيرات الرواتب',
     tabHRDashboard: 'نظرة عامة',
     tabEmployees: 'سجل الموظفين',
+    tabHRAttendance: 'الحضور والدوام',
     tabLeaveManagement: 'إدارة الإجازات',
     tabRecruitment: 'التوظيف والوظائف',
     tabPayroll: 'مسير الرواتب',
+    startShiftBtn: 'بدء الدوام',
+    endShiftBtn: 'إنهاء الدوام',
+    shiftActiveLabel: 'الدوام نشط',
+    shiftStartedAt: 'بدأ في',
+    shiftNotStarted: 'لم يبدأ الدوام بعد',
+    onDutyNow: 'على رأس العمل الآن',
+    completedShiftsToday: 'المناوبات المكتملة',
+    totalHoursLogged: 'إجمالي ساعات العمل',
+    staffAttendanceHeader: 'سجل حضور ومناوبات الموظفين',
+    recordAttendanceBtn: 'تسجيل حضور موظف',
+    colCheckIn: 'وقت الحضور',
+    colCheckOut: 'وقت الانصراف',
+    colShiftDuration: 'المدة',
+    myShiftPanelTitle: 'مناوبتي اليومية',
+    noStaffAttendanceFound: 'لا توجد سجلات حضور مطابقة لمعايير البحث.',
     totalStaff: 'إجمالي الكادر',
     onLeave: 'في إجازة',
     openPositions: 'الوظائف الشاغرة',
@@ -3281,6 +3351,17 @@ const TRANSLATIONS = {
     systemCapabilitiesHeader: 'صلاحيات وإمكانيات النظام',
     grantAllBtnLabel: 'منح الكل',
     revokeAllBtnLabel: 'سحب الكل',
+    allowedWorkShiftsHeader: 'الورديات المصرح بالعمل والدخول خلالها',
+    allowedWorkShiftsHint: 'حدد الورديات المسموح لهذا المستخدم بالعمل فيها. لن يتمكن من تسجيل الدخول خارج أوقات الورديات المحددة. اتركها فارغة للوصول المفتوح 24/7.',
+    shiftUnrestrictedBadge: 'كافة الأوقات (24/7)',
+    shiftActiveNowTag: 'نشطة الآن',
+    noShiftsDefinedNotice: 'لم يتم إعداد أي ورديات عمل في قسم الشؤون الأكاديمية -> الورديات بعد.',
+    colAllowedShifts: 'الورديات المصرح بها',
+    selectAllShiftsBtn: 'تحديد الكل',
+    clearAllShiftsBtn: 'وصول مفتوح 24/7',
+    syncedFromAcademicsBadge: 'المصدر: الشؤون الأكاديمية -> الورديات ({n})',
+    refreshShiftsBtn: 'مزامنة الورديات',
+    outsideShiftWarningSelf: 'الوقت الحالي خارج الورديات المحددة؛ بعد تسجيل الخروج لن تتمكن من الدخول إلا خلال أوقات ورديتك.',
     allBtnLabel: 'الكل',
     noneBtnLabel: 'لا شيء',
     saveConfigurationBtnLabel: 'حفظ الإعدادات',
@@ -3891,9 +3972,25 @@ const TRANSLATIONS = {
     hrSubtitle: 'የሰራተኞችን፣ ቅጥርንና ደመወዝን ያስተዳድሩ',
     tabHRDashboard: 'አጠቃላይ እይታ',
     tabEmployees: 'ሰራተኞች',
+    tabHRAttendance: 'መገኘት',
     tabLeaveManagement: 'የፈቃድ አስተዳደር',
     tabRecruitment: 'ቅጥር',
     tabPayroll: 'ደመወዝ',
+    startShiftBtn: 'ፈረቃ ጀምር',
+    endShiftBtn: 'ፈረቃ ጨርስ',
+    shiftActiveLabel: 'ፈረቃ ንቁ ነው',
+    shiftStartedAt: 'የተጀመረው',
+    shiftNotStarted: 'ገና አልተጀመረም',
+    onDutyNow: 'አሁን በሥራ ላይ',
+    completedShiftsToday: 'የተጠናቀቁ ፈረቃዎች',
+    totalHoursLogged: 'ጠቅላላ ሰዓታት',
+    staffAttendanceHeader: 'የሰራተኞች ፈረቃ እና መገኘት መዝገብ',
+    recordAttendanceBtn: 'መገኘት መዝግብ',
+    colCheckIn: 'መግቢያ',
+    colCheckOut: 'መውጫ',
+    colShiftDuration: 'ቆይታ',
+    myShiftPanelTitle: 'የዛሬ ፈረቃዬ',
+    noStaffAttendanceFound: 'ከማጣሪያው ጋር የሚዛመድ የሰራተኞች መገኘት መዝገብ የለም።',
     totalStaff: 'አጠቃላይ ሰራተኞች',
     onLeave: 'በፈቃድ ላይ',
     openPositions: 'ክፍት የሥራ ቦታዎች',
@@ -4119,6 +4216,17 @@ const TRANSLATIONS = {
     systemCapabilitiesHeader: 'የሲስተም አቅሞች',
     grantAllBtnLabel: 'ሁሉንም ፍቀድ',
     revokeAllBtnLabel: 'ሁሉንም ሰርዝ',
+    allowedWorkShiftsHeader: 'የተፈቀዱ የስራ ፈረቃዎች (የመግቢያ ሰዓት)',
+    allowedWorkShiftsHint: 'ይህ ተጠቃሚ መስራት የሚችልባቸውን ፈረቃዎች ምልክት ያድርጉ። ከተመረጡት ሰዓቶች ውጭ መግባት አይቻልም። ለ24/7 ክፍት መዳረሻ ባዶ ይተዉት።',
+    shiftUnrestrictedBadge: 'ሁሉም ፈረቃዎች (24/7)',
+    shiftActiveNowTag: 'አሁን ንቁ ነው',
+    noShiftsDefinedNotice: 'በአካዳሚክስ -> ፈረቃዎች ውስጥ ምንም የስራ ፈረቃ ገና አልተገለጸም።',
+    colAllowedShifts: 'የተፈቀዱ ፈረቃዎች',
+    selectAllShiftsBtn: 'ሁሉንም ምረጥ',
+    clearAllShiftsBtn: 'ክፍት 24/7',
+    syncedFromAcademicsBadge: 'ምንጭ: አካዳሚክስ -> ፈረቃዎች ({n})',
+    refreshShiftsBtn: 'ፈረቃዎችን አድስ',
+    outsideShiftWarningSelf: 'አሁን ያለው ሰዓት ከተመረጡት ፈረቃዎች ውጭ ነው፤ ከወጡ በኋላ እስከ ፈረቃው ሰዓት ድረስ መግባት አይችሉም።',
     allBtnLabel: 'ሁሉም',
     noneBtnLabel: 'ምንም',
     saveConfigurationBtnLabel: 'ውቅረቱን አስቀምጥ',
@@ -4325,6 +4433,55 @@ const TRANSLATIONS = {
   }
 };
 
+export interface LoginResult {
+  success: boolean;
+  reason?: 'invalid' | 'locked' | 'disabled' | 'outside_shift';
+  allowedShiftsLabel?: string;
+}
+
+export const parseShiftMinutes = (timeStr?: string): number | null => {
+  if (!timeStr) return null;
+  const parts = timeStr.trim().split(':');
+  if (parts.length < 2) return null;
+  const h = Number(parts[0]);
+  const m = Number(parts[1]);
+  if (!Number.isFinite(h) || !Number.isFinite(m) || h < 0 || h > 23 || m < 0 || m > 59) return null;
+  return h * 60 + m;
+};
+
+export const isTimeWithinShift = (shift: Shift, referenceDate: Date = new Date()): boolean => {
+  const startMins = parseShiftMinutes(shift.startTime);
+  const endMins = parseShiftMinutes(shift.endTime);
+  if (startMins === null || endMins === null) return false;
+  const nowMins = referenceDate.getHours() * 60 + referenceDate.getMinutes();
+  if (startMins <= endMins) {
+    return nowMins >= startMins && nowMins <= endMins;
+  }
+  // Overnight shift crossing midnight (e.g., 22:00 - 06:00)
+  return nowMins >= startMins || nowMins <= endMins;
+};
+
+export const isUserWithinAllowedShifts = (
+  user: Pick<SystemUser, 'allowedShiftIds'>,
+  allShifts: Shift[],
+  referenceDate: Date = new Date()
+): { allowed: boolean; assignedShifts: Shift[]; activeShift: Shift | null } => {
+  const shiftIds = Array.isArray(user.allowedShiftIds) ? user.allowedShiftIds.filter(Boolean) : [];
+  if (shiftIds.length === 0) {
+    return { allowed: true, assignedShifts: [], activeShift: null };
+  }
+  const assignedShifts = allShifts.filter(s => shiftIds.includes(s.id));
+  if (assignedShifts.length === 0) {
+    return { allowed: false, assignedShifts: [], activeShift: null };
+  }
+  const activeShift = assignedShifts.find(s => isTimeWithinShift(s, referenceDate)) || null;
+  return {
+    allowed: Boolean(activeShift),
+    assignedShifts,
+    activeShift
+  };
+};
+
 interface DataContextType {
   students: Student[];
   instructors: Instructor[];
@@ -4346,6 +4503,8 @@ interface DataContextType {
   deletionRequests: DeletionRequest[];
   leaveRequests: LeaveRequest[];
   jobVacancies: JobVacancy[];
+  staffAttendance: StaffAttendanceRecord[];
+  activeUserShift: StaffAttendanceRecord | null;
   certificates: Certificate[];
   certificateTemplates: CertificateTemplate[];
   financeSettings: FinanceSettings;
@@ -4363,7 +4522,7 @@ interface DataContextType {
   dbSlowConnection: boolean;
   
   // Actions
-  login: (username: string, password: string) => Promise<boolean>;
+  login: (username: string, password: string) => Promise<LoginResult>;
   logout: () => void;
   canAccessTab: (pageId: string, tabId: string) => boolean;
   canAccessPage: (pageId: string) => boolean;
@@ -4423,6 +4582,7 @@ interface DataContextType {
   addShift: (s: Shift) => void;
   updateShift: (s: Shift) => void;
   deleteShift: (id: string) => void;
+  refreshShifts: () => Promise<Shift[]>;
 
   addClass: (c: SchoolClass) => void;
   updateClass: (c: SchoolClass) => void;
@@ -4455,6 +4615,11 @@ interface DataContextType {
   addJobVacancy: (jv: JobVacancy) => void;
   updateJobVacancy: (jv: JobVacancy) => void;
   deleteJobVacancy: (id: string) => void;
+  startUserShift: (notes?: string) => StaffAttendanceRecord | null;
+  endUserShift: (notes?: string) => StaffAttendanceRecord | null;
+  addStaffAttendance: (rec: StaffAttendanceRecord) => void;
+  updateStaffAttendance: (rec: StaffAttendanceRecord) => void;
+  deleteStaffAttendance: (id: string) => void;
 
   // Credentials & Certificates Actions
   addCertificate: (cert: Certificate) => void;
@@ -4608,7 +4773,7 @@ export const DataProvider: React.FC<{ children: ReactNode }> = ({ children }) =>
 
   const { data: faculties, add: addfacultiesDb, update: updatefacultiesDb, remove: removefacultiesDb, setData: setFaculties, isLoaded: facultiesLoaded } = useFirestoreSync<Faculty>('faculties', INITIAL_FACULTIES, true);
   const { data: rooms, add: addroomsDb, update: updateroomsDb, remove: removeroomsDb, setData: setRooms } = useFirestoreSync<Room>('rooms', INITIAL_ROOMS);
-  const { data: shifts, add: addshiftsDb, update: updateshiftsDb, remove: removeshiftsDb, setData: setShifts } = useFirestoreSync<Shift>('shifts', INITIAL_SHIFTS);
+  const { data: shifts, add: addshiftsDb, update: updateshiftsDb, remove: removeshiftsDb, setData: setShifts } = useFirestoreSync<Shift>('shifts', INITIAL_SHIFTS, true);
   const { data: classes, add: addclassesDb, update: updateclassesDb, remove: removeclassesDb, setData: setClasses } = useFirestoreSync<SchoolClass>('classes', INITIAL_CLASSES);
   const { data: systemUsers, add: addsystemUsersDb, update: updatesystemUsersDb, remove: removesystemUsersDb, setData: setSystemUsers, isLoaded: systemUsersLoaded } = useFirestoreSync<any>('systemUsers', INITIAL_SYSTEM_USERS, true);
   
@@ -4680,6 +4845,7 @@ export const DataProvider: React.FC<{ children: ReactNode }> = ({ children }) =>
   const { data: leaveRequests, add: addleaveRequestsDb, update: updateleaveRequestsDb, remove: removeleaveRequestsDb, setData: setLeaveRequests } = useFirestoreSync<any>('leaveRequests', INITIAL_LEAVE_REQUESTS);
 
   const { data: jobVacancies, add: addjobVacanciesDb, update: updatejobVacanciesDb, remove: removejobVacanciesDb, setData: setJobVacancies } = useFirestoreSync<any>('jobVacancies', INITIAL_JOB_VACANCIES);
+  const { data: staffAttendance, add: addstaffAttendanceDb, update: updatestaffAttendanceDb, remove: removestaffAttendanceDb, setData: setStaffAttendance } = useFirestoreSync<StaffAttendanceRecord>('staffAttendance', []);
   const { data: deletionRequests, add: adddeletionRequestsDb, update: updatedeletionRequestsDb, remove: removedeletionRequestsDb, setData: setDeletionRequests } = useFirestoreSync<any>('deletionRequests', []);
   const { data: certificates, add: addCertificateDb, update: updateCertificateDb, remove: removeCertificateDb, setData: setCertificates } = useFirestoreSync<Certificate>('certificates', INITIAL_CERTIFICATES);
   const { data: certificateTemplates, add: addCertificateTemplateDb, update: updateCertificateTemplateDb, remove: removeCertificateTemplateDb, setData: setCertificateTemplates } = useFirestoreSync<CertificateTemplate>('certificateTemplates', INITIAL_CERTIFICATE_TEMPLATES);
@@ -4782,6 +4948,7 @@ export const DataProvider: React.FC<{ children: ReactNode }> = ({ children }) =>
           freshUser.avatarUrl !== currentUser.avatarUrl ||
           freshUser.status !== currentUser.status ||
           freshUser.assignedFacultyId !== currentUser.assignedFacultyId ||
+          JSON.stringify(freshUser.allowedShiftIds || []) !== JSON.stringify(currentUser.allowedShiftIds || []) ||
           JSON.stringify(freshUser.preferences) !== JSON.stringify(currentUser.preferences)
         ) {
           setCurrentUser(freshUser);
@@ -4790,6 +4957,39 @@ export const DataProvider: React.FC<{ children: ReactNode }> = ({ children }) =>
       }
     }
   }, [systemUsers, currentUser?.id]);
+
+  // Guard restored sessions against stale localStorage logins outside the user's assigned shift hours
+  const startupShiftGuardChecked = useRef(false);
+  useEffect(() => {
+    if (startupShiftGuardChecked.current) return;
+    if (!isAuthenticated || !currentUser || !systemUsersLoaded || shifts.length === 0) return;
+    startupShiftGuardChecked.current = true;
+    const freshUser = systemUsers.find(u => u.id === currentUser.id) || currentUser;
+    const shiftCheck = isUserWithinAllowedShifts(freshUser, shifts);
+    if (!shiftCheck.allowed) {
+      const shiftSummary = shiftCheck.assignedShifts.length > 0
+        ? shiftCheck.assignedShifts.map(s => `${s.name} (${s.startTime}-${s.endTime})`).join(', ')
+        : 'Configured shift unavailable';
+      addauditLogsDb({
+        id: crypto.randomUUID(),
+        userId: freshUser.id,
+        username: freshUser.username,
+        action: 'SECURITY_EVENT',
+        entity: 'Authentication',
+        details: `Session terminated outside assigned shift hours for ${freshUser.username}. Allowed shifts: ${shiftSummary}`,
+        affectedNode: 'Session Guard -> Shift Policy',
+        timestamp: new Date().toLocaleString(),
+        ipAddress: sessionIp.current,
+        macAddress: deviceMac.current,
+        device: 'Browser',
+        status: 'Warning'
+      });
+      setIsAuthenticated(false);
+      setCurrentUser(null);
+      localStorage.removeItem('auth_session');
+      localStorage.removeItem('current_user');
+    }
+  }, [isAuthenticated, currentUser, systemUsersLoaded, systemUsers, shifts]);
 
   // Stable Device MAC and Client IP Address
   const deviceMac = useRef<string>(getDeviceMacAddress());
@@ -4961,7 +5161,7 @@ export const DataProvider: React.FC<{ children: ReactNode }> = ({ children }) =>
     return str;
   }, [theme.language]);
 
-  const login = async (username: string, password: string) => {
+  const login = async (username: string, password: string): Promise<LoginResult> => {
     await new Promise(r => setTimeout(r, 800));
     const targetUser = systemUsers.find(u => u.username === username);
 
@@ -4981,16 +5181,56 @@ export const DataProvider: React.FC<{ children: ReactNode }> = ({ children }) =>
           status: 'Failed'
         };
         addauditLogsDb(lockedLog);
-        return false;
+        return { success: false, reason: 'locked' };
       }
 
       if (targetUser.password === password) {
-        // Success: Reset failures
+        // Success credentials: Reset failures
         failedLoginAttempts.current[username] = 0;
 
         if (targetUser.status === 'Disabled') {
-           logAction('SECURITY_EVENT', 'Authentication', `Login blocked: Account ${username} is disabled.`, 'System -> Security', 'Failed');
-           return false;
+          addauditLogsDb({
+            id: crypto.randomUUID(),
+            userId: targetUser.id,
+            username: targetUser.username,
+            action: 'SECURITY_EVENT',
+            entity: 'Authentication',
+            details: `Login blocked: Account ${username} is disabled.`,
+            affectedNode: 'System -> Security',
+            timestamp: new Date().toLocaleString(),
+            ipAddress: sessionIp.current,
+            macAddress: deviceMac.current,
+            device: 'Browser',
+            status: 'Failed'
+          });
+          return { success: false, reason: 'disabled' };
+        }
+
+        // Strict Shift Schedule Enforcement
+        const shiftCheck = isUserWithinAllowedShifts(targetUser, shifts);
+        if (!shiftCheck.allowed) {
+          const shiftSummary = shiftCheck.assignedShifts.length > 0
+            ? shiftCheck.assignedShifts.map(s => `${s.name} (${s.startTime}-${s.endTime})`).join(', ')
+            : 'No matching active shift';
+          addauditLogsDb({
+            id: crypto.randomUUID(),
+            userId: targetUser.id,
+            username: targetUser.username,
+            action: 'SECURITY_EVENT',
+            entity: 'Authentication',
+            details: `Login blocked outside assigned shift hours for ${username}. Allowed shifts: ${shiftSummary}`,
+            affectedNode: 'Auth Gateway -> Shift Guard',
+            timestamp: new Date().toLocaleString(),
+            ipAddress: sessionIp.current,
+            macAddress: deviceMac.current,
+            device: 'Browser',
+            status: 'Failed'
+          });
+          return {
+            success: false,
+            reason: 'outside_shift',
+            allowedShiftsLabel: shiftSummary
+          };
         }
 
         setIsAuthenticated(true);
@@ -5002,15 +5242,15 @@ export const DataProvider: React.FC<{ children: ReactNode }> = ({ children }) =>
         const userPrefs = getUserThemePreferences(targetUser);
         setTheme(userPrefs);
         
-        // Use timeout to ensure logAction sees updated state or pass params directly
-        // We will call logAction explicitly here without relying on currentUser state being updated immediately in closure
         const successLog: AuditLog = {
             id: crypto.randomUUID(),
             userId: targetUser.id,
             username: targetUser.username,
             action: 'LOGIN',
             entity: 'System',
-            details: `${targetUser.fullName} authenticated successfully.`,
+            details: shiftCheck.activeShift
+              ? `${targetUser.fullName} authenticated successfully during shift [${shiftCheck.activeShift.name}].`
+              : `${targetUser.fullName} authenticated successfully.`,
             timestamp: new Date().toLocaleString(),
             ipAddress: sessionIp.current,
             macAddress: deviceMac.current,
@@ -5020,7 +5260,7 @@ export const DataProvider: React.FC<{ children: ReactNode }> = ({ children }) =>
         };
         addauditLogsDb(successLog);
         
-        return true;
+        return { success: true };
       } else {
         // Wrong Password
         const currentFails = (failedLoginAttempts.current[username] || 0) + 1;
@@ -5062,7 +5302,7 @@ export const DataProvider: React.FC<{ children: ReactNode }> = ({ children }) =>
            };
            addauditLogsDb(failLog);
         }
-        return false;
+        return { success: false, reason: 'invalid' };
       }
     } else {
         const anonLog: AuditLog = {
@@ -5080,7 +5320,7 @@ export const DataProvider: React.FC<{ children: ReactNode }> = ({ children }) =>
         };
         addauditLogsDb(anonLog);
     }
-    return false;
+    return { success: false, reason: 'invalid' };
   };
 
   const logout = () => {
@@ -5428,6 +5668,21 @@ export const DataProvider: React.FC<{ children: ReactNode }> = ({ children }) =>
     [isFacultyScoped, jobVacancies, matchesAssignedFaculty]
   );
 
+  const scopedStaffAttendance = useMemo(() => {
+    if (!isFacultyScoped) return staffAttendance;
+    return staffAttendance.filter(sa => {
+      const isOwnRecord = Boolean(
+        currentUser && (
+          (sa.userId && sa.userId === currentUser.id) ||
+          (sa.employeeEmail && currentUser.email && sa.employeeEmail.toLowerCase() === currentUser.email.toLowerCase())
+        )
+      );
+      if (isOwnRecord) return true;
+      if (sa.employeeId && scopedInstructorIds.has(sa.employeeId)) return true;
+      return matchesAssignedFaculty(sa.faculty);
+    });
+  }, [isFacultyScoped, staffAttendance, currentUser, scopedInstructorIds, matchesAssignedFaculty]);
+
   const scopedTransactions = useMemo(
     () =>
       !isFacultyScoped
@@ -5533,6 +5788,19 @@ export const DataProvider: React.FC<{ children: ReactNode }> = ({ children }) =>
   const addShift = (s: Shift) => { addshiftsDb(s); logAction('CREATE', 'Shift', `Added ${s.name}`, 'Academics -> Shifts'); };
   const updateShift = (s: Shift) => { updateshiftsDb(s); logAction('UPDATE', 'Shift', `Updated ${s.name}`, 'Academics -> Shifts'); };
   const deleteShift = (id: string) => { removeshiftsDb(id); logAction('DELETE', 'Shift', `Removed ID: ${id}`, 'Academics -> Shifts'); };
+  const refreshShifts = useCallback(async (): Promise<Shift[]> => {
+    try {
+      const snap = await getDocs(collection(db, 'shifts'));
+      if (!snap.empty) {
+        const items: Shift[] = [];
+        snap.forEach(d => items.push({ id: d.id, ...(d.data() as any) } as Shift));
+        setShifts(items);
+        setCachedData('shifts', items);
+        return items;
+      }
+    } catch {}
+    return shifts;
+  }, [shifts, setShifts]);
   
   const addClass = (c: SchoolClass) => {
     const scopedPayload = (isFacultyScoped && assignedFaculty) ? { ...c, faculty: assignedFaculty.name } : c;
@@ -5579,6 +5847,7 @@ export const DataProvider: React.FC<{ children: ReactNode }> = ({ children }) =>
     if (req.entityType === 'Exam') deleteExam(req.entityId);
     if (req.entityType === 'ExamResult') deleteExamResult(req.entityId);
     if (req.entityType === 'Attendance') deleteAttendance(req.entityId);
+    if (req.entityType === 'StaffAttendance') deleteStaffAttendance(req.entityId);
     if (req.entityType === 'BehaviorRecord') deleteBehaviorRecord(req.entityId);
     if (req.entityType === 'Faculty') deleteFaculty(req.entityId);
     if (req.entityType === 'Room') deleteRoom(req.entityId);
@@ -5599,6 +5868,102 @@ export const DataProvider: React.FC<{ children: ReactNode }> = ({ children }) =>
   const addJobVacancy = (jv: JobVacancy) => { addjobVacanciesDb(jv); logAction('CREATE', 'JobVacancy', `Posted: ${jv.title}`, 'HR -> Recruitment'); };
   const updateJobVacancy = (jv: JobVacancy) => { updatejobVacanciesDb(jv); logAction('UPDATE', 'JobVacancy', `Updated: ${jv.title}`, 'HR -> Recruitment'); };
   const deleteJobVacancy = (id: string) => { removejobVacanciesDb(id); logAction('DELETE', 'JobVacancy', `Removed vacancy ${id}`, 'HR -> Recruitment'); };
+
+  const activeUserShift = useMemo<StaffAttendanceRecord | null>(() => {
+    if (!currentUser) return null;
+    const openShifts = staffAttendance.filter(sa => {
+      if (sa.status !== 'Active' || Boolean(sa.checkOutTime)) return false;
+      const matchesUser = sa.userId && sa.userId === currentUser.id;
+      const matchesEmail = sa.employeeEmail && currentUser.email && sa.employeeEmail.toLowerCase() === currentUser.email.toLowerCase();
+      return Boolean(matchesUser || matchesEmail);
+    });
+    if (openShifts.length === 0) return null;
+    return [...openShifts].sort((a, b) => new Date(b.checkInTime).getTime() - new Date(a.checkInTime).getTime())[0];
+  }, [staffAttendance, currentUser]);
+
+  const addStaffAttendance = (rec: StaffAttendanceRecord) => {
+    addstaffAttendanceDb(rec);
+    logAction('CREATE', 'StaffAttendance', `Recorded shift/attendance for ${rec.employeeName} (${rec.status}) on ${rec.date}`, 'HR -> Attendance');
+  };
+
+  const updateStaffAttendance = (rec: StaffAttendanceRecord) => {
+    updatestaffAttendanceDb(rec);
+    logAction('UPDATE', 'StaffAttendance', `Updated shift/attendance for ${rec.employeeName} (${rec.status})`, 'HR -> Attendance');
+  };
+
+  const deleteStaffAttendance = (id: string) => {
+    removestaffAttendanceDb(id);
+    logAction('DELETE', 'StaffAttendance', `Removed staff attendance record ${id}`, 'HR -> Attendance');
+  };
+
+  const startUserShift = (notes?: string): StaffAttendanceRecord | null => {
+    if (!currentUser) return null;
+    if (activeUserShift) return activeUserShift;
+
+    const now = new Date();
+    const localDate = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}-${String(now.getDate()).padStart(2, '0')}`;
+    const linkedInstructor = instructors.find(
+      i =>
+        (i.email && currentUser.email && i.email.toLowerCase() === currentUser.email.toLowerCase()) ||
+        `${i.firstName} ${i.lastName}`.trim().toLowerCase() === (currentUser.fullName || '').trim().toLowerCase()
+    );
+    const resolvedFaculty =
+      linkedInstructor?.faculty ||
+      (currentUser.assignedFacultyId ? faculties.find(f => f.id === currentUser.assignedFacultyId)?.name : '') ||
+      '';
+
+    const newRecord: StaffAttendanceRecord = {
+      id: crypto.randomUUID(),
+      userId: currentUser.id,
+      employeeId: linkedInstructor?.id,
+      employeeName: currentUser.fullName || currentUser.username,
+      employeeEmail: currentUser.email || linkedInstructor?.email || '',
+      role: currentUser.role || linkedInstructor?.subject || 'Staff',
+      faculty: resolvedFaculty,
+      date: localDate,
+      checkInTime: now.toISOString(),
+      status: 'Active',
+      notes: notes || '',
+      recordedBy: currentUser.fullName || currentUser.username
+    };
+
+    addstaffAttendanceDb(newRecord);
+    logAction('CREATE', 'StaffAttendance', `Started shift for ${newRecord.employeeName} at ${now.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}`, 'HR -> Attendance');
+    addNotification({
+      title: t('startShiftBtn') || 'Start Shift',
+      message: `${newRecord.employeeName} — ${now.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}`,
+      type: 'success'
+    });
+    return newRecord;
+  };
+
+  const endUserShift = (notes?: string): StaffAttendanceRecord | null => {
+    if (!currentUser || !activeUserShift) return null;
+
+    const now = new Date();
+    const startMs = new Date(activeUserShift.checkInTime).getTime();
+    const durationMinutes = Number.isFinite(startMs) ? Math.max(1, Math.round((now.getTime() - startMs) / 60000)) : 1;
+
+    const updatedRecord: StaffAttendanceRecord = {
+      ...activeUserShift,
+      checkOutTime: now.toISOString(),
+      durationMinutes,
+      status: 'Completed',
+      notes: notes !== undefined ? notes : (activeUserShift.notes || '')
+    };
+
+    updatestaffAttendanceDb(updatedRecord);
+    const hrs = Math.floor(durationMinutes / 60);
+    const mins = durationMinutes % 60;
+    const durLabel = hrs > 0 ? `${hrs}h ${mins}m` : `${mins}m`;
+    logAction('UPDATE', 'StaffAttendance', `Ended shift for ${updatedRecord.employeeName} (Duration: ${durLabel})`, 'HR -> Attendance');
+    addNotification({
+      title: t('endShiftBtn') || 'End Shift',
+      message: `${updatedRecord.employeeName} — ${durLabel}`,
+      type: 'info'
+    });
+    return updatedRecord;
+  };
 
   // Credentials & Certificates Actions
   const addCertificate = (cert: Certificate) => {
@@ -5833,6 +6198,7 @@ export const DataProvider: React.FC<{ children: ReactNode }> = ({ children }) =>
         deletionRequests,
         leaveRequests,
         jobVacancies,
+        staffAttendance,
         certificates,
         certificateTemplates,
       },
@@ -5866,6 +6232,7 @@ export const DataProvider: React.FC<{ children: ReactNode }> = ({ children }) =>
     deletionRequests: cols.deletionRequests.length,
     leaveRequests: cols.leaveRequests.length,
     jobVacancies: cols.jobVacancies.length,
+    staffAttendance: Array.isArray(cols.staffAttendance) ? cols.staffAttendance.length : 0,
     certificates: cols.certificates.length,
     certificateTemplates: cols.certificateTemplates.length,
   });
@@ -6036,6 +6403,7 @@ export const DataProvider: React.FC<{ children: ReactNode }> = ({ children }) =>
         { name: 'deletionRequests', setter: setDeletionRequests },
         { name: 'leaveRequests', setter: setLeaveRequests },
         { name: 'jobVacancies', setter: setJobVacancies },
+        { name: 'staffAttendance', setter: setStaffAttendance },
         { name: 'certificates', setter: setCertificates },
         { name: 'certificateTemplates', setter: setCertificateTemplates },
       ];
@@ -6200,6 +6568,7 @@ export const DataProvider: React.FC<{ children: ReactNode }> = ({ children }) =>
           deletionRequests: Array.isArray(parsed.collections.deletionRequests) ? parsed.collections.deletionRequests : [],
           leaveRequests: Array.isArray(parsed.collections.leaveRequests) ? parsed.collections.leaveRequests : [],
           jobVacancies: Array.isArray(parsed.collections.jobVacancies) ? parsed.collections.jobVacancies : [],
+          staffAttendance: Array.isArray(parsed.collections.staffAttendance) ? parsed.collections.staffAttendance : [],
           certificates: Array.isArray(parsed.collections.certificates) ? parsed.collections.certificates : [],
           certificateTemplates: Array.isArray(parsed.collections.certificateTemplates) ? parsed.collections.certificateTemplates : [],
         },
@@ -6245,6 +6614,8 @@ export const DataProvider: React.FC<{ children: ReactNode }> = ({ children }) =>
       deletionRequests,
       leaveRequests: scopedLeaveRequests,
       jobVacancies: scopedJobVacancies,
+      staffAttendance: scopedStaffAttendance,
+      activeUserShift,
       certificates: scopedCertificates,
       financeSettings, isLandingPageEnabled, setLandingPageEnabled: setIsLandingPageEnabled,
       universityInfo, setUniversityInfo,
@@ -6260,7 +6631,7 @@ export const DataProvider: React.FC<{ children: ReactNode }> = ({ children }) =>
       addTransaction, deleteTransaction, closeAccountingPeriod, updateFinanceSettings,
       addFaculty, updateFaculty, deleteFaculty,
       addRoom, updateRoom, deleteRoom,
-      addShift, updateShift, deleteShift,
+      addShift, updateShift, deleteShift, refreshShifts,
       addClass, updateClass, deleteClass, calculateClassLevel,
       addSystemUser, updateSystemUser, deleteSystemUser,
       addRoleDefinition, updateRoleDefinition, deleteRoleDefinition, cloneRoleDefinition,
@@ -6268,6 +6639,7 @@ export const DataProvider: React.FC<{ children: ReactNode }> = ({ children }) =>
       requestDeletion, approveDeletionRequest, rejectDeletionRequest,
       addLeaveRequest, updateLeaveRequest, deleteLeaveRequest,
       addJobVacancy, updateJobVacancy, deleteJobVacancy,
+      startUserShift, endUserShift, addStaffAttendance, updateStaffAttendance, deleteStaffAttendance,
       addCertificate, updateCertificate, deleteCertificate, revokeCertificate,
       certificateTemplates, addCertificateTemplate, updateCertificateTemplate, deleteCertificateTemplate,
       setThemeMode, setPrimaryColor, setSystemLanguage, updateUserProfile,

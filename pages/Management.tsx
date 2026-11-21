@@ -1,5 +1,5 @@
 import React, { useState, useMemo, useEffect } from 'react';
-import { useData, resolveDeviceMacForLog } from '../services/dataService';
+import { useData, resolveDeviceMacForLog, isTimeWithinShift } from '../services/dataService';
 import { SystemUser, AuditLog, RoleDefinition, TabAction, TabActionPermissions } from '../types';
 import { Button, Input, Modal, Select } from '../components/ui';
 import { SYSTEM_PAGES } from '../constants';
@@ -18,7 +18,7 @@ import {
 
 export const Management = () => {
   const { 
-    systemUsers, auditLogs, roleDefinitions, faculties,
+    systemUsers, auditLogs, roleDefinitions, faculties, shifts, refreshShifts,
     addSystemUser, updateSystemUser, deleteSystemUser, 
     addRoleDefinition, updateRoleDefinition, deleteRoleDefinition, cloneRoleDefinition,
     currentUser, logAction, t, theme, canAccessTab, canPerformAction
@@ -80,8 +80,34 @@ export const Management = () => {
   const [editingRole, setEditingRole] = useState<RoleDefinition | null>(null);
 
   const [formData, setFormData] = useState<Partial<SystemUser>>({
-    username: '', fullName: '', email: '', password: '', role: 'Registrar', status: 'Active', assignedFacultyId: ''
+    username: '', fullName: '', email: '', password: '', role: 'Registrar', status: 'Active', assignedFacultyId: '', allowedShiftIds: []
   });
+  const [isSyncingShifts, setIsSyncingShifts] = useState(false);
+
+  const academicsShifts = useMemo(() => {
+    return [...shifts].sort((a, b) => (a.startTime || '').localeCompare(b.startTime || ''));
+  }, [shifts]);
+
+  const formatShiftClock = (timeStr?: string) => {
+    if (!timeStr) return '--:--';
+    const [hStr, mStr] = timeStr.split(':');
+    const hours = Number(hStr);
+    const minutes = Number(mStr);
+    if (!Number.isFinite(hours) || !Number.isFinite(minutes)) return timeStr;
+    const ampm = hours >= 12 ? 'PM' : 'AM';
+    const hour12 = hours % 12 || 12;
+    return `${hour12}:${String(minutes).padStart(2, '0')} ${ampm}`;
+  };
+
+  useEffect(() => {
+    if (!isModalOpen) return;
+    let active = true;
+    setIsSyncingShifts(true);
+    Promise.resolve(refreshShifts()).finally(() => {
+      if (active) setIsSyncingShifts(false);
+    });
+    return () => { active = false; };
+  }, [isModalOpen]);
 
   const [roleFormData, setRoleFormData] = useState<Partial<RoleDefinition>>({
     name: '', capabilities: {}
@@ -405,15 +431,29 @@ export const Management = () => {
   const handleOpenAdd = () => {
     setEditingUser(null);
     const defaultRole = roleDefinitions[1] || roleDefinitions[0];
-    setFormData({ username: '', fullName: '', email: '', password: '', role: defaultRole.name, status: 'Active', assignedFacultyId: '' });
+    setFormData({ username: '', fullName: '', email: '', password: '', role: defaultRole.name, status: 'Active', assignedFacultyId: '', allowedShiftIds: [] });
     setIsModalOpen(true);
   };
 
   const handleOpenEdit = (e: React.MouseEvent, user: SystemUser) => {
     e.stopPropagation();
     setEditingUser(user);
-    setFormData(user);
+    setFormData({
+      ...user,
+      allowedShiftIds: Array.isArray(user.allowedShiftIds) ? [...user.allowedShiftIds] : []
+    });
     setIsModalOpen(true);
+  };
+
+  const toggleUserAllowedShift = (shiftId: string) => {
+    setFormData(prev => {
+      const current = Array.isArray(prev.allowedShiftIds) ? prev.allowedShiftIds : [];
+      const exists = current.includes(shiftId);
+      return {
+        ...prev,
+        allowedShiftIds: exists ? current.filter(id => id !== shiftId) : [...current, shiftId]
+      };
+    });
   };
 
   const toggleUserLock = (e: React.MouseEvent, user: SystemUser) => {
@@ -443,8 +483,15 @@ export const Management = () => {
 
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
-    if (editingUser) updateSystemUser({ ...editingUser, ...formData } as SystemUser);
-    else addSystemUser({ ...formData, id: crypto.randomUUID() } as SystemUser);
+    const validShiftIds = new Set(academicsShifts.map(s => s.id));
+    const normalizedAllowedShifts = Array.isArray(formData.allowedShiftIds)
+      ? formData.allowedShiftIds.filter(id => validShiftIds.has(id))
+      : [];
+    if (editingUser) {
+      updateSystemUser({ ...editingUser, ...formData, allowedShiftIds: normalizedAllowedShifts } as SystemUser);
+    } else {
+      addSystemUser({ ...formData, allowedShiftIds: normalizedAllowedShifts, id: crypto.randomUUID() } as SystemUser);
+    }
     setIsModalOpen(false);
   };
 
@@ -752,13 +799,29 @@ export const Management = () => {
                              </td>
                              <td className="px-6 py-5"><span className="text-[11px] font-mono font-black text-gray-500">@{user.username}</span></td>
                              <td className="px-6 py-5">
-                                <div className="flex flex-col gap-1">
+                                <div className="flex flex-col gap-1.5">
                                     <span className="inline-flex items-center gap-1.5 px-3 py-1 bg-gray-100 dark:bg-slate-700 rounded-lg text-[10px] font-black text-gray-500 uppercase tracking-widest border border-gray-200 dark:border-slate-600 w-fit">
                                        <Shield size={12} className="text-indigo-500" /> {formatRoleName(user.role)}
                                     </span>
                                     {user.assignedFacultyId && (
                                         <span className="text-[9px] font-bold text-indigo-600 dark:text-indigo-400 px-1">
                                             {faculties.find(f => f.id === user.assignedFacultyId)?.name}
+                                        </span>
+                                    )}
+                                    {Array.isArray(user.allowedShiftIds) && user.allowedShiftIds.length > 0 ? (
+                                        <div className="flex flex-wrap gap-1 px-0.5">
+                                          {shifts
+                                            .filter(s => user.allowedShiftIds!.includes(s.id))
+                                            .map(s => (
+                                              <span key={s.id} className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md text-[9px] font-bold bg-sky-50 dark:bg-sky-950/40 text-sky-700 dark:text-sky-300 border border-sky-200/80 dark:border-sky-800/60 tabular-nums">
+                                                <Clock size={10} />
+                                                {s.name} ({s.startTime}–{s.endTime})
+                                              </span>
+                                            ))}
+                                        </div>
+                                    ) : (
+                                        <span className="inline-flex items-center gap-1 px-1 text-[9px] font-bold text-slate-400 dark:text-slate-500">
+                                          <Clock size={10} /> {t('shiftUnrestrictedBadge')}
                                         </span>
                                     )}
                                 </div>
@@ -1830,6 +1893,126 @@ export const Management = () => {
                 {value: 'Disabled', label: t('statusDisabledExpungedOption')}
               ]} 
             />
+
+            {/* Allowed Work Shifts (Synced from Academics -> Shifts Tab) */}
+            <div className="p-4 rounded-2xl bg-slate-50/90 dark:bg-slate-900/50 border border-slate-200/80 dark:border-slate-700/80 space-y-3">
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <div className="flex flex-wrap items-center gap-2">
+                  <label className="text-[10px] font-black text-slate-700 dark:text-slate-200 uppercase tracking-widest flex items-center gap-2">
+                    <Clock size={14} className="text-[var(--color-primary)]" />
+                    <span>{t('allowedWorkShiftsHeader')}</span>
+                  </label>
+                  <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md text-[9px] font-bold bg-amber-50 dark:bg-amber-950/40 text-amber-700 dark:text-amber-300 border border-amber-200/80 dark:border-amber-800/60">
+                    {t('syncedFromAcademicsBadge', { n: academicsShifts.length })}
+                  </span>
+                </div>
+                <div className="flex flex-wrap items-center gap-2">
+                  <button
+                    type="button"
+                    disabled={isSyncingShifts}
+                    onClick={async () => {
+                      setIsSyncingShifts(true);
+                      try { await refreshShifts(); } finally { setIsSyncingShifts(false); }
+                    }}
+                    className="inline-flex items-center gap-1 text-[10px] font-black uppercase tracking-wider text-amber-700 dark:text-amber-300 bg-amber-50 dark:bg-amber-950/40 hover:bg-amber-100 dark:hover:bg-amber-900/50 border border-amber-200/80 dark:border-amber-800/50 rounded-lg px-2 py-1 transition-colors cursor-pointer disabled:opacity-50"
+                  >
+                    <RotateCcw size={11} className={isSyncingShifts ? 'animate-spin' : ''} />
+                    <span>{t('refreshShiftsBtn')}</span>
+                  </button>
+                  {academicsShifts.length > 0 && (
+                    <>
+                      <button
+                        type="button"
+                        onClick={() => setFormData(prev => ({ ...prev, allowedShiftIds: academicsShifts.map(s => s.id) }))}
+                        className="text-[10px] font-black uppercase tracking-wider text-indigo-600 dark:text-indigo-400 hover:underline px-1.5 py-0.5 cursor-pointer"
+                      >
+                        {t('selectAllShiftsBtn')}
+                      </button>
+                      <span className="text-slate-300 dark:text-slate-600">•</span>
+                      <button
+                        type="button"
+                        onClick={() => setFormData(prev => ({ ...prev, allowedShiftIds: [] }))}
+                        className="text-[10px] font-black uppercase tracking-wider text-slate-500 dark:text-slate-400 hover:text-slate-700 dark:hover:text-slate-200 hover:underline px-1.5 py-0.5 cursor-pointer"
+                      >
+                        {t('clearAllShiftsBtn')}
+                      </button>
+                    </>
+                  )}
+                </div>
+              </div>
+
+              <p className="text-[11px] font-medium text-slate-500 dark:text-slate-400 leading-relaxed">
+                {t('allowedWorkShiftsHint')}
+              </p>
+
+              {academicsShifts.length === 0 ? (
+                <div className="p-3 rounded-xl bg-white dark:bg-slate-800 border border-dashed border-slate-200 dark:border-slate-700 text-xs text-slate-500 dark:text-slate-400 text-center">
+                  {t('noShiftsDefinedNotice')}
+                </div>
+              ) : (
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+                  {academicsShifts.map(shift => {
+                    const isChecked = (formData.allowedShiftIds || []).includes(shift.id);
+                    const isActiveNow = isTimeWithinShift(shift);
+                    return (
+                      <label
+                        key={shift.id}
+                        className={`flex items-start gap-3 p-3 rounded-xl border cursor-pointer select-none transition-all ${
+                          isChecked
+                            ? 'bg-indigo-50/80 dark:bg-indigo-950/40 border-indigo-400 dark:border-indigo-600 shadow-2xs ring-1 ring-indigo-500/20'
+                            : 'bg-white dark:bg-slate-800 border-slate-200/80 dark:border-slate-700 hover:border-slate-300 dark:hover:border-slate-600'
+                        }`}
+                      >
+                        <input
+                          type="checkbox"
+                          className="sr-only"
+                          checked={isChecked}
+                          onChange={() => toggleUserAllowedShift(shift.id)}
+                        />
+                        <div
+                          className={`mt-0.5 w-5 h-5 rounded-lg border flex items-center justify-center shrink-0 transition-colors ${
+                            isChecked
+                              ? 'bg-indigo-600 border-indigo-600 text-white shadow-xs'
+                              : 'border-slate-300 dark:border-slate-600 bg-white dark:bg-slate-900 text-transparent'
+                          }`}
+                        >
+                          <Check size={12} strokeWidth={3} />
+                        </div>
+                        <div className="min-w-0 flex-1">
+                          <div className="flex items-center justify-between gap-1.5">
+                            <span className={`text-xs font-black truncate ${isChecked ? 'text-indigo-950 dark:text-white' : 'text-slate-800 dark:text-slate-200'}`}>
+                              {shift.name}
+                            </span>
+                            {isActiveNow && (
+                              <span className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded-md text-[9px] font-black uppercase bg-emerald-100 dark:bg-emerald-950/60 text-emerald-700 dark:text-emerald-300 shrink-0">
+                                <span className="w-1.5 h-1.5 rounded-full bg-emerald-500 animate-pulse" />
+                                {t('shiftActiveNowTag')}
+                              </span>
+                            )}
+                          </div>
+                          <p className="text-[11px] font-mono font-bold text-slate-600 dark:text-slate-300 mt-0.5 tabular-nums">
+                            {formatShiftClock(shift.startTime)} — {formatShiftClock(shift.endTime)}
+                          </p>
+                          <p className="text-[10px] font-mono text-slate-400 tabular-nums">
+                            ({shift.startTime} – {shift.endTime})
+                          </p>
+                        </div>
+                      </label>
+                    );
+                  })}
+                </div>
+              )}
+
+              {editingUser?.id === currentUser?.id &&
+                Array.isArray(formData.allowedShiftIds) &&
+                formData.allowedShiftIds.length > 0 &&
+                !academicsShifts.some(s => formData.allowedShiftIds!.includes(s.id) && isTimeWithinShift(s)) && (
+                  <div className="p-2.5 rounded-xl bg-amber-50 dark:bg-amber-950/40 border border-amber-200 dark:border-amber-800/60 flex items-start gap-2 text-[11px] font-semibold text-amber-800 dark:text-amber-300">
+                    <AlertTriangle size={14} className="shrink-0 mt-0.5" />
+                    <span>{t('outsideShiftWarningSelf')}</span>
+                  </div>
+                )}
+            </div>
             
             <div className={`pt-8 border-t dark:border-slate-700 flex ${isRTL ? 'flex-row-reverse' : ''} justify-end gap-3`}>
                <Button type="button" variant="ghost" onClick={() => setIsModalOpen(false)} className="rounded-xl px-10 h-12 text-[10px] font-black uppercase text-gray-400">{t('abortBtnLabel')}</Button>
@@ -1881,6 +2064,26 @@ export const Management = () => {
                         </p>
                      </div>
                   )}
+                  <div className="bg-sky-50/70 dark:bg-sky-950/20 p-4 rounded-2xl border border-sky-100 dark:border-sky-800/40 md:col-span-2">
+                     <p className="text-[10px] font-black text-sky-600 dark:text-sky-400 uppercase tracking-widest mb-1.5 flex items-center gap-1.5">
+                       <Clock size={12} /> {t('colAllowedShifts')}
+                     </p>
+                     {Array.isArray(viewingUser.allowedShiftIds) && viewingUser.allowedShiftIds.length > 0 ? (
+                       <div className="flex flex-wrap gap-2">
+                         {shifts
+                           .filter(s => viewingUser.allowedShiftIds!.includes(s.id))
+                           .map(s => (
+                             <span key={s.id} className="inline-flex items-center gap-1.5 px-3 py-1 rounded-xl text-xs font-bold bg-white dark:bg-slate-800 text-sky-800 dark:text-sky-200 border border-sky-200 dark:border-sky-800/60 shadow-2xs tabular-nums">
+                               <Clock size={12} className="text-sky-500" />
+                               <span>{s.name}</span>
+                               <span className="font-mono text-[11px] text-slate-500 dark:text-slate-400">({s.startTime} – {s.endTime})</span>
+                             </span>
+                           ))}
+                       </div>
+                     ) : (
+                       <p className="text-xs font-bold text-slate-600 dark:text-slate-300">{t('shiftUnrestrictedBadge')}</p>
+                     )}
+                  </div>
                </div>
 
                <div>

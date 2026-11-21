@@ -24,7 +24,10 @@ import {
   Briefcase,
   Wallet,
   Award,
-  Mail
+  Mail,
+  Play,
+  Square,
+  Clock
 } from 'lucide-react';
 import { DataProvider, useData } from './services/dataService';
 import { getInitialsAvatar } from './constants';
@@ -59,7 +62,8 @@ const LayoutContent = () => {
   const { 
     userProfile, isAuthenticated, logout, canAccessPage, 
     notifications, currentUser, t, theme, isLandingPageEnabled, 
-    universityInfo, addNotification, logAction 
+    universityInfo, addNotification, logAction,
+    activeUserShift, startUserShift, endUserShift
   } = useData();
 
   // Monitor user inactivity and automatically trigger logout after 15 minutes
@@ -114,7 +118,25 @@ const LayoutContent = () => {
   const [collapsedCategories, setCollapsedCategories] = useState<Record<string, boolean>>({});
   const [isUserMenuOpen, setIsUserMenuOpen] = useState(false);
   const [isOfflinePanelMinimized, setIsOfflinePanelMinimized] = useState(false);
+  const [shiftNow, setShiftNow] = useState<number>(() => Date.now());
   const userMenuRef = useRef<HTMLDivElement>(null);
+
+  useEffect(() => {
+    if (!activeUserShift || !isUserMenuOpen) return;
+    setShiftNow(Date.now());
+    const interval = setInterval(() => setShiftNow(Date.now()), 30000);
+    return () => clearInterval(interval);
+  }, [activeUserShift, isUserMenuOpen]);
+
+  const activeShiftElapsed = useMemo(() => {
+    if (!activeUserShift?.checkInTime) return '';
+    const startMs = new Date(activeUserShift.checkInTime).getTime();
+    if (!Number.isFinite(startMs)) return '';
+    const diffMins = Math.max(0, Math.floor((shiftNow - startMs) / 60000));
+    const hrs = Math.floor(diffMins / 60);
+    const mins = diffMins % 60;
+    return hrs > 0 ? `${hrs}h ${mins}m` : `${mins}m`;
+  }, [activeUserShift, shiftNow]);
 
   useEffect(() => {
     if (!isUserMenuOpen) return;
@@ -617,6 +639,46 @@ const LayoutContent = () => {
                          </span>
                        )}
                      </button>
+                   </div>
+
+                   {/* Staff Shift Check-In / Check-Out Control */}
+                   <div className="px-3 py-2.5 border-t border-gray-100 dark:border-slate-700/80 bg-slate-50/60 dark:bg-slate-900/30">
+                     <div className="flex items-center justify-between gap-2 mb-2 px-1">
+                       <div className="flex items-center gap-1.5 min-w-0">
+                         <span className={`w-2 h-2 rounded-full shrink-0 ${activeUserShift ? 'bg-emerald-500 animate-pulse' : 'bg-slate-300 dark:bg-slate-600'}`} />
+                         <span className="text-[10px] font-black uppercase tracking-wider text-slate-600 dark:text-slate-300 truncate">
+                           {activeUserShift ? (t('shiftActiveLabel') || 'Shift Active') : (t('shiftNotStarted') || 'Not clocked in yet')}
+                         </span>
+                       </div>
+                       {activeUserShift && (
+                         <span className="inline-flex items-center gap-1 text-[10px] font-mono font-bold text-emerald-600 dark:text-emerald-400 shrink-0">
+                           <Clock size={11} />
+                           {new Date(activeUserShift.checkInTime).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}
+                           {activeShiftElapsed ? ` (${activeShiftElapsed})` : ''}
+                         </span>
+                       )}
+                     </div>
+                     {activeUserShift ? (
+                       <button
+                         type="button"
+                         role="menuitem"
+                         onClick={() => endUserShift()}
+                         className="w-full flex items-center justify-center gap-2 px-4 py-2.5 rounded-2xl bg-amber-50 dark:bg-amber-950/40 text-amber-700 dark:text-amber-300 hover:bg-amber-100 dark:hover:bg-amber-900/50 border border-amber-200/80 dark:border-amber-800/50 font-black text-xs uppercase tracking-wider transition-all cursor-pointer active:scale-[0.99]"
+                       >
+                         <Square size={14} className="fill-current" />
+                         <span>{t('endShiftBtn') || 'End Shift'}</span>
+                       </button>
+                     ) : (
+                       <button
+                         type="button"
+                         role="menuitem"
+                         onClick={() => startUserShift()}
+                         className="w-full flex items-center justify-center gap-2 px-4 py-2.5 rounded-2xl bg-emerald-50 dark:bg-emerald-950/40 text-emerald-700 dark:text-emerald-300 hover:bg-emerald-100 dark:hover:bg-emerald-900/50 border border-emerald-200/80 dark:border-emerald-800/50 font-black text-xs uppercase tracking-wider transition-all cursor-pointer active:scale-[0.99]"
+                       >
+                         <Play size={14} className="fill-current" />
+                         <span>{t('startShiftBtn') || 'Start Shift'}</span>
+                       </button>
+                     )}
                    </div>
 
                    {/* Sign Out Action */}

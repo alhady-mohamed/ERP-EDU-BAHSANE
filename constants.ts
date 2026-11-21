@@ -23,7 +23,7 @@ export const SYSTEM_PAGES = [
   { id: 'dashboard', label: 'Dashboard', tabs: ['Summary'] },
   { id: 'students', label: 'Students', tabs: ['Registry', 'New Admission', 'Bulk Admission'] },
   { id: 'instructors', label: 'Instructors', tabs: ['Registry', 'New Appointment', 'Bulk Sync'] },
-  { id: 'hr', label: 'Human Resources', tabs: ['Dashboard', 'Employees', 'Leave Management', 'Recruitment', 'Payroll'] },
+  { id: 'hr', label: 'Human Resources', tabs: ['Dashboard', 'Employees', 'Attendance', 'Leave Management', 'Recruitment', 'Payroll'] },
   { id: 'courses', label: 'Courses', tabs: ['Catalog', 'New Module', 'Bulk Sync'] },
   { id: 'academics', label: 'Academics', tabs: ['Faculties', 'Classes', 'Facilities', 'Shifts'] },
   { id: 'exams', label: 'Exams', tabs: ['Registry', 'Schedule', 'Transcript History', 'Bulk Sync'] },
@@ -77,7 +77,7 @@ export const INITIAL_ROLE_DEFINITIONS: RoleDefinition[] = [
     name: 'HR Manager', 
     capabilities: {
       'dashboard': ['Summary'],
-      'hr': ['Dashboard', 'Employees', 'Leave Management', 'Recruitment', 'Payroll'],
+      'hr': ['Dashboard', 'Employees', 'Attendance', 'Leave Management', 'Recruitment', 'Payroll'],
       'instructors': ['Registry', 'New Appointment']
     }
   }

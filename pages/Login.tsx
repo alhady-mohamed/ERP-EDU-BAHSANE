@@ -77,6 +77,9 @@ export const Login: React.FC<LoginProps> = ({ onBack }) => {
       supportDesc: 'Haddii aad dhibaato kala kulanto gelitaanka, la xiriir Waaxda IT-ga ama Maamulka Jaamacadda.',
       close: 'Xidh',
       errorInvalid: 'Magaca ama furaha sirta ah ma saxna. Fadlan hubi oo dib u tijaabi.',
+      errorLocked: 'Koontadan waa la xiray (Locked). Fadlan la xiriir Maamulka Nidaamka.',
+      errorDisabled: 'Koontadan waa la joojiyay (Disabled).',
+      errorOutsideShift: 'Gelitaanka waa la diiday! Nidaamka masoo gali kartid xilligan. Fadlan soo gal kaliya saacadaha shift-ka laguu cayimay:',
       errorSystem: 'Khalad farsamo ayaa dhacay. Fadlan dib u tijaabi daqiiqado kadib.',
       autoFilledNotice: 'Xogta tijaabada si toos ah ayaa loo geliyay!'
     },
@@ -116,6 +119,9 @@ export const Login: React.FC<LoginProps> = ({ onBack }) => {
       supportDesc: 'If you have forgotten your password or username, contact the University Systems Administrator.',
       close: 'Close',
       errorInvalid: 'Incorrect username or password. Please check and try again.',
+      errorLocked: 'This account is locked. Please contact your System Administrator.',
+      errorDisabled: 'This account has been disabled.',
+      errorOutsideShift: 'Access denied outside your assigned shift hours. You can only sign in during:',
       errorSystem: 'A connection error occurred. Please try again in a moment.',
       autoFilledNotice: 'Demo credentials loaded!'
     },
@@ -155,6 +161,9 @@ export const Login: React.FC<LoginProps> = ({ onBack }) => {
       supportDesc: 'إذا واجهت أي صعوبة في الدخول، يرجى التواصل مع عمادة تقنية المعلومات بالجامعة.',
       close: 'إغلاق',
       errorInvalid: 'اسم المستخدم أو كلمة المرور غير صحيحة. يرجى المحاولة مرة أخرى.',
+      errorLocked: 'تم قفل هذا الحساب. يرجى التواصل مع مسؤول النظام.',
+      errorDisabled: 'تم تعطيل هذا الحساب.',
+      errorOutsideShift: 'غير مسموح بالدخول خارج أوقات الوردية المخصصة لك. يمكنك تسجيل الدخول فقط خلال:',
       errorSystem: 'حدث خطأ في الاتصال، يرجى المحاولة لاحقاً.',
       autoFilledNotice: 'تم ملء بيانات الدخول التجريبية!'
     },
@@ -194,6 +203,9 @@ export const Login: React.FC<LoginProps> = ({ onBack }) => {
       supportDesc: 'የመግቢያ ችግር ካጋጠመዎት እባክዎ የዩኒቨርሲቲውን የIT ክፍል ያነጋግሩ።',
       close: 'ዝጋ',
       errorInvalid: 'የተሳሳተ የተጠቃሚ ስም ወይም የይለፍ ቃል። እባክዎ እንደገና ይሞክሩ።',
+      errorLocked: 'ይህ መለያ ተቆልፏል። እባክዎ የሲስተም አስተዳዳሪውን ያነጋግሩ።',
+      errorDisabled: 'ይህ መለያ ተሰናክሏል።',
+      errorOutsideShift: 'ከተመደበልዎ የፈረቃ ሰዓት ውጭ መግባት አይችሉም። መግባት የሚችሉት በዚህ ሰዓት ብቻ ነው፡',
       errorSystem: 'የስርዓት ስህተት ተከስቷል። እባክዎ ትንሽ ቆይተው እንደገና ይሞክሩ።',
       autoFilledNotice: 'የሙከራ መረጃ ተሞልቷል!'
     }
@@ -207,9 +219,17 @@ export const Login: React.FC<LoginProps> = ({ onBack }) => {
     setError('');
     
     try {
-      const success = await login(username, password);
-      if (!success) {
-        setError(curr.errorInvalid);
+      const result = await login(username, password);
+      if (!result.success) {
+        if (result.reason === 'outside_shift') {
+          setError(`${curr.errorOutsideShift} ${result.allowedShiftsLabel || ''}`.trim());
+        } else if (result.reason === 'locked') {
+          setError(curr.errorLocked);
+        } else if (result.reason === 'disabled') {
+          setError(curr.errorDisabled);
+        } else {
+          setError(curr.errorInvalid);
+        }
       }
     } catch {
       setError(curr.errorSystem);
