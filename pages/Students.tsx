@@ -17,7 +17,7 @@ export const Students = () => {
   const { 
     students, addStudent, updateStudent, requestDeletion, faculties, instructors, 
     calculateStudentLevel, behaviorRecords, addBehaviorRecord, deleteBehaviorRecord, 
-    examResults, exams, classes, updateClass, t, theme,
+    examResults, exams, classes, updateClass, assignedFaculty, isFacultyScoped, t, theme,
     canAccessTab, canPerformAction
   } = useData();
 
@@ -213,7 +213,7 @@ export const Students = () => {
     setEditingStudent(null);
     setSelectedClassId('');
     setFormData({ 
-        firstName: '', lastName: '', email: '', faculty: '', program: '', 
+        firstName: '', lastName: '', email: '', faculty: (isFacultyScoped && assignedFaculty) ? assignedFaculty.name : '', program: '', 
         enrollmentDate: new Date().toISOString().split('T')[0], 
         status: 'Active', tuitionFee: 0, year: 1, semester: 1 
     });
@@ -469,6 +469,12 @@ export const Students = () => {
                 <span className="inline-flex items-center px-2.5 py-0.5 rounded-lg text-[11px] font-black tabular-nums bg-slate-100 dark:bg-slate-700/80 text-slate-700 dark:text-slate-200 border border-slate-200/80 dark:border-slate-600/70">
                   {filteredStudents.length}
                 </span>
+                {isFacultyScoped && assignedFaculty && (
+                  <span className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-lg text-[10px] font-black uppercase tracking-wider bg-indigo-50 dark:bg-indigo-900/30 text-indigo-700 dark:text-indigo-300 border border-indigo-200/80 dark:border-indigo-700/60">
+                    <ShieldCheck size={12} />
+                    <span>{assignedFaculty.name}</span>
+                  </span>
+                )}
               </div>
               <p className="text-xs sm:text-sm text-slate-500 dark:text-slate-400 font-medium mt-0.5">
                 {t('studentRegistrySub')}
@@ -866,7 +872,7 @@ export const Students = () => {
            </div>
            <Input label={t('emailAddress')} type="email" required value={formData.email} onChange={e => setFormData({...formData, email: e.target.value})} />
            <div className="grid grid-cols-2 gap-4">
-              <Select label={t('faculty')} required value={formData.faculty} onChange={e => setFormData({...formData, faculty: e.target.value, program: ''})} options={[{value:'', label: isRTL ? 'اختر الكلية...' : 'Select...'}, ...uniqueFaculties.map(f => ({value: f.name, label: f.name}))]} />
+              <Select label={t('faculty')} required disabled={Boolean(isFacultyScoped && assignedFaculty)} value={formData.faculty} onChange={e => setFormData({...formData, faculty: e.target.value, program: ''})} options={[{value:'', label: isRTL ? 'اختر الكلية...' : 'Select...'}, ...uniqueFaculties.map(f => ({value: f.name, label: f.name}))]} />
               <Select label={isRTL ? 'التخصص الأكاديمي' : 'Program'} required disabled={!formData.faculty} value={formData.program} onChange={e => setFormData({...formData, program: e.target.value})} options={[{value:'', label: isRTL ? 'اختر التخصص...' : 'Select...'}, ...availableProgramsForForm.map(p => ({value: p.name, label: p.name}))]} />
            </div>
            <div className="grid grid-cols-2 gap-4">
@@ -1237,8 +1243,19 @@ export const Students = () => {
                            const parts = line.split(/[,\t]/).map(s => s.trim());
                            if (parts.length < 5) return { valid: false, raw: line, message: isRTL ? 'حقول ناقصة' : 'Missing fields' };
                            const [f, l, e, fac, prog, yr, sem, fee] = parts;
-                           const facMatch = faculties.find(f => f.name.toLowerCase() === fac.toLowerCase());
-                           if (!facMatch) return { valid: false, raw: line, message: isRTL ? `الكلية "${fac}" غير موجودة` : `Faculty "${fac}" not found` };
+                           if (isFacultyScoped && !assignedFaculty) {
+                             return { valid: false, raw: line, message: isRTL ? 'لم يتم تعيين كلية لهذا الحساب' : 'No assigned faculty jurisdiction configured' };
+                           }
+                           const facMatch = faculties.find(item => item.name.toLowerCase() === fac.toLowerCase() || (item.code || '').toLowerCase() === fac.toLowerCase());
+                           if (!facMatch) {
+                             return {
+                               valid: false,
+                               raw: line,
+                               message: (isFacultyScoped && assignedFaculty)
+                                 ? (isRTL ? `الكلية "${fac}" خارج نطاق صلاحياتك (${assignedFaculty.name})` : `Faculty "${fac}" is outside your jurisdiction (${assignedFaculty.name})`)
+                                 : (isRTL ? `الكلية "${fac}" غير موجودة` : `Faculty "${fac}" not found`)
+                             };
+                           }
                            return { valid: true, data: { firstName: f, lastName: l, email: e, faculty: facMatch.name, program: prog, year: parseInt(yr)||1, semester: parseInt(sem)||1, grade: 'Undergraduate', enrollmentDate: new Date().toISOString().split('T')[0], status: 'Active', tuitionFee: parseFloat(fee)||0 }, raw: line };
                         }).filter(Boolean);
                         setParsedImportResults(results);

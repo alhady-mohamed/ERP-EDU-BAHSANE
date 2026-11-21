@@ -1804,12 +1804,13 @@ export const Management = () => {
             </div>
             
             {/* Faculty Head Assignment Logic */}
-            {formData.role === 'Faculty Head' && (
+            {(formData.role || '').trim().toLowerCase().includes('faculty head') && (
                 <div className="p-4 bg-indigo-50 dark:bg-indigo-900/20 rounded-2xl border border-indigo-100 dark:border-indigo-800 space-y-2 animate-in slide-in-from-top-2">
                     <label className="text-[10px] font-black text-indigo-600 dark:text-indigo-400 uppercase tracking-widest flex items-center gap-2">
                         <Shield size={14} /> {t('assignedFacultyJurisdictionHeader')}
                     </label>
                     <Select 
+                        required
                         value={formData.assignedFacultyId || ''} 
                         onChange={e => setFormData({...formData, assignedFacultyId: e.target.value})} 
                         options={[{value: '', label: t('selectFacultyOptionPrompt')}, ...faculties.map(f => ({value: f.id, label: f.name}))]} 

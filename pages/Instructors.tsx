@@ -48,7 +48,7 @@ import { jsPDF } from 'jspdf';
 import autoTable from 'jspdf-autotable';
 
 export const Instructors = () => {
-  const { instructors, addInstructor, updateInstructor, requestDeletion, faculties, logAction, t, theme, canAccessTab, canPerformAction } = useData();
+  const { instructors, addInstructor, updateInstructor, requestDeletion, faculties, logAction, t, theme, canAccessTab, canPerformAction, assignedFaculty, isFacultyScoped } = useData();
   const isRTL = theme.language === 'ar';
 
   const canViewRegistry = canAccessTab('instructors', 'Registry');
@@ -142,7 +142,18 @@ export const Instructors = () => {
 
   const handleOpenAdd = () => {
     setEditingId(null);
-    setFormData({ firstName: '', lastName: '', email: '', subject: '', faculty: '', program: '', phone: '', status: 'Active', salary: 0, avatarUrl: '' });
+    setFormData({
+      firstName: '',
+      lastName: '',
+      email: '',
+      subject: '',
+      faculty: (isFacultyScoped && assignedFaculty) ? assignedFaculty.name : '',
+      program: '',
+      phone: '',
+      status: 'Active',
+      salary: 0,
+      avatarUrl: ''
+    });
     setIsModalOpen(true);
   };
 
@@ -226,8 +237,25 @@ export const Instructors = () => {
         return { valid: false, raw: line, message: 'Malformed Email identifier' };
       }
 
-      const facultyMatch = faculties.find(f => f.name.toLowerCase() === (facultyName?.toLowerCase() || ''));
-      
+      let resolvedFacultyName = '';
+      if (isFacultyScoped) {
+        if (!assignedFaculty) {
+          return { valid: false, raw: line, message: 'No assigned faculty jurisdiction configured for your account' };
+        }
+        const cleanFac = (facultyName || '').trim().toLowerCase();
+        if (
+          cleanFac &&
+          cleanFac !== (assignedFaculty.name || '').trim().toLowerCase() &&
+          cleanFac !== (assignedFaculty.code || '').trim().toLowerCase()
+        ) {
+          return { valid: false, raw: line, message: `Faculty "${facultyName}" is outside your jurisdiction (${assignedFaculty.name})` };
+        }
+        resolvedFacultyName = assignedFaculty.name;
+      } else {
+        const facultyMatch = faculties.find(f => f.name.toLowerCase() === (facultyName?.toLowerCase() || ''));
+        resolvedFacultyName = facultyMatch?.name || 'General Faculty';
+      }
+
       return {
         valid: true,
         data: { 
@@ -235,7 +263,7 @@ export const Instructors = () => {
           lastName, 
           email, 
           subject: subject || 'General Instruction', 
-          faculty: facultyMatch?.name || 'General Faculty', 
+          faculty: resolvedFacultyName, 
           program: programName || 'Not Assigned', 
           phone: phone || '', 
           status: 'Active',
@@ -397,6 +425,12 @@ export const Instructors = () => {
                 <span className="inline-flex items-center px-2.5 py-0.5 rounded-lg text-[11px] font-black tabular-nums bg-slate-100 dark:bg-slate-700/80 text-slate-700 dark:text-slate-200 border border-slate-200/80 dark:border-slate-600/70">
                   {filteredList.length}
                 </span>
+                {isFacultyScoped && assignedFaculty && (
+                  <span className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-lg text-[10px] font-black uppercase tracking-wider bg-indigo-50 dark:bg-indigo-900/30 text-indigo-700 dark:text-indigo-300 border border-indigo-200/80 dark:border-indigo-700/60">
+                    <ShieldCheck size={12} />
+                    <span>{assignedFaculty.name}</span>
+                  </span>
+                )}
               </div>
               <p className="text-xs sm:text-sm text-slate-500 dark:text-slate-400 font-medium mt-0.5">
                 {t('personnelRegistrySub')}
@@ -1119,7 +1153,7 @@ export const Instructors = () => {
             </div>
             <Input label={t('institutionalEmail')} type="email" required value={formData.email} onChange={e => setFormData({...formData, email: e.target.value})} />
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                <Select label={t('institutionalFacultyField')} required value={formData.faculty} onChange={e => setFormData({...formData, faculty: e.target.value, program: ''})} options={[{ value: '', label: t('allFaculties') }, ...faculties.map(f => ({ value: f.name, label: f.name }))]} />
+                <Select label={t('institutionalFacultyField')} required disabled={Boolean(isFacultyScoped && assignedFaculty)} value={formData.faculty} onChange={e => setFormData({...formData, faculty: e.target.value, program: ''})} options={[{ value: '', label: t('allFaculties') }, ...faculties.map(f => ({ value: f.name, label: f.name }))]} />
                 <Select label={t('unitDepartment')} required value={formData.program} onChange={e => setFormData({...formData, program: e.target.value})} disabled={!formData.faculty} options={[{ value: '', label: t('allPrograms') }, ...(faculties.find(f => f.name === formData.faculty)?.programs.map(p => ({value: p.name, label: p.name})) || [])]} />
             </div>
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">

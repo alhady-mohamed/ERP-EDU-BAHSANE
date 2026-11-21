@@ -14,7 +14,7 @@ import { jsPDF } from 'jspdf';
 import autoTable from 'jspdf-autotable';
 
 export const Courses = () => {
-  const { courses, addCourse, updateCourse, requestDeletion, faculties, instructors, rooms, classes, students, theme, t } = useData();
+  const { courses, addCourse, updateCourse, requestDeletion, faculties, instructors, rooms, classes, students, assignedFaculty, isFacultyScoped, theme, t } = useData();
   const isRTL = theme.language === 'ar';
   const isSomali = theme.language === 'so';
 
@@ -117,7 +117,7 @@ export const Courses = () => {
 
   const handleOpenAdd = () => {
     setEditingCourse(null);
-    setFormData({ name: '', code: '', faculty: '', program: '', credits: 3, description: '', year: 1, semester: 1, instructorIds: [], roomIds: [] });
+    setFormData({ name: '', code: '', faculty: (isFacultyScoped && assignedFaculty) ? assignedFaculty.name : '', program: '', credits: 3, description: '', year: 1, semester: 1, instructorIds: [], roomIds: [] });
     setIsModalOpen(true);
   };
 
@@ -184,11 +184,13 @@ export const Courses = () => {
         message: isRTL ? 'اسم أو رمز المقرر مفقود' : 'Missing Module Name or Code' 
       };
       
-      const facMatch = faculties.find(f => f.name.toLowerCase() === facultyName.toLowerCase());
+      const facMatch = faculties.find(f => f.name.toLowerCase() === facultyName.toLowerCase() || (f.code || '').toLowerCase() === facultyName.toLowerCase());
       if (!facMatch) return { 
         valid: false, 
         raw: line, 
-        message: isRTL ? `الكلية "${facultyName}" غير موجودة بالسجل` : `Faculty "${facultyName}" not found in registry` 
+        message: (isFacultyScoped && assignedFaculty)
+          ? (isRTL ? `الكلية "${facultyName}" خارج نطاق صلاحياتك (${assignedFaculty.name})` : `Faculty "${facultyName}" is outside your jurisdiction (${assignedFaculty.name})`)
+          : (isRTL ? `الكلية "${facultyName}" غير موجودة بالسجل` : `Faculty "${facultyName}" not found in registry`)
       };
       
       const progMatch = facMatch.programs.find(p => p.name.toLowerCase() === programName.toLowerCase());
@@ -349,6 +351,12 @@ export const Courses = () => {
                 <span className="inline-flex items-center px-2.5 py-0.5 rounded-lg text-[11px] font-black tabular-nums bg-slate-100 dark:bg-slate-700/80 text-slate-700 dark:text-slate-200 border border-slate-200/80 dark:border-slate-600/70">
                   {filteredCourses.length}
                 </span>
+                {isFacultyScoped && assignedFaculty && (
+                  <span className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-lg text-[10px] font-black uppercase tracking-wider bg-indigo-50 dark:bg-indigo-900/30 text-indigo-700 dark:text-indigo-300 border border-indigo-200/80 dark:border-indigo-700/60">
+                    <ShieldCheck size={12} />
+                    <span>{assignedFaculty.name}</span>
+                  </span>
+                )}
               </div>
               <p className="text-xs sm:text-sm text-slate-500 dark:text-slate-400 font-medium mt-0.5">
                 {t('academicCatalogSub')}
@@ -848,7 +856,12 @@ export const Courses = () => {
                checked={formData.isGeneral || false} 
                onChange={e => {
                  const checked = e.target.checked;
-                 setFormData({...formData, isGeneral: checked, faculty: checked ? 'All' : '', program: checked ? 'All' : ''});
+                 setFormData({
+                   ...formData,
+                   isGeneral: checked,
+                   faculty: checked ? 'All' : ((isFacultyScoped && assignedFaculty) ? assignedFaculty.name : ''),
+                   program: checked ? 'All' : ''
+                 });
                }} 
                className="w-5 h-5 text-indigo-600 rounded border-gray-300 focus:ring-indigo-500 bg-white dark:bg-slate-900" 
             />
@@ -863,6 +876,7 @@ export const Courses = () => {
                <Select 
                   label={t('primaryFaculty')} 
                   required={!formData.isGeneral}
+                  disabled={Boolean(isFacultyScoped && assignedFaculty)}
                   value={formData.faculty} 
                   onChange={e => setFormData({...formData, faculty: e.target.value, program: ''})} 
                   options={[{ value: '', label: t('selectFacultyPrompt') }, ...faculties.map(f => ({ value: f.name, label: f.name }))]} 

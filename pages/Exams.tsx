@@ -20,6 +20,7 @@ export const Exams = () => {
     addExam, updateExam, requestDeletion, faculties, 
     addExamResult, updateExamResult, courses,
     classes, updateClass, shifts, universityInfo,
+    assignedFaculty, isFacultyScoped,
     theme, t
   } = useData();
 
@@ -71,7 +72,7 @@ export const Exams = () => {
 
   const handleOpenAdd = () => {
     setEditingExam(null);
-    setFormData({ subject: '', date: '', durationMinutes: 60, totalMarks: 100, instructorId: '', faculty: '', program: '', year: 1, semester: 1, classId: '', courseId: '', shiftId: '' });
+    setFormData({ subject: '', date: '', durationMinutes: 60, totalMarks: 100, instructorId: '', faculty: (isFacultyScoped && assignedFaculty) ? assignedFaculty.name : '', program: '', year: 1, semester: 1, classId: '', courseId: '', shiftId: '' });
     setDurationUnit('min');
     setIsModalOpen(true);
   };
@@ -505,8 +506,16 @@ export const Exams = () => {
       const parts = line.split(/[,\t]/).map(s => s.trim().replace(/^["']|["']$/g, ''));
       if (parts.length < 5) return { valid: false, raw: line, message: 'Invalid format' };
       const [subject, date, dur, marks, facName, progName, yr, sem] = parts;
-      const facMatch = faculties.find(f => f.name.toLowerCase() === (facName || '').toLowerCase());
-      if (!facMatch) return { valid: false, raw: line, message: `Faculty "${facName}" not in registry` };
+      const facMatch = faculties.find(f => f.name.toLowerCase() === (facName || '').toLowerCase() || (f.code || '').toLowerCase() === (facName || '').toLowerCase());
+      if (!facMatch) {
+        return {
+          valid: false,
+          raw: line,
+          message: (isFacultyScoped && assignedFaculty)
+            ? `Faculty "${facName}" is outside your jurisdiction (${assignedFaculty.name})`
+            : `Faculty "${facName}" not in registry`
+        };
+      }
       return {
         valid: true,
         data: { 
@@ -586,6 +595,12 @@ export const Exams = () => {
                 <span className="inline-flex items-center px-2.5 py-0.5 rounded-lg text-[11px] font-black tabular-nums bg-slate-100 dark:bg-slate-700/80 text-slate-700 dark:text-slate-200 border border-slate-200/80 dark:border-slate-600/70">
                   {filteredExams.length}
                 </span>
+                {isFacultyScoped && assignedFaculty && (
+                  <span className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-lg text-[10px] font-black uppercase tracking-wider bg-indigo-50 dark:bg-indigo-900/30 text-indigo-700 dark:text-indigo-300 border border-indigo-200/80 dark:border-indigo-700/60">
+                    <ShieldCheck size={12} />
+                    <span>{assignedFaculty.name}</span>
+                  </span>
+                )}
               </div>
               <p className="text-xs sm:text-sm text-slate-500 dark:text-slate-400 font-medium mt-0.5">
                 {t('assessmentRegistrySub') || "Schedule evaluations and record institutional performance"}
@@ -1493,6 +1508,7 @@ export const Exams = () => {
              <Select 
                label={t('selectFaculty') || "Faculty"} 
                required 
+               disabled={Boolean(isFacultyScoped && assignedFaculty)}
                value={formData.faculty} 
                onChange={e => setFormData({...formData, faculty: e.target.value, program: ''})} 
                options={[{ value: '', label: t('selectFacultyPrompt') || 'Select Domain...' }, ...faculties.map(f => ({ value: f.name, label: f.name }))]} 

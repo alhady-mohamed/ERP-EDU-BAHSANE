@@ -57,7 +57,8 @@ export const Academics = () => {
     shifts, addShift, updateShift, deleteShift,
     instructors,
     classes, addClass, updateClass, deleteClass,
-    students, requestDeletion, courses, attendance, currentUser,
+    students, requestDeletion, courses, attendance, currentUser, universityInfo,
+    assignedFaculty, isFacultyScoped,
     theme, t, canAccessTab, canPerformAction
   } = useData();
 
@@ -207,7 +208,7 @@ export const Academics = () => {
     if (activeTab === 'faculties') setFacFormData({ name: '', code: '', dean: '', budget: 0, programs: [] });
     if (activeTab === 'facilities') setRoomFormData({ name: '', capacity: 30, type: 'Classroom', building: '' });
     if (activeTab === 'shifts') setShiftFormData({ name: '', startTime: '08:00', endTime: '16:00' });
-    if (activeTab === 'classes') setClassFormData({ name: '', faculty: '', program: '', year: 1, semester: 1, startDate: new Date().toISOString().split('T')[0], instructorId: '', shiftId: '', roomId: '', status: 'Active', courseIds: [], studentIds: [] });
+    if (activeTab === 'classes') setClassFormData({ name: '', faculty: (isFacultyScoped && assignedFaculty) ? assignedFaculty.name : '', program: '', year: 1, semester: 1, startDate: new Date().toISOString().split('T')[0], instructorId: '', shiftId: '', roomId: '', status: 'Active', courseIds: [], studentIds: [] });
     setIsModalOpen(true);
   };
 
@@ -302,6 +303,9 @@ export const Academics = () => {
       const parts = line.split(/[,\t]/).map(s => s.trim().replace(/^["']|["']$/g, ''));
       
       if (activeTab === 'faculties') {
+        if (isFacultyScoped) {
+          return { valid: false, raw: line, message: 'Faculty import is restricted to your assigned faculty jurisdiction' };
+        }
         if (parts.length < 3) return { valid: false, raw: line, message: 'Minimum 3 columns required' };
         const [name, code, dean, budgetStr, programsStr] = parts;
         let programs: Program[] = [];
@@ -317,8 +321,19 @@ export const Academics = () => {
       if (activeTab === 'classes') {
          if (parts.length < 5) return { valid: false, raw: line, message: 'Identity block missing fields' };
          const [name, facultyName, programName, yearStr, semStr] = parts;
-         const facultyMatch = faculties.find(f => f.name.toLowerCase() === facultyName.toLowerCase());
-         if (!facultyMatch) return { valid: false, raw: line, message: `Faculty "${facultyName}" not found` };
+         if (isFacultyScoped && !assignedFaculty) {
+           return { valid: false, raw: line, message: 'No assigned faculty jurisdiction configured for your account' };
+         }
+         const facultyMatch = faculties.find(f => f.name.toLowerCase() === facultyName.toLowerCase() || (f.code || '').toLowerCase() === facultyName.toLowerCase());
+         if (!facultyMatch) {
+           return {
+             valid: false,
+             raw: line,
+             message: (isFacultyScoped && assignedFaculty)
+               ? `Faculty "${facultyName}" is outside your jurisdiction (${assignedFaculty.name})`
+               : `Faculty "${facultyName}" not found`
+           };
+         }
          return { valid: true, data: { name, faculty: facultyMatch.name, program: programName, year: parseInt(yearStr)||1, semester: parseInt(semStr)||1, startDate: new Date().toISOString().split('T')[0], instructorId: '', roomId: '', shiftId: '', studentIds: [], courseIds: [], status: 'Active' }, raw: line };
       }
 
@@ -458,14 +473,150 @@ export const Academics = () => {
     setIsExportMenuOpen(false);
   };
 
+  const exportFacultyProfileCSV = (fac: Faculty) => {
+    const facClasses = classes.filter(c => c.faculty === fac.name);
+    const facInstructors = instructors.filter(i => i.faculty === fac.name);
+    const facStudents = students.filter(s => s.faculty === fac.name);
+    const escapeCsv = (val: unknown) => `"${String(val ?? '').replace(/"/g, '""')}"`;
+
+    const lines: string[] = [];
+    lines.push(['FACULTY PROFILE SUMMARY', fac.name].map(escapeCsv).join(','));
+    lines.push(['Code', fac.code || 'N/A', 'Appointed Dean', fac.dean || 'N/A', 'Budget', `$${(fac.budget || 0).toLocaleString()}`].map(escapeCsv).join(','));
+    lines.push(['Programs', fac.programs.length, 'Classes', facClasses.length, 'Instructors', facInstructors.length, 'Students', facStudents.length].map(escapeCsv).join(','));
+    lines.push('');
+
+    lines.push(['ACADEMIC PROGRAMS', 'Duration (Years)', 'Semesters/Year'].map(escapeCsv).join(','));
+    if (fac.programs.length > 0) {
+      fac.programs.forEach(p => lines.push([p.name, p.durationYears, p.semestersPerYear].map(escapeCsv).join(',')));
+    } else {
+      lines.push(['No programs defined'].map(escapeCsv).join(','));
+    }
+    lines.push('');
+
+    lines.push(['FACULTY CLASSES', 'Program', 'Level', 'Enrolled Students', 'Status'].map(escapeCsv).join(','));
+    if (facClasses.length > 0) {
+      facClasses.forEach(c => lines.push([c.name, c.program, `Y${c.year} S${c.semester}`, c.studentIds.length, c.status || 'Active'].map(escapeCsv).join(',')));
+    } else {
+      lines.push(['No classes found'].map(escapeCsv).join(','));
+    }
+    lines.push('');
+
+    lines.push(['FACULTY INSTRUCTORS', 'Email', 'Subject', 'Program', 'Status'].map(escapeCsv).join(','));
+    if (facInstructors.length > 0) {
+      facInstructors.forEach(i => lines.push([`${i.firstName} ${i.lastName}`, i.email, i.subject, i.program || '', i.status].map(escapeCsv).join(',')));
+    } else {
+      lines.push(['No instructors found'].map(escapeCsv).join(','));
+    }
+    lines.push('');
+
+    lines.push(['FACULTY STUDENTS', 'Student ID', 'Email', 'Program', 'Level', 'Status'].map(escapeCsv).join(','));
+    if (facStudents.length > 0) {
+      facStudents.forEach(s => lines.push([`${s.firstName} ${s.lastName}`, s.studentId, s.email, s.program, `Y${s.year} S${s.semester}`, s.status].map(escapeCsv).join(',')));
+    } else {
+      lines.push(['No students found'].map(escapeCsv).join(','));
+    }
+
+    const blob = new Blob(['\uFEFF' + lines.join('\n')], { type: 'text/csv;charset=utf-8;' });
+    const link = document.createElement('a');
+    const safeName = (fac.name || 'faculty').replace(/[^a-zA-Z0-9_-]+/g, '_');
+    link.href = URL.createObjectURL(blob);
+    link.download = `Faculty_Profile_${safeName}_${new Date().toISOString().split('T')[0]}.csv`;
+    link.click();
+  };
+
+  const exportFacultyProfilePDF = (fac: Faculty) => {
+    const facClasses = classes.filter(c => c.faculty === fac.name);
+    const facInstructors = instructors.filter(i => i.faculty === fac.name);
+    const facStudents = students.filter(s => s.faculty === fac.name);
+
+    const doc = new jsPDF('portrait');
+    doc.setFillColor(49, 46, 129);
+    doc.rect(0, 0, 210, 40, 'F');
+    doc.setTextColor(255, 255, 255);
+    doc.setFontSize(18);
+    doc.setFont('helvetica', 'bold');
+    doc.text(`${universityInfo?.name || 'EduBahsane'} — Faculty Profile`, 14, 16);
+    doc.setFontSize(13);
+    doc.text(`${fac.name} (${fac.code || 'N/A'})`, 14, 25);
+    doc.setFontSize(9);
+    doc.setFont('helvetica', 'normal');
+    doc.text(`Dean: ${fac.dean || 'N/A'} | Generated: ${new Date().toLocaleString()}`, 14, 33);
+    doc.setTextColor(0, 0, 0);
+
+    autoTable(doc, {
+      startY: 46,
+      head: [['Budget', 'Programs', 'Classes', 'Instructors', 'Students']],
+      body: [[
+        `$${(fac.budget || 0).toLocaleString()}`,
+        fac.programs.length,
+        facClasses.length,
+        facInstructors.length,
+        facStudents.length
+      ]],
+      theme: 'grid',
+      headStyles: { fillColor: [67, 56, 202] }
+    });
+
+    let nextY = ((doc as any).lastAutoTable?.finalY || 66) + 8;
+
+    autoTable(doc, {
+      startY: nextY,
+      head: [['Academic Program', 'Duration (Years)', 'Semesters / Year']],
+      body: fac.programs.length > 0
+        ? fac.programs.map(p => [p.name, `${p.durationYears}`, `${p.semestersPerYear}`])
+        : [['No programs defined', '-', '-']],
+      theme: 'grid',
+      headStyles: { fillColor: [30, 64, 175] }
+    });
+
+    nextY = ((doc as any).lastAutoTable?.finalY || nextY + 20) + 8;
+
+    autoTable(doc, {
+      startY: nextY,
+      head: [['Class Name', 'Program', 'Level', 'Students', 'Status']],
+      body: facClasses.length > 0
+        ? facClasses.map(c => [c.name, c.program, `Y${c.year} S${c.semester}`, c.studentIds.length, c.status || 'Active'])
+        : [['No classes found', '-', '-', '-', '-']],
+      theme: 'grid',
+      headStyles: { fillColor: [109, 40, 217] }
+    });
+
+    nextY = ((doc as any).lastAutoTable?.finalY || nextY + 20) + 8;
+
+    autoTable(doc, {
+      startY: nextY,
+      head: [['Instructor', 'Email', 'Subject', 'Status']],
+      body: facInstructors.length > 0
+        ? facInstructors.map(i => [`${i.firstName} ${i.lastName}`, i.email, i.subject, i.status])
+        : [['No instructors found', '-', '-', '-']],
+      theme: 'grid',
+      headStyles: { fillColor: [217, 119, 6] }
+    });
+
+    nextY = ((doc as any).lastAutoTable?.finalY || nextY + 20) + 8;
+
+    autoTable(doc, {
+      startY: nextY,
+      head: [['Student ID', 'Full Name', 'Program', 'Level', 'Status']],
+      body: facStudents.length > 0
+        ? facStudents.map(s => [s.studentId, `${s.firstName} ${s.lastName}`, s.program, `Y${s.year} S${s.semester}`, s.status])
+        : [['No students found', '-', '-', '-', '-']],
+      theme: 'grid',
+      headStyles: { fillColor: [16, 185, 129] }
+    });
+
+    const safeName = (fac.name || 'faculty').replace(/[^a-zA-Z0-9_-]+/g, '_');
+    doc.save(`Faculty_Profile_${safeName}_${new Date().toISOString().split('T')[0]}.pdf`);
+  };
+
   // --- Filtered Data ---
   const filteredData = useMemo(() => {
     const term = searchTerm.toLowerCase();
     if (activeTab === 'faculties') {
         let base = faculties.filter(f => f.name.toLowerCase().includes(term) || f.code.toLowerCase().includes(term) || (f.dean && f.dean.toLowerCase().includes(term)));
-        // RBAC: If Faculty Head has an assigned faculty, force filter
-        if (currentUser?.role === 'Faculty Head' && currentUser.assignedFacultyId) {
-            base = base.filter(f => f.id === currentUser.assignedFacultyId);
+        // RBAC: If Faculty Head or scoped user, strictly enforce faculty jurisdiction
+        if (isFacultyScoped) {
+            base = assignedFaculty ? base.filter(f => f.id === assignedFaculty.id) : [];
         }
         return base;
     }
@@ -487,7 +638,7 @@ export const Academics = () => {
       });
     }
     return [];
-  }, [activeTab, searchTerm, faculties, rooms, shifts, classes, currentUser, filterFaculty, filterProgram, filterYear, filterSemester, filterStatus]);
+  }, [activeTab, searchTerm, faculties, rooms, shifts, classes, isFacultyScoped, assignedFaculty, filterFaculty, filterProgram, filterYear, filterSemester, filterStatus]);
 
   const availableProgramsForForm = useMemo(() => {
     const activeFac = activeTab === 'classes' ? classFormData.faculty : '';
@@ -551,6 +702,12 @@ export const Academics = () => {
                       <span className="inline-flex items-center px-2.5 py-0.5 rounded-lg text-[11px] font-black tabular-nums bg-slate-100 dark:bg-slate-700/80 text-slate-700 dark:text-slate-200 border border-slate-200/80 dark:border-slate-600/70">
                          {filteredData.length}
                       </span>
+                      {isFacultyScoped && assignedFaculty && (
+                        <span className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-lg text-[10px] font-black uppercase tracking-wider bg-indigo-50 dark:bg-indigo-900/30 text-indigo-700 dark:text-indigo-300 border border-indigo-200/80 dark:border-indigo-700/60">
+                           <ShieldCheck size={12} />
+                           <span>{assignedFaculty.name}</span>
+                        </span>
+                      )}
                    </div>
                    <p className="text-xs sm:text-sm text-slate-500 dark:text-slate-400 font-medium mt-0.5">
                       {t('academicResourcesSubtitle')}
@@ -1048,7 +1205,17 @@ export const Academics = () => {
        )}
 
        {/* Viewing Detail Modals */}
-       <Modal isOpen={!!viewingItem} onClose={() => setViewingItem(null)} title={t('institutionalAuditRegistry') || 'Institutional Audit Registry'} size="3xl">
+       <Modal
+          isOpen={!!viewingItem}
+          onClose={() => setViewingItem(null)}
+          title={
+            activeTab === 'faculties' ? (viewingItem?.name ? `${t('facultyProfileTitle') || 'Faculty Profile'} — ${viewingItem.name}` : (t('facultyProfileTitle') || 'Faculty Profile')) :
+            activeTab === 'classes' ? (viewingItem?.name ? `${t('classProfileTitle') || 'Class Profile'} — ${viewingItem.name}` : (t('classProfileTitle') || 'Class Profile')) :
+            activeTab === 'facilities' ? (viewingItem?.name ? `${t('facilityProfileTitle') || 'Facility Profile'} — ${viewingItem.name}` : (t('facilityProfileTitle') || 'Facility Profile')) :
+            (viewingItem?.name ? `${t('shiftProfileTitle') || 'Shift Schedule Profile'} — ${viewingItem.name}` : (t('shiftProfileTitle') || 'Shift Schedule Profile'))
+          }
+          size="3xl"
+       >
           {viewingItem && (() => {
              if (activeTab === 'faculties') {
                 const facClasses = classes.filter(c => c.faculty === viewingItem.name);
@@ -1070,22 +1237,43 @@ export const Academics = () => {
                          <div className={`absolute top-0 ${isRTL ? 'left-0 -rotate-12' : 'right-0 rotate-12'} p-8 opacity-10 pointer-events-none transition-transform`}><Landmark size={300} /></div>
                       </div>
 
-                      <div className="flex p-1.5 bg-gray-100 dark:bg-slate-800 rounded-2xl w-fit border border-gray-200 dark:border-slate-700 overflow-x-auto">
-                        {[
-                           { id: 'overview', label: t('overview') || 'Overview', icon: LayoutDashboard },
-                           { id: 'classes', label: t('classesTab') || 'Classes', icon: Presentation },
-                           { id: 'instructors', label: t('instructors') || 'Instructors', icon: GraduationCap },
-                           { id: 'students', label: t('students') || 'Students', icon: Users }
-                        ].map(tab => (
-                           <button
-                              key={tab.id}
-                              onClick={() => setFacultyDetailTab(tab.id as FacultyDetailTab)}
-                              className={`flex items-center gap-2 px-6 py-2.5 rounded-xl text-[10px] font-black uppercase tracking-widest transition-all whitespace-nowrap ${facultyDetailTab === tab.id ? 'bg-white dark:bg-slate-700 text-indigo-600 shadow-sm' : 'text-gray-500 hover:text-gray-900 dark:hover:text-white'}`}
-                           >
-                              <tab.icon size={14} /> {tab.label}
-                           </button>
-                        ))}
-                     </div>
+                      <div className="flex flex-wrap items-center justify-between gap-3">
+                        <div className="flex p-1.5 bg-gray-100 dark:bg-slate-800 rounded-2xl w-fit border border-gray-200 dark:border-slate-700 overflow-x-auto">
+                          {[
+                             { id: 'overview', label: t('overview') || 'Overview', icon: LayoutDashboard },
+                             { id: 'classes', label: t('classesTab') || 'Classes', icon: Presentation },
+                             { id: 'instructors', label: t('instructors') || 'Instructors', icon: GraduationCap },
+                             { id: 'students', label: t('students') || 'Students', icon: Users }
+                          ].map(tab => (
+                             <button
+                                key={tab.id}
+                                onClick={() => setFacultyDetailTab(tab.id as FacultyDetailTab)}
+                                className={`flex items-center gap-2 px-6 py-2.5 rounded-xl text-[10px] font-black uppercase tracking-widest transition-all whitespace-nowrap ${facultyDetailTab === tab.id ? 'bg-white dark:bg-slate-700 text-indigo-600 shadow-sm' : 'text-gray-500 hover:text-gray-900 dark:hover:text-white'}`}
+                             >
+                                <tab.icon size={14} /> {tab.label}
+                             </button>
+                          ))}
+                        </div>
+
+                        <div className="flex items-center gap-2 shrink-0">
+                          <button
+                            type="button"
+                            onClick={() => exportFacultyProfileCSV(viewingItem)}
+                            className="inline-flex items-center gap-2 px-4 h-10 rounded-xl bg-emerald-50 hover:bg-emerald-100 dark:bg-emerald-900/30 dark:hover:bg-emerald-900/50 text-emerald-700 dark:text-emerald-300 border border-emerald-200/80 dark:border-emerald-700/60 text-[10px] font-black uppercase tracking-wider transition-all active:scale-95 cursor-pointer"
+                          >
+                            <FileText size={14} />
+                            <span>{t('exportCsv') || 'Export CSV'}</span>
+                          </button>
+                          <button
+                            type="button"
+                            onClick={() => exportFacultyProfilePDF(viewingItem)}
+                            className="inline-flex items-center gap-2 px-4 h-10 rounded-xl bg-rose-50 hover:bg-rose-100 dark:bg-rose-900/30 dark:hover:bg-rose-900/50 text-rose-700 dark:text-rose-300 border border-rose-200/80 dark:border-rose-700/60 text-[10px] font-black uppercase tracking-wider transition-all active:scale-95 cursor-pointer"
+                          >
+                            <FileBadge size={14} />
+                            <span>{t('exportPdf') || 'Export PDF'}</span>
+                          </button>
+                        </div>
+                      </div>
 
                      {facultyDetailTab === 'overview' && (
                         <div className="space-y-6 animate-in slide-in-from-left-4 duration-300">
@@ -1779,7 +1967,7 @@ export const Academics = () => {
                <div className="space-y-6">
                   <Input label={t('classNameLabel') || "Class Name"} required value={classFormData.name} onChange={e => setClassFormData({...classFormData, name: e.target.value})} placeholder="e.g. CS-202-A" />
                   <div className="grid grid-cols-2 gap-4">
-                     <Select label={t('faculty') || "Faculty"} required value={classFormData.faculty} onChange={e => setClassFormData({...classFormData, faculty: e.target.value, program: ''})} options={[{value:'', label: t('selectFacultyPrompt') || 'Select...'}, ...faculties.map(f => ({value: f.name, label: f.name}))]} />
+                     <Select label={t('faculty') || "Faculty"} required disabled={Boolean(isFacultyScoped && assignedFaculty)} value={classFormData.faculty} onChange={e => setClassFormData({...classFormData, faculty: e.target.value, program: ''})} options={[{value:'', label: t('selectFacultyPrompt') || 'Select...'}, ...faculties.map(f => ({value: f.name, label: f.name}))]} />
                      <Select label={t('targetProgram') || "Program"} required disabled={!classFormData.faculty} value={classFormData.program} onChange={e => setClassFormData({...classFormData, program: e.target.value})} options={[{value:'', label: t('selectProgramPrompt') || 'Select...'}, ...(faculties.find(f => f.name === classFormData.faculty)?.programs.map(p => ({value: p.name, label: p.name})) || [])]} />
                   </div>
                   <div className="grid grid-cols-2 gap-4">

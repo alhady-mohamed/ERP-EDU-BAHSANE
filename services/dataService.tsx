@@ -623,6 +623,10 @@ const TRANSLATIONS = {
     selectRoomPrompt: 'Select Room...',
     selectInstructorPrompt: 'Select Instructor...',
     dismissRegistryAudit: 'Dismiss Registry Audit',
+    facultyProfileTitle: 'Faculty Profile',
+    classProfileTitle: 'Class Profile',
+    facilityProfileTitle: 'Facility Profile',
+    shiftProfileTitle: 'Shift Schedule Profile',
     institutionalSyncTitle: 'Institutional Synchronization',
     importMatrixStep: 'Import Matrix',
     registryAuditStep: 'Registry Audit',
@@ -1694,6 +1698,10 @@ const TRANSLATIONS = {
     selectRoomPrompt: 'Dooro Qolka...',
     selectInstructorPrompt: 'Dooro Macallinka...',
     dismissRegistryAudit: 'Xidh Baaritaanka Diiwaanka',
+    facultyProfileTitle: 'Xogta Kulliyadda',
+    classProfileTitle: 'Xogta Fasalka',
+    facilityProfileTitle: 'Xogta Xarunta / Qolka',
+    shiftProfileTitle: 'Xogta Waqtiga',
     institutionalSyncTitle: 'Isku-dhafka Guud ee Xarunta',
     importMatrixStep: 'Hab-raaca Xogta',
     registryAuditStep: 'Hubinta Diiwaanka',
@@ -2764,6 +2772,10 @@ const TRANSLATIONS = {
     selectRoomPrompt: 'اختر القاعة المخصصة...',
     selectInstructorPrompt: 'اختر الأستاذ المشرف...',
     dismissRegistryAudit: 'إغلاق سجل التدقيق',
+    facultyProfileTitle: 'ملف الكلية',
+    classProfileTitle: 'ملف الفصل الدراسي',
+    facilityProfileTitle: 'ملف المرفق',
+    shiftProfileTitle: 'ملف الفترة الدراسية',
     institutionalSyncTitle: 'المزامنة المؤسسية الشاملة',
     importMatrixStep: 'مصفوفة الاستيراد',
     registryAuditStep: 'تدقيق ومراجعة السجل',
@@ -3588,6 +3600,10 @@ const TRANSLATIONS = {
     selectRoomPrompt: 'ክፍል ይምረጡ...',
     selectInstructorPrompt: 'አስተማሪ ይምረጡ...',
     dismissRegistryAudit: 'የኦዲት መዝገብ ዝጋ',
+    facultyProfileTitle: 'የፋኩልቲ መገለጫ',
+    classProfileTitle: 'የክፍል መገለጫ',
+    facilityProfileTitle: 'የመገልገያ መገለጫ',
+    shiftProfileTitle: 'የፈረቃ መገለጫ',
     institutionalSyncTitle: 'የተቋም ማመሳሰል',
     importMatrixStep: 'የማስመጫ ማትሪክስ',
     registryAuditStep: 'የመዝገብ ኦዲት',
@@ -4464,6 +4480,10 @@ interface DataContextType {
   deleteSystemBackup: (backupId: string) => Promise<void>;
   exportSystemBackup: (backupId: string) => Promise<SystemBackupPayload>;
   importSystemBackup: (rawJson: string, customName?: string) => Promise<SystemBackup>;
+
+  // Faculty Jurisdiction Scoping
+  assignedFaculty: Faculty | null;
+  isFacultyScoped: boolean;
 }
 
 // Helper to get or generate persistent Device Hardware MAC Identifier
@@ -5300,21 +5320,169 @@ export const DataProvider: React.FC<{ children: ReactNode }> = ({ children }) =>
     }
   }, [classes, calculateClassLevel]);
 
+  // --- FACULTY HEAD / JURISDICTION DATA SCOPING ---
+  const isAdminRole =
+    currentUser?.role === 'Admin' ||
+    currentUser?.role === 'System Administrator';
+
+  const isFacultyHeadRole = (currentUser?.role || '').trim().toLowerCase().includes('faculty head');
+
+  const assignedFaculty = useMemo<Faculty | null>(() => {
+    if (!currentUser || isAdminRole) return null;
+    if (currentUser.assignedFacultyId) {
+      return faculties.find(f => f.id === currentUser.assignedFacultyId) || null;
+    }
+    return null;
+  }, [currentUser, isAdminRole, faculties]);
+
+  const isFacultyScoped = Boolean(
+    isAuthenticated &&
+    currentUser &&
+    !isAdminRole &&
+    (Boolean(currentUser.assignedFacultyId) || isFacultyHeadRole)
+  );
+
+  const matchesAssignedFaculty = useCallback(
+    (facultyValue?: string): boolean => {
+      if (!isFacultyScoped) return true;
+      if (!assignedFaculty) return false;
+      const cleanVal = (facultyValue || '').trim().toLowerCase();
+      if (!cleanVal) return false;
+      return (
+        cleanVal === (assignedFaculty.name || '').trim().toLowerCase() ||
+        cleanVal === (assignedFaculty.id || '').trim().toLowerCase() ||
+        cleanVal === (assignedFaculty.code || '').trim().toLowerCase()
+      );
+    },
+    [isFacultyScoped, assignedFaculty]
+  );
+
+  const scopedFaculties = useMemo(
+    () => (!isFacultyScoped ? faculties : assignedFaculty ? [assignedFaculty] : []),
+    [isFacultyScoped, faculties, assignedFaculty]
+  );
+
+  const scopedInstructors = useMemo(
+    () => (!isFacultyScoped ? instructors : instructors.filter(i => matchesAssignedFaculty(i.faculty))),
+    [isFacultyScoped, instructors, matchesAssignedFaculty]
+  );
+
+  const scopedClasses = useMemo(
+    () => (!isFacultyScoped ? classes : classes.filter(c => matchesAssignedFaculty(c.faculty))),
+    [isFacultyScoped, classes, matchesAssignedFaculty]
+  );
+
+  const scopedStudents = useMemo(
+    () => (!isFacultyScoped ? students : students.filter(s => matchesAssignedFaculty(s.faculty))),
+    [isFacultyScoped, students, matchesAssignedFaculty]
+  );
+
+  const scopedCourses = useMemo(
+    () => (!isFacultyScoped ? courses : courses.filter(c => matchesAssignedFaculty(c.faculty) || Boolean(c.isGeneral))),
+    [isFacultyScoped, courses, matchesAssignedFaculty]
+  );
+
+  const scopedExams = useMemo(
+    () => (!isFacultyScoped ? exams : exams.filter(e => matchesAssignedFaculty(e.faculty))),
+    [isFacultyScoped, exams, matchesAssignedFaculty]
+  );
+
+  const scopedStudentIds = useMemo(() => new Set(scopedStudents.map(s => s.id)), [scopedStudents]);
+  const scopedInstructorIds = useMemo(() => new Set(scopedInstructors.map(i => i.id)), [scopedInstructors]);
+  const scopedExamIds = useMemo(() => new Set(scopedExams.map(e => e.id)), [scopedExams]);
+
+  const scopedExamResults = useMemo(
+    () => (!isFacultyScoped ? examResults : examResults.filter(r => scopedStudentIds.has(r.studentId) || scopedExamIds.has(r.examId))),
+    [isFacultyScoped, examResults, scopedStudentIds, scopedExamIds]
+  );
+
+  const scopedAttendance = useMemo(
+    () => (!isFacultyScoped ? attendance : attendance.filter(a => scopedStudentIds.has(a.studentId))),
+    [isFacultyScoped, attendance, scopedStudentIds]
+  );
+
+  const scopedBehaviorRecords = useMemo(
+    () => (!isFacultyScoped ? behaviorRecords : behaviorRecords.filter(b => scopedStudentIds.has(b.studentId))),
+    [isFacultyScoped, behaviorRecords, scopedStudentIds]
+  );
+
+  const scopedCertificates = useMemo(
+    () =>
+      !isFacultyScoped
+        ? certificates
+        : certificates.filter(
+            c =>
+              matchesAssignedFaculty(c.faculty) ||
+              (c.recipientId ? scopedStudentIds.has(c.recipientId) || scopedInstructorIds.has(c.recipientId) : false)
+          ),
+    [isFacultyScoped, certificates, matchesAssignedFaculty, scopedStudentIds, scopedInstructorIds]
+  );
+
+  const scopedLeaveRequests = useMemo(
+    () => (!isFacultyScoped ? leaveRequests : leaveRequests.filter(lr => scopedInstructorIds.has(lr.employeeId))),
+    [isFacultyScoped, leaveRequests, scopedInstructorIds]
+  );
+
+  const scopedJobVacancies = useMemo(
+    () => (!isFacultyScoped ? jobVacancies : jobVacancies.filter(jv => matchesAssignedFaculty(jv.department))),
+    [isFacultyScoped, jobVacancies, matchesAssignedFaculty]
+  );
+
+  const scopedTransactions = useMemo(
+    () =>
+      !isFacultyScoped
+        ? transactions
+        : transactions.filter(tx => (tx.personId ? scopedStudentIds.has(tx.personId) || scopedInstructorIds.has(tx.personId) : false)),
+    [isFacultyScoped, transactions, scopedStudentIds, scopedInstructorIds]
+  );
+
   // --- CRUD Actions ---
-  const addStudent = (s: Student) => { addstudentsDb(s); logAction('CREATE', 'Student', `Added ${s.firstName}`, 'Students -> Registry'); };
-  const updateStudent = (s: Student) => { updatestudentsDb(s); logAction('UPDATE', 'Student', `Updated ${s.firstName}`, 'Students -> Registry'); };
+  const addStudent = (s: Student) => {
+    const scopedPayload = (isFacultyScoped && assignedFaculty) ? { ...s, faculty: assignedFaculty.name } : s;
+    addstudentsDb(scopedPayload);
+    logAction('CREATE', 'Student', `Added ${scopedPayload.firstName}`, 'Students -> Registry');
+  };
+  const updateStudent = (s: Student) => {
+    const scopedPayload = (isFacultyScoped && assignedFaculty) ? { ...s, faculty: assignedFaculty.name } : s;
+    updatestudentsDb(scopedPayload);
+    logAction('UPDATE', 'Student', `Updated ${scopedPayload.firstName}`, 'Students -> Registry');
+  };
   const deleteStudent = (id: string) => { removestudentsDb(id); logAction('DELETE', 'Student', `Removed ID: ${id}`, 'Students -> Registry'); };
   
-  const addInstructor = (i: Instructor) => { addinstructorsDb(i); logAction('CREATE', 'Instructor', `Added ${i.firstName}`, 'Instructors -> Registry'); };
-  const updateInstructor = (i: Instructor) => { updateinstructorsDb(i); logAction('UPDATE', 'Instructor', `Updated ${i.firstName}`, 'Instructors -> Registry'); };
+  const addInstructor = (i: Instructor) => {
+    const scopedPayload = (isFacultyScoped && assignedFaculty) ? { ...i, faculty: assignedFaculty.name } : i;
+    addinstructorsDb(scopedPayload);
+    logAction('CREATE', 'Instructor', `Added ${scopedPayload.firstName}`, 'Instructors -> Registry');
+  };
+  const updateInstructor = (i: Instructor) => {
+    const scopedPayload = (isFacultyScoped && assignedFaculty) ? { ...i, faculty: assignedFaculty.name } : i;
+    updateinstructorsDb(scopedPayload);
+    logAction('UPDATE', 'Instructor', `Updated ${scopedPayload.firstName}`, 'Instructors -> Registry');
+  };
   const deleteInstructor = (id: string) => { removeinstructorsDb(id); logAction('DELETE', 'Instructor', `Removed ID: ${id}`, 'Instructors -> Registry'); };
   
-  const addCourse = (c: Course) => { addcoursesDb(c); logAction('CREATE', 'Course', `Added ${c.code}`, 'Courses -> Catalog'); };
-  const updateCourse = (c: Course) => { updatecoursesDb(c); logAction('UPDATE', 'Course', `Updated ${c.code}`, 'Courses -> Catalog'); };
+  const addCourse = (c: Course) => {
+    const scopedPayload = (isFacultyScoped && assignedFaculty && !c.isGeneral) ? { ...c, faculty: assignedFaculty.name } : c;
+    addcoursesDb(scopedPayload);
+    logAction('CREATE', 'Course', `Added ${scopedPayload.code}`, 'Courses -> Catalog');
+  };
+  const updateCourse = (c: Course) => {
+    const scopedPayload = (isFacultyScoped && assignedFaculty && !c.isGeneral) ? { ...c, faculty: assignedFaculty.name } : c;
+    updatecoursesDb(scopedPayload);
+    logAction('UPDATE', 'Course', `Updated ${scopedPayload.code}`, 'Courses -> Catalog');
+  };
   const deleteCourse = (id: string) => { removecoursesDb(id); logAction('DELETE', 'Course', `Removed ID: ${id}`, 'Courses -> Catalog'); };
   
-  const addExam = (e: Exam) => { addexamsDb(e); logAction('CREATE', 'Exam', `Added ${e.subject}`, 'Exams -> Schedule'); };
-  const updateExam = (e: Exam) => { updateexamsDb(e); logAction('UPDATE', 'Exam', `Updated ${e.subject}`, 'Exams -> Schedule'); };
+  const addExam = (e: Exam) => {
+    const scopedPayload = (isFacultyScoped && assignedFaculty) ? { ...e, faculty: assignedFaculty.name } : e;
+    addexamsDb(scopedPayload);
+    logAction('CREATE', 'Exam', `Added ${scopedPayload.subject}`, 'Exams -> Schedule');
+  };
+  const updateExam = (e: Exam) => {
+    const scopedPayload = (isFacultyScoped && assignedFaculty) ? { ...e, faculty: assignedFaculty.name } : e;
+    updateexamsDb(scopedPayload);
+    logAction('UPDATE', 'Exam', `Updated ${scopedPayload.subject}`, 'Exams -> Schedule');
+  };
   const deleteExam = (id: string) => { removeexamsDb(id); logAction('DELETE', 'Exam', `Removed ID: ${id}`, 'Exams -> Schedule'); };
   
   const addExamResult = (r: ExamResult) => { addexamResultsDb(r); logAction('CREATE', 'Result', 'Recorded score', 'Exams -> Registry'); };
@@ -5366,8 +5534,16 @@ export const DataProvider: React.FC<{ children: ReactNode }> = ({ children }) =>
   const updateShift = (s: Shift) => { updateshiftsDb(s); logAction('UPDATE', 'Shift', `Updated ${s.name}`, 'Academics -> Shifts'); };
   const deleteShift = (id: string) => { removeshiftsDb(id); logAction('DELETE', 'Shift', `Removed ID: ${id}`, 'Academics -> Shifts'); };
   
-  const addClass = (c: SchoolClass) => { addclassesDb(c); logAction('CREATE', 'Class', `Added ${c.name}`, 'Academics -> Classes'); };
-  const updateClass = (c: SchoolClass) => { updateclassesDb(c); logAction('UPDATE', 'Class', `Updated ${c.name}`, 'Academics -> Classes'); };
+  const addClass = (c: SchoolClass) => {
+    const scopedPayload = (isFacultyScoped && assignedFaculty) ? { ...c, faculty: assignedFaculty.name } : c;
+    addclassesDb(scopedPayload);
+    logAction('CREATE', 'Class', `Added ${scopedPayload.name}`, 'Academics -> Classes');
+  };
+  const updateClass = (c: SchoolClass) => {
+    const scopedPayload = (isFacultyScoped && assignedFaculty) ? { ...c, faculty: assignedFaculty.name } : c;
+    updateclassesDb(scopedPayload);
+    logAction('UPDATE', 'Class', `Updated ${scopedPayload.name}`, 'Academics -> Classes');
+  };
   const deleteClass = (id: string) => { removeclassesDb(id); logAction('DELETE', 'Class', `Removed ID: ${id}`, 'Academics -> Classes'); };
   
   const addSystemUser = (u: SystemUser) => { addsystemUsersDb(u); logAction('CREATE', 'System User', `Added user: ${u.username}`, 'Management -> Users'); };
@@ -5426,13 +5602,15 @@ export const DataProvider: React.FC<{ children: ReactNode }> = ({ children }) =>
 
   // Credentials & Certificates Actions
   const addCertificate = (cert: Certificate) => {
-    addCertificateDb(cert);
-    logAction('CREATE', 'Certificate', `Issued official certificate ${cert.serialNumber} for ${cert.recipientName} (${cert.titleOrDegree})`, 'Credentials -> Registry');
+    const scopedPayload = (isFacultyScoped && assignedFaculty) ? { ...cert, faculty: assignedFaculty.name } : cert;
+    addCertificateDb(scopedPayload);
+    logAction('CREATE', 'Certificate', `Issued official certificate ${scopedPayload.serialNumber} for ${scopedPayload.recipientName} (${scopedPayload.titleOrDegree})`, 'Credentials -> Registry');
   };
 
   const updateCertificate = (cert: Certificate) => {
-    updateCertificateDb(cert);
-    logAction('UPDATE', 'Certificate', `Modified certificate credential ${cert.serialNumber} for ${cert.recipientName}`, 'Credentials -> Registry');
+    const scopedPayload = (isFacultyScoped && assignedFaculty) ? { ...cert, faculty: assignedFaculty.name } : cert;
+    updateCertificateDb(scopedPayload);
+    logAction('UPDATE', 'Certificate', `Modified certificate credential ${scopedPayload.serialNumber} for ${scopedPayload.recipientName}`, 'Credentials -> Registry');
   };
 
   const deleteCertificate = (id: string) => {
@@ -6047,8 +6225,28 @@ export const DataProvider: React.FC<{ children: ReactNode }> = ({ children }) =>
 
   return (
     <DataContext.Provider value={{
-      students, instructors, courses, exams, examResults, attendance, behaviorRecords, transactions, accountingPeriods, faculties, rooms, shifts, classes, systemUsers, roleDefinitions, auditLogs: normalizedAuditLogs, notifications, deletionRequests, 
-      leaveRequests, jobVacancies, certificates, financeSettings, isLandingPageEnabled, setLandingPageEnabled: setIsLandingPageEnabled,
+      students: scopedStudents,
+      instructors: scopedInstructors,
+      courses: scopedCourses,
+      exams: scopedExams,
+      examResults: scopedExamResults,
+      attendance: scopedAttendance,
+      behaviorRecords: scopedBehaviorRecords,
+      transactions: scopedTransactions,
+      accountingPeriods,
+      faculties: scopedFaculties,
+      rooms,
+      shifts,
+      classes: scopedClasses,
+      systemUsers,
+      roleDefinitions,
+      auditLogs: normalizedAuditLogs,
+      notifications,
+      deletionRequests,
+      leaveRequests: scopedLeaveRequests,
+      jobVacancies: scopedJobVacancies,
+      certificates: scopedCertificates,
+      financeSettings, isLandingPageEnabled, setLandingPageEnabled: setIsLandingPageEnabled,
       universityInfo, setUniversityInfo,
       theme, userProfile, currentUser, isAuthenticated, isDatabaseReady, dbSyncProgress, dbSyncStage, dbSlowConnection,
       login, logout, canAccessTab, canAccessPage, canPerformAction, getTabPermissions, hasPower, logAction, t,
@@ -6073,7 +6271,8 @@ export const DataProvider: React.FC<{ children: ReactNode }> = ({ children }) =>
       addCertificate, updateCertificate, deleteCertificate, revokeCertificate,
       certificateTemplates, addCertificateTemplate, updateCertificateTemplate, deleteCertificateTemplate,
       setThemeMode, setPrimaryColor, setSystemLanguage, updateUserProfile,
-      systemBackups, isBackupBusy, createManualBackup, restoreSystemBackup, deleteSystemBackup, exportSystemBackup, importSystemBackup
+      systemBackups, isBackupBusy, createManualBackup, restoreSystemBackup, deleteSystemBackup, exportSystemBackup, importSystemBackup,
+      assignedFaculty, isFacultyScoped
     }}>
       {children}
     </DataContext.Provider>
