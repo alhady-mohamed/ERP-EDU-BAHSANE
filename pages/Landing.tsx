@@ -115,7 +115,7 @@ export const Landing = ({
                 <GraduationCap size={20} className="text-white" />
               )}
             </div>
-            <span className="font-uni-display font-bold text-base sm:text-lg tracking-tight text-slate-900 dark:text-white whitespace-nowrap truncate max-w-[180px] sm:max-w-[230px]">
+            <span className="font-uni-display font-bold text-base sm:text-lg tracking-tight text-slate-900 dark:text-white whitespace-nowrap truncate max-w-[160px] xl:max-w-[220px]">
               {universityName}
             </span>
           </button>
@@ -123,7 +123,7 @@ export const Landing = ({
           {/* Zone 2: Clean Single-Line Navigation Links */}
           <nav
             aria-label="Primary university navigation"
-            className="hidden lg:flex items-center gap-5 xl:gap-7"
+            className="hidden lg:flex items-center gap-4 xl:gap-6"
           >
             {navTabs.map((tab) => {
               const isActive = activePage === tab.id;
@@ -145,8 +145,13 @@ export const Landing = ({
             })}
           </nav>
 
-          {/* Zone 3: 1 Primary CTA + Mobile Drawer Trigger */}
+          {/* Zone 3: Language & Theme Controls + Primary CTA + Mobile Drawer Trigger */}
           <div className="flex items-center gap-2 shrink-0">
+            <div className="hidden lg:flex items-center gap-1.5 me-1">
+              <LanguageSelector />
+              <ThemeDropdown />
+            </div>
+
             <button
               type="button"
               onClick={onLogin}
@@ -262,28 +267,6 @@ export const Landing = ({
 
       {/* Main Content Pages */}
       <main className="flex-1">
-        {/* Compact Above-the-Fold Academic Utility Bar (Desktop Quick Access) */}
-        <div className="hidden lg:block bg-slate-50 dark:bg-slate-900/70 border-b border-slate-200 dark:border-slate-800/80">
-          <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-10 flex items-center justify-between text-xs text-slate-600 dark:text-slate-400">
-            <div className="flex items-center gap-2 min-w-0">
-              <GraduationCap size={14} style={{ color: theme.primaryColor }} className="shrink-0" />
-              <span className="truncate font-medium">{copy.hero.kicker}</span>
-            </div>
-            <div className="flex items-center gap-3 shrink-0">
-              <button
-                type="button"
-                onClick={() => openLookup('')}
-                className="inline-flex items-center gap-1.5 font-semibold text-slate-700 dark:text-slate-200 hover:underline cursor-pointer"
-              >
-                <Search size={13} style={{ color: theme.primaryColor }} />
-                <span>{copy.nav.verifyId}</span>
-              </button>
-              <span className="h-3.5 w-px bg-slate-300 dark:bg-slate-700" aria-hidden="true" />
-              <LanguageSelector />
-              <ThemeDropdown />
-            </div>
-          </div>
-        </div>
 
         {activePage === 'home' && (
           <HomePage

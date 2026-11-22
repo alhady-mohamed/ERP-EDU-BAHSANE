@@ -10,8 +10,10 @@ import {
   Newspaper,
   ChevronLeft,
   ChevronRight,
-  LayoutGrid,
   Sparkles,
+  Users,
+  Building2,
+  ShieldCheck,
 } from 'lucide-react';
 import { Faculty, Instructor, Student } from '../../types';
 import {
@@ -45,7 +47,7 @@ export const HomePage: React.FC<HomePageProps> = ({
   instructors,
   onNavigate,
   onOpenLookup,
-  onLogin,
+  onLogin: _onLogin,
   onOpenNewsItem,
 }) => {
   const [quickId, setQuickId] = useState('');
@@ -54,7 +56,6 @@ export const HomePage: React.FC<HomePageProps> = ({
   const [selectedFacultyId, setSelectedFacultyId] = useState<string>(
     faculties[0]?.id || ''
   );
-  const [showAllFacultiesGrid, setShowAllFacultiesGrid] = useState(false);
 
   const slides = copy.hero.gallerySlides;
   const activeSlide = slides[activeSlideIdx] || slides[0];
@@ -77,12 +78,35 @@ export const HomePage: React.FC<HomePageProps> = ({
     faculties.find((f) => f.id === selectedFacultyId) || faculties[0] || null;
 
   const totalPrograms = faculties.reduce((sum, f) => sum + (f.programs?.length || 0), 0);
-  const displayStudentsCount =
-    students.length > 0 ? `${students.length.toLocaleString()}+` : '2,400+';
-  const displayFacultiesCount = faculties.length > 0 ? String(faculties.length) : '6';
-  const displayProgramsCount = totalPrograms > 0 ? `${totalPrograms}+` : '24+';
-  const displayInstructorsCount =
-    instructors.length > 0 ? `${instructors.length}+` : '140+';
+  const studentsTarget = students.length > 0 ? students.length : 2400;
+  const facultiesTarget = faculties.length > 0 ? faculties.length : 6;
+  const programsTarget = totalPrograms > 0 ? totalPrograms : 24;
+  const instructorsTarget = instructors.length > 0 ? instructors.length : 140;
+
+  const [countProgress, setCountProgress] = useState(0);
+
+  useEffect(() => {
+    let rafId = 0;
+    const duration = 1100;
+    const start = performance.now();
+
+    const tick = (now: number) => {
+      const elapsed = Math.min(1, (now - start) / duration);
+      const eased = 1 - Math.pow(1 - elapsed, 3);
+      setCountProgress(eased);
+      if (elapsed < 1) {
+        rafId = window.requestAnimationFrame(tick);
+      }
+    };
+
+    rafId = window.requestAnimationFrame(tick);
+    return () => window.cancelAnimationFrame(rafId);
+  }, [studentsTarget, facultiesTarget, programsTarget, instructorsTarget]);
+
+  const displayStudentsCount = `${Math.round(studentsTarget * countProgress).toLocaleString()}+`;
+  const displayFacultiesCount = String(Math.round(facultiesTarget * countProgress));
+  const displayProgramsCount = `${Math.round(programsTarget * countProgress)}+`;
+  const displayInstructorsCount = `${Math.round(instructorsTarget * countProgress).toLocaleString()}+`;
 
   const handleVerifySubmit = (e: React.FormEvent) => {
     e.preventDefault();
@@ -222,91 +246,93 @@ export const HomePage: React.FC<HomePageProps> = ({
           </div>
         </div>
 
-        {/* Bottom Glass Institutional Metrics & Credential Verification Bar */}
-        <div className="relative z-10 bg-slate-950/75 backdrop-blur-md border-t border-white/15">
-          <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-7 grid grid-cols-1 lg:grid-cols-12 gap-8 items-center">
-            <div className="lg:col-span-7 grid grid-cols-2 sm:grid-cols-4 gap-6 text-start">
-              <div>
-                <p className="text-2xl sm:text-3xl font-bold font-mono tabular-nums text-white">
-                  {displayStudentsCount}
-                </p>
-                <p className="text-xs font-semibold text-slate-100 mt-1">
-                  {copy.hero.metrics.scholarsLabel}
-                </p>
-                <p className="text-xs text-slate-400">
-                  {copy.hero.metrics.scholarsSub}
-                </p>
+        {/* Bottom Glass Student Credential Verification & Aligned Institutional Metrics Bar */}
+        <div className="relative z-10 bg-slate-950/80 backdrop-blur-md border-t border-white/15">
+          <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8 flex flex-col items-center gap-7">
+            {/* Top Row: Public Student Credential Lookup Bar */}
+            <div className="w-full max-w-2xl mx-auto text-center">
+              <div className="inline-flex items-center justify-center gap-2 text-xs font-semibold uppercase tracking-wider text-slate-200 mb-3">
+                <ShieldCheck size={15} style={{ color: primaryColor }} className="shrink-0" />
+                <span>{copy.hero.verifyBarTitle}</span>
               </div>
-
-              <div>
-                <p className="text-2xl sm:text-3xl font-bold font-mono tabular-nums text-white">
-                  {displayFacultiesCount}
-                </p>
-                <p className="text-xs font-semibold text-slate-100 mt-1">
-                  {copy.hero.metrics.facultiesLabel}
-                </p>
-                <p className="text-xs text-slate-400">
-                  {copy.hero.metrics.facultiesSub}
-                </p>
-              </div>
-
-              <div>
-                <p className="text-2xl sm:text-3xl font-bold font-mono tabular-nums text-white">
-                  {displayProgramsCount}
-                </p>
-                <p className="text-xs font-semibold text-slate-100 mt-1">
-                  {copy.hero.metrics.programsLabel}
-                </p>
-                <p className="text-xs text-slate-400">
-                  {copy.hero.metrics.programsSub}
-                </p>
-              </div>
-
-              <div>
-                <p className="text-2xl sm:text-3xl font-bold font-mono tabular-nums text-white">
-                  {displayInstructorsCount}
-                </p>
-                <p className="text-xs font-semibold text-slate-100 mt-1">
-                  {copy.hero.metrics.facultyLabel}
-                </p>
-                <p className="text-xs text-slate-400">
-                  {copy.hero.metrics.facultySub}
-                </p>
-              </div>
-            </div>
-
-            {/* Public Student Credential Lookup Bar */}
-            <div className="lg:col-span-5 text-start">
-              <p className="text-xs font-semibold text-slate-200 mb-2">
-                {copy.hero.verifyBarTitle}
-              </p>
               <form
                 onSubmit={handleVerifySubmit}
-                className="flex items-center gap-2 p-1.5 rounded-xl border border-white/20 bg-white/10 focus-within:border-white/50 focus-within:bg-white/15 transition-colors"
+                className="flex items-center gap-2 p-1.5 rounded-2xl border border-white/20 bg-white/10 shadow-lg focus-within:border-white/50 focus-within:bg-white/15 focus-within:shadow-xl transition-all duration-300"
               >
-                <Search size={16} className="ms-2.5 text-slate-300 shrink-0" />
+                <Search size={17} className="ms-3 text-slate-300 shrink-0" />
                 <input
                   type="text"
                   value={quickId}
                   onChange={(e) => setQuickId(e.target.value)}
                   placeholder={copy.hero.verifyPlaceholder}
-                  className="flex-1 min-w-0 bg-transparent py-2 px-1 text-xs sm:text-sm text-white placeholder:text-slate-300/80 focus:outline-none"
+                  className="flex-1 min-w-0 bg-transparent py-2.5 px-1 text-xs sm:text-sm text-white placeholder:text-slate-300/80 focus:outline-none text-start"
                 />
                 <button
                   type="submit"
-                  className="px-4 py-2 rounded-lg text-white text-xs font-semibold whitespace-nowrap shrink-0 cursor-pointer hover:opacity-95 transition-opacity"
+                  className="px-5 py-2.5 rounded-xl text-white text-xs sm:text-sm font-semibold whitespace-nowrap shrink-0 cursor-pointer hover:opacity-95 active:scale-[0.98] transition-all duration-200"
                   style={{ backgroundColor: primaryColor }}
                 >
                   {copy.hero.verifyButton}
                 </button>
               </form>
             </div>
+
+            {/* Bottom Row: Centered & Animated 4-Column Institutional Metrics */}
+            <div className="w-full max-w-5xl mx-auto grid grid-cols-2 lg:grid-cols-4 gap-4 sm:gap-5 pt-2 border-t border-white/10">
+              {[
+                {
+                  value: displayStudentsCount,
+                  label: copy.hero.metrics.scholarsLabel,
+                  sub: copy.hero.metrics.scholarsSub,
+                  icon: <Users size={16} />,
+                },
+                {
+                  value: displayFacultiesCount,
+                  label: copy.hero.metrics.facultiesLabel,
+                  sub: copy.hero.metrics.facultiesSub,
+                  icon: <Building2 size={16} />,
+                },
+                {
+                  value: displayProgramsCount,
+                  label: copy.hero.metrics.programsLabel,
+                  sub: copy.hero.metrics.programsSub,
+                  icon: <BookOpen size={16} />,
+                },
+                {
+                  value: displayInstructorsCount,
+                  label: copy.hero.metrics.facultyLabel,
+                  sub: copy.hero.metrics.facultySub,
+                  icon: <GraduationCap size={16} />,
+                },
+              ].map((stat, idx) => (
+                <div
+                  key={idx}
+                  className="group rounded-2xl px-4 py-4 bg-white/[0.04] hover:bg-white/[0.09] border border-white/10 hover:border-white/25 text-center flex flex-col items-center justify-center transition-all duration-300 hover:-translate-y-1"
+                >
+                  <div
+                    className="w-8 h-8 rounded-lg flex items-center justify-center mb-2.5 bg-white/10 text-white group-hover:scale-110 transition-transform duration-300"
+                    style={{ borderBottom: `2px solid ${primaryColor}` }}
+                  >
+                    {stat.icon}
+                  </div>
+                  <p className="text-2xl sm:text-3xl font-bold font-mono tabular-nums text-white tracking-tight">
+                    {stat.value}
+                  </p>
+                  <p className="text-xs sm:text-sm font-semibold text-slate-100 mt-1">
+                    {stat.label}
+                  </p>
+                  <p className="text-[11px] sm:text-xs text-slate-400 mt-0.5">
+                    {stat.sub}
+                  </p>
+                </div>
+              ))}
+            </div>
           </div>
         </div>
       </section>
 
-      {/* Section 01: Interactive Academic Faculties Explorer */}
-      <section className="py-16 lg:py-24 bg-slate-50 dark:bg-slate-900/60 border-b border-slate-200 dark:border-slate-800">
+      {/* Section 01: Concise Academic Faculties Overview */}
+      <section className="py-12 lg:py-16 bg-slate-50 dark:bg-slate-900/60 border-b border-slate-200 dark:border-slate-800">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
           <SectionHeading
             kicker={copy.homeSections.facultiesKicker}
@@ -315,34 +341,22 @@ export const HomePage: React.FC<HomePageProps> = ({
             primaryColor={primaryColor}
             icon={<GraduationCap size={14} />}
             action={
-              <div className="flex flex-wrap items-center gap-2">
-                {faculties.length > 1 && (
-                  <button
-                    type="button"
-                    onClick={() => setShowAllFacultiesGrid((prev) => !prev)}
-                    className="px-4 py-2.5 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 text-xs sm:text-sm font-semibold text-slate-700 dark:text-slate-200 hover:border-slate-400 transition-colors cursor-pointer inline-flex items-center gap-1.5 whitespace-nowrap shrink-0"
-                  >
-                    <LayoutGrid size={14} />
-                    <span>{copy.homeSections.viewAllFaculties}</span>
-                  </button>
-                )}
-                <button
-                  type="button"
-                  onClick={() => onNavigate('academics')}
-                  className="px-5 py-2.5 rounded-xl text-white text-xs sm:text-sm font-semibold hover:opacity-95 transition-opacity cursor-pointer inline-flex items-center gap-2 whitespace-nowrap shrink-0"
-                  style={{ backgroundColor: primaryColor }}
-                >
-                  <span>{copy.homeSections.exploreCatalog}</span>
-                  <ArrowRight size={15} className={isRTL ? 'rotate-180' : ''} />
-                </button>
-              </div>
+              <button
+                type="button"
+                onClick={() => onNavigate('academics')}
+                className="px-5 py-2.5 rounded-xl text-white text-xs sm:text-sm font-semibold hover:opacity-95 transition-opacity cursor-pointer inline-flex items-center gap-2 whitespace-nowrap shrink-0"
+                style={{ backgroundColor: primaryColor }}
+              >
+                <span>{copy.homeSections.exploreCatalog}</span>
+                <ArrowRight size={15} className={isRTL ? 'rotate-180' : ''} />
+              </button>
             }
           />
 
-          {!showAllFacultiesGrid && activeFaculty ? (
-            <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-stretch">
-              {/* Interactive School Selector List */}
-              <div className="lg:col-span-5 flex flex-col gap-2.5 text-start">
+          {activeFaculty && (
+            <div className="space-y-4">
+              {/* Compact Horizontal Faculty Tabs */}
+              <div className="flex flex-wrap items-center gap-2">
                 {faculties.map((fac) => {
                   const isSelected = fac.id === activeFaculty.id;
                   return (
@@ -350,165 +364,91 @@ export const HomePage: React.FC<HomePageProps> = ({
                       key={fac.id}
                       type="button"
                       onClick={() => setSelectedFacultyId(fac.id)}
-                      className={`w-full text-start p-4 rounded-xl border transition-all cursor-pointer flex items-center justify-between gap-4 ${
+                      className={`px-3.5 py-2 rounded-xl text-xs sm:text-sm font-semibold transition-all cursor-pointer inline-flex items-center gap-2 border ${
                         isSelected
-                          ? 'bg-white dark:bg-slate-900 border-transparent shadow-sm ring-2'
-                          : 'bg-white/70 dark:bg-slate-900/60 border-slate-200 dark:border-slate-800 hover:bg-white dark:hover:bg-slate-900'
+                          ? 'text-white border-transparent shadow-sm'
+                          : 'bg-white dark:bg-slate-900 text-slate-700 dark:text-slate-200 border-slate-200 dark:border-slate-800 hover:border-slate-300 dark:hover:border-slate-700'
                       }`}
-                      style={
-                        isSelected
-                          ? ({
-                              '--tw-ring-color': primaryColor,
-                            } as React.CSSProperties)
-                          : undefined
-                      }
+                      style={isSelected ? { backgroundColor: primaryColor } : undefined}
                     >
-                      <div className="min-w-0">
-                        <p
-                          className="text-xs font-mono font-bold mb-0.5"
-                          style={isSelected ? { color: primaryColor } : undefined}
-                        >
-                          {fac.code}
-                        </p>
-                        <p className="text-sm sm:text-base font-bold text-slate-900 dark:text-white truncate">
-                          {fac.name}
-                        </p>
-                      </div>
-                      <span className="text-xs font-mono tabular-nums text-slate-500 dark:text-slate-400 shrink-0">
-                        {(fac.programs || []).length} {copy.homeSections.programsCountSuffix}
-                      </span>
+                      <span className="font-mono text-[11px] opacity-85">{fac.code}</span>
+                      <span>{fac.name}</span>
                     </button>
                   );
                 })}
               </div>
 
-              {/* Active School Inspection Panel */}
-              <div className="lg:col-span-7 bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 p-6 sm:p-8 flex flex-col justify-between text-start">
-                <div>
-                  <div className="flex flex-wrap items-center justify-between gap-4 pb-5 mb-5 border-b border-slate-100 dark:border-slate-800">
-                    <div>
-                      <p
-                        className="text-xs font-mono font-bold uppercase tracking-wider mb-1"
-                        style={{ color: primaryColor }}
-                      >
-                        {activeFaculty.code}
-                      </p>
-                      <h3 className="font-uni-display text-2xl sm:text-3xl font-bold text-slate-900 dark:text-white">
-                        {activeFaculty.name}
-                      </h3>
-                    </div>
+              {/* Compact Active Faculty Preview Card */}
+              <div className="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 p-5 sm:p-6 text-start">
+                <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-5 pb-5 border-b border-slate-100 dark:border-slate-800">
+                  <div className="flex items-center gap-3.5 min-w-0">
                     <AcademicSeal
-                      size={44}
+                      size={42}
                       primaryColor={primaryColor}
                       className="text-slate-700 dark:text-slate-300 shrink-0"
                     />
-                  </div>
-
-                  <p className="text-sm text-slate-600 dark:text-slate-300 mb-6">
-                    {copy.homeSections.deanPrefix}{' '}
-                    <span className="font-semibold text-slate-900 dark:text-white">
-                      {activeFaculty.dean || 'Academic Senate'}
-                    </span>
-                  </p>
-
-                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 mb-6">
-                    {(activeFaculty.programs || []).map((prog, idx) => (
-                      <div
-                        key={`${prog.name}-${idx}`}
-                        className="p-3.5 rounded-xl bg-slate-50 dark:bg-slate-950/60 border border-slate-200 dark:border-slate-800 flex items-center justify-between gap-3"
-                      >
-                        <div className="flex items-center gap-2.5 min-w-0">
-                          <BookOpen
-                            size={15}
-                            style={{ color: primaryColor }}
-                            className="shrink-0"
-                          />
-                          <span className="text-sm font-semibold text-slate-900 dark:text-white truncate">
-                            {prog.name}
-                          </span>
-                        </div>
-                        <span className="text-xs font-mono tabular-nums text-slate-500 dark:text-slate-400 shrink-0">
-                          {prog.durationYears || 4}y
+                    <div className="min-w-0">
+                      <div className="flex flex-wrap items-center gap-2 text-xs text-slate-500 dark:text-slate-400">
+                        <span
+                          className="font-mono font-bold uppercase tracking-wider"
+                          style={{ color: primaryColor }}
+                        >
+                          {activeFaculty.code}
+                        </span>
+                        <span aria-hidden="true">·</span>
+                        <span className="font-mono tabular-nums">
+                          {(activeFaculty.programs || []).length} {copy.homeSections.programsCountSuffix}
+                        </span>
+                        <span aria-hidden="true">·</span>
+                        <span className="truncate">
+                          {copy.homeSections.deanPrefix}{' '}
+                          <strong className="font-medium text-slate-800 dark:text-slate-200">
+                            {activeFaculty.dean || 'Academic Senate'}
+                          </strong>
                         </span>
                       </div>
-                    ))}
+                      <h3 className="font-uni-display text-xl sm:text-2xl font-bold text-slate-900 dark:text-white mt-0.5 truncate">
+                        {activeFaculty.name}
+                      </h3>
+                    </div>
                   </div>
-                </div>
 
-                <div className="pt-4 border-t border-slate-100 dark:border-slate-800 flex flex-wrap items-center justify-between gap-3">
-                  <span className="text-xs font-mono tabular-nums text-slate-500 dark:text-slate-400">
-                    {(activeFaculty.programs || []).length} {copy.homeSections.programsCountSuffix}
-                  </span>
                   <button
                     type="button"
                     onClick={() => onNavigate('academics', activeFaculty.id)}
-                    className="px-5 py-2.5 rounded-xl text-white text-xs sm:text-sm font-semibold inline-flex items-center gap-2 hover:opacity-95 transition-opacity cursor-pointer"
-                    style={{ backgroundColor: primaryColor }}
+                    className="self-start lg:self-auto px-4 py-2.5 rounded-xl border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-950 hover:border-[var(--color-primary)] text-xs sm:text-sm font-semibold text-slate-900 dark:text-white inline-flex items-center gap-2 transition-colors cursor-pointer whitespace-nowrap shrink-0"
                   >
                     <span>{copy.homeSections.viewFacultyPrograms}</span>
                     <ArrowRight size={14} className={isRTL ? 'rotate-180' : ''} />
                   </button>
                 </div>
-              </div>
-            </div>
-          ) : (
-            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
-              {faculties.map((fac) => {
-                const programs = fac.programs || [];
-                return (
-                  <div
-                    key={fac.id}
-                    className="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 p-6 sm:p-7 flex flex-col justify-between text-start hover:border-slate-300 dark:hover:border-slate-700 transition-colors"
-                  >
-                    <div>
-                      <div className="flex items-center gap-2 text-xs text-slate-500 dark:text-slate-400 mb-3">
-                        <span className="font-mono font-semibold text-slate-700 dark:text-slate-300">
-                          {fac.code}
-                        </span>
-                        <span aria-hidden="true">·</span>
-                        <span className="tabular-nums">
-                          {programs.length} {copy.homeSections.programsCountSuffix}
+
+                {/* Compact 3-Program Summary Strip */}
+                <div className="pt-4 grid grid-cols-1 md:grid-cols-3 gap-3">
+                  {(activeFaculty.programs || []).slice(0, 3).map((prog, idx) => (
+                    <button
+                      key={`${prog.name}-${idx}`}
+                      type="button"
+                      onClick={() => onNavigate('academics', activeFaculty.id)}
+                      className="p-3.5 rounded-xl bg-slate-50 dark:bg-slate-950/60 border border-slate-200 dark:border-slate-800 hover:border-slate-300 dark:hover:border-slate-700 flex items-center justify-between gap-3 text-start transition-colors cursor-pointer"
+                    >
+                      <div className="flex items-center gap-2.5 min-w-0">
+                        <BookOpen
+                          size={15}
+                          style={{ color: primaryColor }}
+                          className="shrink-0"
+                        />
+                        <span className="text-sm font-semibold text-slate-900 dark:text-white truncate">
+                          {prog.name}
                         </span>
                       </div>
-
-                      <h3 className="text-xl font-bold text-slate-900 dark:text-white leading-snug mb-2">
-                        {fac.name}
-                      </h3>
-
-                      <p className="text-xs text-slate-500 dark:text-slate-400 mb-5">
-                        {copy.homeSections.deanPrefix}{' '}
-                        <span className="text-slate-700 dark:text-slate-300 font-medium">
-                          {fac.dean || 'Academic Senate'}
-                        </span>
-                      </p>
-
-                      <ul className="space-y-2 border-t border-slate-100 dark:border-slate-800 pt-4 mb-6">
-                        {programs.slice(0, 3).map((prog, idx) => (
-                          <li
-                            key={`${prog.name}-${idx}`}
-                            className="text-sm text-slate-700 dark:text-slate-300 flex items-center justify-between gap-2"
-                          >
-                            <span className="truncate">{prog.name}</span>
-                            <span className="text-xs font-mono tabular-nums text-slate-400 shrink-0">
-                              {prog.durationYears || 4}y
-                            </span>
-                          </li>
-                        ))}
-                      </ul>
-                    </div>
-
-                    <button
-                      type="button"
-                      onClick={() => onNavigate('academics', fac.id)}
-                      className="inline-flex items-center gap-1.5 text-sm font-semibold hover:underline cursor-pointer self-start"
-                      style={{ color: primaryColor }}
-                    >
-                      <span>{copy.homeSections.viewFacultyPrograms}</span>
-                      <ArrowRight size={14} className={isRTL ? 'rotate-180' : ''} />
+                      <span className="text-xs font-mono tabular-nums text-slate-500 dark:text-slate-400 shrink-0">
+                        {prog.durationYears || 4}y
+                      </span>
                     </button>
-                  </div>
-                );
-              })}
+                  ))}
+                </div>
+              </div>
             </div>
           )}
         </div>
@@ -753,42 +693,69 @@ export const HomePage: React.FC<HomePageProps> = ({
       </section>
 
       {/* Closing Admissions Banner */}
-      <section className="py-16 bg-slate-900 dark:bg-slate-900 text-white border-b border-slate-800">
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 flex flex-col lg:flex-row lg:items-center justify-between gap-8 text-start">
-          <div className="flex items-start gap-4 max-w-2xl">
-            <AcademicSeal
-              size={52}
-              primaryColor={primaryColor}
-              className="text-slate-200 shrink-0 hidden sm:block"
-            />
-            <div>
-              <h2
-                className="font-uni-display text-2xl sm:text-3xl font-bold text-white tracking-tight mb-2"
-                style={{ textWrap: 'balance' }}
-              >
-                {copy.homeSections.closingBannerTitle}
-              </h2>
-              <p className="text-sm sm:text-base text-slate-300 leading-relaxed">
-                {copy.homeSections.closingBannerDesc}
-              </p>
-            </div>
-          </div>
-          <div className="flex flex-wrap items-center gap-3 shrink-0">
-            <button
-              type="button"
-              onClick={() => onNavigate('admissions')}
-              className="px-6 py-3 rounded-xl text-white text-sm font-semibold hover:opacity-95 transition-opacity cursor-pointer whitespace-nowrap shrink-0"
+      <section className="py-16 lg:py-20 bg-white dark:bg-slate-950 border-b border-slate-200 dark:border-slate-800">
+        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+          <div className="relative overflow-hidden rounded-3xl bg-slate-950 text-white border border-slate-800 p-8 sm:p-10 lg:p-14 shadow-xl">
+            {/* Subtle Architectural Accent */}
+            <div
+              className="pointer-events-none absolute -top-24 -end-24 w-80 h-80 rounded-full opacity-20 blur-3xl"
               style={{ backgroundColor: primaryColor }}
-            >
-              {copy.homeSections.closingPrimaryBtn}
-            </button>
-            <button
-              type="button"
-              onClick={onLogin}
-              className="px-6 py-3 rounded-xl border border-slate-600 text-slate-100 hover:bg-slate-800 text-sm font-semibold transition-colors cursor-pointer whitespace-nowrap shrink-0"
-            >
-              {copy.homeSections.closingSecondaryBtn}
-            </button>
+              aria-hidden="true"
+            />
+            <div
+              className="absolute inset-x-0 top-0 h-1 opacity-90"
+              style={{ backgroundColor: primaryColor }}
+              aria-hidden="true"
+            />
+
+            <div className="relative z-10 flex flex-col lg:flex-row lg:items-center justify-between gap-8 lg:gap-12 text-start">
+              <div className="flex flex-col sm:flex-row items-start gap-5 max-w-2xl">
+                <div className="p-3 rounded-2xl bg-white/[0.06] border border-white/10 shrink-0">
+                  <AcademicSeal
+                    size={54}
+                    primaryColor={primaryColor}
+                    className="text-white"
+                  />
+                </div>
+                <div>
+                  <p
+                    className="text-xs font-semibold uppercase tracking-[0.14em] mb-2"
+                    style={{ color: primaryColor }}
+                  >
+                    {copy.admissions.kicker}
+                  </p>
+                  <h2
+                    className="font-uni-display text-2xl sm:text-3xl lg:text-4xl font-bold text-white tracking-tight leading-[1.15] mb-3"
+                    style={{ textWrap: 'balance' }}
+                  >
+                    {copy.homeSections.closingBannerTitle}
+                  </h2>
+                  <p className="text-sm sm:text-base text-slate-300 leading-relaxed max-w-xl">
+                    {copy.homeSections.closingBannerDesc}
+                  </p>
+                </div>
+              </div>
+
+              <div className="flex flex-wrap items-center gap-3.5 shrink-0">
+                <button
+                  type="button"
+                  onClick={() => onNavigate('admissions')}
+                  className="px-7 py-3.5 rounded-xl text-white text-sm font-semibold shadow-lg hover:opacity-95 hover:-translate-y-0.5 transition-all duration-200 cursor-pointer inline-flex items-center gap-2 whitespace-nowrap shrink-0"
+                  style={{ backgroundColor: primaryColor }}
+                >
+                  <span>{copy.homeSections.closingPrimaryBtn}</span>
+                  <ArrowRight size={16} className={isRTL ? 'rotate-180' : ''} />
+                </button>
+                <button
+                  type="button"
+                  onClick={() => onNavigate('academics')}
+                  className="px-6 py-3.5 rounded-xl bg-white/10 hover:bg-white/15 border border-white/20 text-slate-100 text-sm font-semibold transition-colors cursor-pointer inline-flex items-center gap-2 whitespace-nowrap shrink-0"
+                >
+                  <BookOpen size={15} />
+                  <span>{copy.hero.secondaryCta}</span>
+                </button>
+              </div>
+            </div>
           </div>
         </div>
       </section>
