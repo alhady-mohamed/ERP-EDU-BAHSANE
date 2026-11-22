@@ -8,7 +8,7 @@ import { SystemBackup } from '../types';
 export const Settings = () => {
   const { 
     theme, setThemeMode, setPrimaryColor, setSystemLanguage, 
-    userProfile, updateUserProfile, hasPower, 
+    userProfile, currentUser, updateUserProfile, hasPower, 
     isLandingPageEnabled, setLandingPageEnabled, 
     universityInfo, setUniversityInfo, logAction, t,
     students, instructors, courses, classes, exams, examResults, transactions, certificates, systemUsers, roleDefinitions, auditLogs,
@@ -36,8 +36,10 @@ export const Settings = () => {
   const [deleteTarget, setDeleteTarget] = useState<SystemBackup | null>(null);
   const [downloadingBackupId, setDownloadingBackupId] = useState<string | null>(null);
 
-  // Security Check: Only Administrators (MANAGEMENT power) can change registry identity (Name/Email)
+  // Security Check: Only Administrators can modify system settings / identity metadata, and only Admin users can change profile here
   const canEditIdentityMetadata = hasPower('MANAGEMENT');
+  const cleanUserRole = (currentUser?.role || '').trim().toLowerCase();
+  const isAdminUser = cleanUserRole === 'admin' || cleanUserRole === 'system administrator';
 
   useEffect(() => {
     setFormData(userProfile);
@@ -87,6 +89,7 @@ export const Settings = () => {
   };
 
   const handleImageUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
+    if (!isAdminUser) return;
     const file = e.target.files?.[0];
     if (file) {
       try {
@@ -109,6 +112,7 @@ export const Settings = () => {
 
   const handleRemovePhoto = (e: React.MouseEvent) => {
     e.preventDefault();
+    if (!isAdminUser) return;
     const updated = { ...formData, avatarUrl: '' };
     setFormData(updated);
     updateUserProfile(updated);
@@ -126,6 +130,7 @@ export const Settings = () => {
 
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
+    if (!isAdminUser) return;
     updateUserProfile(formData);
     setIsSaved(true);
     setTimeout(() => setIsSaved(false), 2000);
@@ -449,103 +454,128 @@ export const Settings = () => {
               <h3 className="text-lg sm:text-xl font-black text-slate-900 dark:text-white uppercase tracking-tight">{t('identityManagementTitle')}</h3>
               <p className="text-xs text-slate-500 dark:text-slate-400 font-medium mt-0.5">{t('identityManagementSubtitle')}</p>
            </div>
-           {!canEditIdentityMetadata && (
+           {!isAdminUser && (
               <div className="flex items-center gap-2 px-3 py-1.5 bg-amber-50 dark:bg-amber-900/20 border border-amber-200/80 dark:border-amber-800/40 rounded-xl">
-                 <Lock size={12} className="text-amber-600" />
-                 <span className="text-[10px] font-black uppercase tracking-wider text-amber-700 dark:text-amber-400">{t('identityVerifiedBadge')}</span>
+                 <Lock size={12} className="text-amber-600 dark:text-amber-400" />
+                 <span className="text-[10px] font-black uppercase tracking-wider text-amber-700 dark:text-amber-400">{t('profileAdminOnlyBadge')}</span>
               </div>
            )}
         </div>
         
         <form onSubmit={handleSubmit} className="space-y-8">
-          {/* Profile Picture Section - ALLOWED FOR USER */}
+          {/* Profile Picture Section - ADMIN ONLY */}
           <div className="flex flex-col sm:flex-row items-center gap-8 p-6 bg-slate-50 dark:bg-slate-900/50 rounded-3xl border border-dashed border-slate-200 dark:border-slate-700">
-            <div className="relative group cursor-pointer">
-              <div className="w-28 h-28 rounded-3xl overflow-hidden border-4 border-white dark:border-slate-800 shadow-xl transition-transform group-hover:scale-105 duration-300">
+            <div className={`relative ${isAdminUser ? 'group cursor-pointer' : 'cursor-default'}`}>
+              <div className={`w-28 h-28 rounded-3xl overflow-hidden border-4 border-white dark:border-slate-800 shadow-xl ${isAdminUser ? 'transition-transform group-hover:scale-105 duration-300' : ''}`}>
                 <img 
                   src={(formData.avatarUrl && !formData.avatarUrl.includes('picsum.photos')) ? formData.avatarUrl : getInitialsAvatar(formData.name)} 
                   alt="Profile" 
                   className="w-full h-full object-cover" 
                 />
               </div>
-              <label className="absolute inset-0 flex flex-col items-center justify-center bg-indigo-600/70 backdrop-blur-sm opacity-0 group-hover:opacity-100 transition-all cursor-pointer rounded-3xl text-white">
-                <Camera size={26} className="mb-1" />
-                <span className="text-[9px] font-black uppercase tracking-widest text-center px-1">
-                  {isPhotoSaving ? t('savingPhotoLabel') : t('uploadPhotoLabel')}
-                </span>
-                <input 
-                  type="file" 
-                  className="hidden" 
-                  accept="image/png,image/jpeg,image/webp,image/gif" 
-                  onChange={handleImageUpload} 
-                  disabled={isPhotoSaving}
-                />
-              </label>
+              {isAdminUser ? (
+                <label className="absolute inset-0 flex flex-col items-center justify-center bg-indigo-600/70 backdrop-blur-sm opacity-0 group-hover:opacity-100 transition-all cursor-pointer rounded-3xl text-white">
+                  <Camera size={26} className="mb-1" />
+                  <span className="text-[9px] font-black uppercase tracking-widest text-center px-1">
+                    {isPhotoSaving ? t('savingPhotoLabel') : t('uploadPhotoLabel')}
+                  </span>
+                  <input 
+                    type="file" 
+                    className="hidden" 
+                    accept="image/png,image/jpeg,image/webp,image/gif" 
+                    onChange={handleImageUpload} 
+                    disabled={isPhotoSaving}
+                  />
+                </label>
+              ) : (
+                <div
+                  className={`absolute -bottom-1.5 ${isRTL ? '-left-1.5' : '-right-1.5'} w-8 h-8 rounded-xl bg-slate-900/90 dark:bg-slate-800 text-amber-400 border-2 border-white dark:border-slate-900 shadow-md flex items-center justify-center`}
+                  title={t('profileAdminOnlyBadge')}
+                >
+                  <Lock size={14} />
+                </div>
+              )}
             </div>
             <div className={`flex-1 text-center ${isRTL ? 'sm:text-right' : 'sm:text-left'} space-y-3`}>
                <div className={`flex items-center justify-center ${isRTL ? 'sm:justify-start' : 'sm:justify-start'} gap-2`}>
-                  <ImageIcon size={14} className="text-indigo-500" />
+                  <ImageIcon size={14} className={isAdminUser ? 'text-indigo-500' : 'text-slate-400'} />
                   <h4 className="text-sm font-black text-gray-900 dark:text-white uppercase tracking-wider">{t('visualBrandingHeader')}</h4>
-                  {isPhotoSaving && (
+                  {isPhotoSaving && isAdminUser && (
                     <span className="flex items-center gap-1 text-[10px] font-bold text-indigo-600 dark:text-indigo-400">
                       <Loader2 size={12} className="animate-spin" /> {t('savingToDbMsg')}
                     </span>
                   )}
-               </div>
-               <p className="text-xs text-gray-500 dark:text-gray-400 leading-relaxed max-w-sm">
-                  {t('avatarUploadDesc')}
-               </p>
-
-               <div className={`flex flex-wrap items-center justify-center ${isRTL ? 'sm:justify-start' : 'sm:justify-start'} gap-2 pt-1`}>
-                  <label className="inline-flex items-center gap-1.5 px-4 py-2 bg-indigo-600 hover:bg-indigo-700 text-white rounded-xl text-xs font-bold transition-all shadow-sm shadow-indigo-200 dark:shadow-none cursor-pointer">
-                    <Upload size={13} />
-                    <span>{(formData.avatarUrl && !formData.avatarUrl.includes('picsum.photos')) ? t('changePhotoBtn') : t('uploadPhotoBtn')}</span>
-                    <input 
-                      type="file" 
-                      className="hidden" 
-                      accept="image/png,image/jpeg,image/webp,image/gif" 
-                      onChange={handleImageUpload} 
-                      disabled={isPhotoSaving}
-                    />
-                  </label>
-
-                  {(formData.avatarUrl && !formData.avatarUrl.includes('picsum.photos')) && (
-                    <button
-                      type="button"
-                      onClick={handleRemovePhoto}
-                      className="inline-flex items-center gap-1.5 px-3.5 py-2 bg-rose-50 hover:bg-rose-100 text-rose-600 dark:bg-rose-950/40 dark:hover:bg-rose-900/50 dark:text-rose-400 rounded-xl text-xs font-bold transition-all border border-rose-200/60 dark:border-rose-800/40"
-                    >
-                      <Trash2 size={13} />
-                      <span>{t('removePhotoBtn')}</span>
-                    </button>
+                  {!isAdminUser && (
+                    <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md bg-amber-50 dark:bg-amber-900/25 border border-amber-200/80 dark:border-amber-800/40 text-[9px] font-black uppercase tracking-wider text-amber-700 dark:text-amber-400">
+                      <Lock size={10} /> {t('profileAdminOnlyBadge')}
+                    </span>
                   )}
                </div>
 
-               {photoSavedToast && (
-                  <div className={`flex items-center justify-center ${isRTL ? 'sm:justify-start' : 'sm:justify-start'} gap-1.5 text-emerald-600 dark:text-emerald-400 text-xs font-bold animate-in fade-in duration-200`}>
-                    <Check size={14} className="stroke-[3]" />
-                    <span>{photoSavedToast}</span>
-                  </div>
+               {isAdminUser ? (
+                 <>
+                   <p className="text-xs text-gray-500 dark:text-gray-400 leading-relaxed max-w-sm">
+                      {t('avatarUploadDesc')}
+                   </p>
+
+                   <div className={`flex flex-wrap items-center justify-center ${isRTL ? 'sm:justify-start' : 'sm:justify-start'} gap-2 pt-1`}>
+                      <label className="inline-flex items-center gap-1.5 px-4 py-2 bg-indigo-600 hover:bg-indigo-700 text-white rounded-xl text-xs font-bold transition-all shadow-sm shadow-indigo-200 dark:shadow-none cursor-pointer">
+                        <Upload size={13} />
+                        <span>{(formData.avatarUrl && !formData.avatarUrl.includes('picsum.photos')) ? t('changePhotoBtn') : t('uploadPhotoBtn')}</span>
+                        <input 
+                          type="file" 
+                          className="hidden" 
+                          accept="image/png,image/jpeg,image/webp,image/gif" 
+                          onChange={handleImageUpload} 
+                          disabled={isPhotoSaving}
+                        />
+                      </label>
+
+                      {(formData.avatarUrl && !formData.avatarUrl.includes('picsum.photos')) && (
+                        <button
+                          type="button"
+                          onClick={handleRemovePhoto}
+                          className="inline-flex items-center gap-1.5 px-3.5 py-2 bg-rose-50 hover:bg-rose-100 text-rose-600 dark:bg-rose-950/40 dark:hover:bg-rose-900/50 dark:text-rose-400 rounded-xl text-xs font-bold transition-all border border-rose-200/60 dark:border-rose-800/40"
+                        >
+                          <Trash2 size={13} />
+                          <span>{t('removePhotoBtn')}</span>
+                        </button>
+                      )}
+                   </div>
+
+                   {photoSavedToast && (
+                      <div className={`flex items-center justify-center ${isRTL ? 'sm:justify-start' : 'sm:justify-start'} gap-1.5 text-emerald-600 dark:text-emerald-400 text-xs font-bold animate-in fade-in duration-200`}>
+                        <Check size={14} className="stroke-[3]" />
+                        <span>{photoSavedToast}</span>
+                      </div>
+                   )}
+                 </>
+               ) : (
+                 <div className="inline-flex items-start gap-2.5 px-3.5 py-2.5 rounded-2xl bg-white/90 dark:bg-slate-800/80 border border-slate-200/90 dark:border-slate-700/80 text-xs text-slate-600 dark:text-slate-300 font-medium leading-relaxed max-w-lg text-start">
+                   <Lock size={14} className="text-amber-600 dark:text-amber-400 shrink-0 mt-0.5" />
+                   <span>{t('profileLockedAdminNotice')}</span>
+                 </div>
                )}
             </div>
           </div>
 
-          {/* Identity Fields - LOCKED UNLESS ADMIN */}
+          {/* Identity Fields - ADMIN ONLY */}
           <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
              <div className="space-y-1.5">
                 <label className="text-[10px] font-black text-gray-400 uppercase tracking-widest px-1">{t('fullLegalNameLabel')}</label>
                 <div className="relative group">
-                   <User className={`absolute ${isRTL ? 'right-4' : 'left-4'} top-1/2 -translate-y-1/2 transition-colors ${canEditIdentityMetadata ? 'text-gray-400 group-focus-within:text-indigo-500' : 'text-slate-300'}`} size={18} />
+                   <User className={`absolute ${isRTL ? 'right-4' : 'left-4'} top-1/2 -translate-y-1/2 transition-colors ${isAdminUser ? 'text-gray-400 group-focus-within:text-indigo-500' : 'text-slate-300 dark:text-slate-600'}`} size={18} />
                    <input 
                       type="text" 
                       value={formData.name}
-                      readOnly={!canEditIdentityMetadata}
-                      onChange={e => setFormData({...formData, name: e.target.value})}
+                      readOnly={!isAdminUser}
+                      disabled={!isAdminUser}
+                      onChange={e => isAdminUser && setFormData({...formData, name: e.target.value})}
                       placeholder={t('displayNamePlaceholder')}
                       className={`w-full ${isRTL ? 'pr-12 pl-4' : 'pl-12 pr-4'} py-3.5 rounded-2xl border-2 outline-none transition-all text-sm font-bold ${
-                        canEditIdentityMetadata 
+                        isAdminUser 
                           ? "border-gray-100 dark:border-slate-700 bg-white dark:bg-slate-900 text-gray-900 dark:text-white focus:ring-4 focus:ring-indigo-500/10 focus:border-indigo-500" 
-                          : "border-transparent bg-gray-50 dark:bg-slate-900/30 text-gray-500 dark:text-gray-400 cursor-not-allowed italic"
+                          : "border-slate-100 dark:border-slate-800 bg-gray-50 dark:bg-slate-900/30 text-gray-500 dark:text-gray-400 cursor-not-allowed italic"
                       }`}
                    />
                 </div>
@@ -553,58 +583,68 @@ export const Settings = () => {
              <div className="space-y-1.5">
                 <label className="text-[10px] font-black text-gray-400 uppercase tracking-widest px-1">{t('institutionalRoleLabel')}</label>
                 <div className="relative">
-                   <Briefcase className={`absolute ${isRTL ? 'right-4' : 'left-4'} top-1/2 -translate-y-1/2 text-slate-300`} size={18} />
+                   <Briefcase className={`absolute ${isRTL ? 'right-4' : 'left-4'} top-1/2 -translate-y-1/2 text-slate-300 dark:text-slate-600`} size={18} />
                    <input 
                       type="text" 
                       value={formData.role}
                       readOnly
-                      className={`w-full ${isRTL ? 'pr-12 pl-4' : 'pl-12 pr-4'} py-3.5 border-2 border-transparent rounded-2xl bg-gray-50 dark:bg-slate-900/30 text-gray-500 dark:text-gray-400 cursor-not-allowed outline-none text-sm font-bold italic`}
+                      disabled
+                      className={`w-full ${isRTL ? 'pr-12 pl-4' : 'pl-12 pr-4'} py-3.5 border-2 border-slate-100 dark:border-slate-800 rounded-2xl bg-gray-50 dark:bg-slate-900/30 text-gray-500 dark:text-gray-400 cursor-not-allowed outline-none text-sm font-bold italic`}
                    />
                 </div>
              </div>
              <div className="md:col-span-2 space-y-1.5">
                 <label className="text-[10px] font-black text-gray-400 uppercase tracking-widest px-1">{t('primaryEmailLabel')}</label>
                 <div className="relative group">
-                   <Mail className={`absolute ${isRTL ? 'right-4' : 'left-4'} top-1/2 -translate-y-1/2 transition-colors ${canEditIdentityMetadata ? 'text-gray-400 group-focus-within:text-indigo-500' : 'text-slate-300'}`} size={18} />
+                   <Mail className={`absolute ${isRTL ? 'right-4' : 'left-4'} top-1/2 -translate-y-1/2 transition-colors ${isAdminUser ? 'text-gray-400 group-focus-within:text-indigo-500' : 'text-slate-300 dark:text-slate-600'}`} size={18} />
                    <input 
                       type="email" 
                       value={formData.email}
-                      readOnly={!canEditIdentityMetadata}
-                      onChange={e => setFormData({...formData, email: e.target.value})}
+                      readOnly={!isAdminUser}
+                      disabled={!isAdminUser}
+                      onChange={e => isAdminUser && setFormData({...formData, email: e.target.value})}
                       placeholder={t('institutionalEmailPlaceholder')}
                       className={`w-full ${isRTL ? 'pr-12 pl-4' : 'pl-12 pr-4'} py-3.5 rounded-2xl border-2 outline-none transition-all text-sm font-bold ${
-                        canEditIdentityMetadata 
+                        isAdminUser 
                           ? "border-gray-100 dark:border-slate-700 bg-white dark:bg-slate-900 text-gray-900 dark:text-white focus:ring-4 focus:ring-indigo-500/10 focus:border-indigo-500" 
-                          : "border-transparent bg-gray-50 dark:bg-slate-900/30 text-gray-500 dark:text-gray-400 cursor-not-allowed italic"
+                          : "border-slate-100 dark:border-slate-800 bg-gray-50 dark:bg-slate-900/30 text-gray-500 dark:text-gray-400 cursor-not-allowed italic"
                       }`}
                    />
                 </div>
-                {!canEditIdentityMetadata && (
-                   <p className="text-[9px] text-gray-400 font-bold uppercase tracking-tighter mt-1 px-1">
-                      {t('identityLockedNotice')}
+                {!isAdminUser && (
+                   <p className="text-[10px] text-amber-700 dark:text-amber-400 font-bold tracking-tight mt-1 px-1 flex items-center gap-1.5">
+                      <Lock size={11} className="shrink-0" />
+                      <span>{t('profileLockedAdminNotice')}</span>
                    </p>
                 )}
              </div>
           </div>
 
           <div className="flex justify-end pt-6 border-t dark:border-slate-700">
-            <Button 
-               type="submit" 
-               disabled={isSaved}
-               className="h-12 px-10 rounded-2xl shadow-xl shadow-indigo-600/20 bg-indigo-600 hover:bg-indigo-700 text-white font-black uppercase text-[10px] tracking-widest transition-all active:scale-95 flex items-center"
-            >
-              {isSaved ? (
-                <>
-                  <Check size={18} className={isRTL ? 'ml-2' : 'mr-2'} strokeWidth={3} />
-                  {t('registrySynchronizedBtn')}
-                </>
-              ) : (
-                <>
-                  <Save size={18} className={isRTL ? 'ml-2' : 'mr-2'} />
-                  {t('saveVisualChangesBtn')}
-                </>
-              )}
-            </Button>
+            {isAdminUser ? (
+              <Button 
+                 type="submit" 
+                 disabled={isSaved}
+                 className="h-12 px-10 rounded-2xl shadow-xl shadow-indigo-600/20 bg-indigo-600 hover:bg-indigo-700 text-white font-black uppercase text-[10px] tracking-widest transition-all active:scale-95 flex items-center"
+              >
+                {isSaved ? (
+                  <>
+                    <Check size={18} className={isRTL ? 'ml-2' : 'mr-2'} strokeWidth={3} />
+                    {t('registrySynchronizedBtn')}
+                  </>
+                ) : (
+                  <>
+                    <Save size={18} className={isRTL ? 'ml-2' : 'mr-2'} />
+                    {t('saveVisualChangesBtn')}
+                  </>
+                )}
+              </Button>
+            ) : (
+              <div className="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-amber-50 dark:bg-amber-900/20 border border-amber-200/80 dark:border-amber-800/40 text-amber-700 dark:text-amber-400 text-[10px] font-black uppercase tracking-wider">
+                <Lock size={14} />
+                <span>{t('profileAdminOnlyBadge')}</span>
+              </div>
+            )}
           </div>
         </form>
       </div>

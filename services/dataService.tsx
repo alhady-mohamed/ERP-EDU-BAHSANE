@@ -1194,6 +1194,8 @@ const TRANSLATIONS = {
     institutionalRoleLabel: 'Institutional Role',
     primaryEmailLabel: 'Primary Email Address',
     identityLockedNotice: 'Identity metadata is synchronized with the HR registry. Contact IT to update official details.',
+    profileAdminOnlyBadge: 'Admin Only',
+    profileLockedAdminNotice: 'Profile editing is locked. Only an Administrator can update your photo or profile details.',
     saveVisualChangesBtn: 'Save Visual Changes',
     registrySynchronizedBtn: 'Registry Synchronized',
     systemAestheticsTitle: 'System Aesthetics',
@@ -2304,6 +2306,8 @@ const TRANSLATIONS = {
     institutionalRoleLabel: 'Doorka Hay’adda',
     primaryEmailLabel: 'Email-ka Koowaad',
     identityLockedNotice: 'Xogta aqoonsiga waxay ku xiran tahay diiwaanka Shaqaalaha. La xiriir IT si wax looga beddelo.',
+    profileAdminOnlyBadge: 'Admin Kaliya',
+    profileLockedAdminNotice: 'Beddelka profile-ka waa xiran yahay. Kaliya Admin-ka ayaa beddeli kara sawirkaaga iyo xogta profile-ka.',
     saveVisualChangesBtn: 'Keydi Beddelka Muuqaalka',
     registrySynchronizedBtn: 'Diiwaanka Waa La Isku Aadiyay',
     systemAestheticsTitle: 'Muuqaalka Nidaamka',
@@ -3413,6 +3417,8 @@ const TRANSLATIONS = {
     institutionalRoleLabel: 'الدور المؤسسي',
     primaryEmailLabel: 'البريد الإلكتروني الأساسي',
     identityLockedNotice: 'بيانات الهوية متزامنة مع سجل الموارد البشرية. يرجى التواصل مع إدارة تقنية المعلومات لتعديل البيانات الرسمية.',
+    profileAdminOnlyBadge: 'للمشرف فقط',
+    profileLockedAdminNotice: 'تعديل الملف الشخصي مقفل. يمكن للمشرف فقط تحديث صورتك الشخصية أو بيانات ملفك الشخصي.',
     saveVisualChangesBtn: 'حفظ التغييرات',
     registrySynchronizedBtn: 'تمت المزامنة بنجاح',
     systemAestheticsTitle: 'تخصيص المظهر والنظام',
@@ -4286,6 +4292,8 @@ const TRANSLATIONS = {
     institutionalRoleLabel: 'የተቋም ሚና',
     primaryEmailLabel: 'ዋና የኢሜይል አድራሻ',
     identityLockedNotice: 'የማንነት መረጃ ከሰው ኃይል መዝገብ ጋር የተመሳሰለ ነው። ኦፊሴላዊ ዝርዝሮችን ለማዘመን አይቲን ያነጋግሩ።',
+    profileAdminOnlyBadge: 'አስተዳዳሪ ብቻ',
+    profileLockedAdminNotice: 'የመገለጫ አርትዖት ተቆልፏል። ፎቶዎን ወይም የመገለጫ ዝርዝሮችዎን ማዘመን የሚችለው አስተዳዳሪ ብቻ ነው።',
     saveVisualChangesBtn: 'ለውጦችን አስቀምጥ',
     registrySynchronizedBtn: 'መዝገቡ ተመሳስሏል',
     systemAestheticsTitle: 'የሲስተም ውበት',
@@ -6314,22 +6322,34 @@ export const DataProvider: React.FC<{ children: ReactNode }> = ({ children }) =>
     }
   };
   const updateUserProfile = (profile: UserProfile) => {
+    if (!currentUser) return;
+    const cleanRole = (currentUser.role || '').trim().toLowerCase();
+    const canModifyProfile = cleanRole === 'admin' || cleanRole === 'system administrator';
+    if (!canModifyProfile) {
+      logAction(
+        'SECURITY_EVENT',
+        'User Profile',
+        `Blocked non-admin profile update attempt by ${currentUser.fullName || currentUser.username}`,
+        'User Settings -> Personal',
+        'Flagged'
+      );
+      return;
+    }
+
     const sanitizedProfile = {
       ...profile,
       avatarUrl: (profile.avatarUrl && !profile.avatarUrl.includes('picsum.photos')) ? profile.avatarUrl : ''
     };
-    if (currentUser) {
-      const updatedUser: SystemUser = {
-        ...currentUser,
-        fullName: sanitizedProfile.name,
-        email: sanitizedProfile.email,
-        avatarUrl: sanitizedProfile.avatarUrl
-      };
-      setCurrentUser(updatedUser);
-      localStorage.setItem('current_user', JSON.stringify(updatedUser));
-      updatesystemUsersDb(updatedUser);
-      logAction('UPDATE', 'User Profile', `Updated profile avatar and information for ${profile.name}`);
-    }
+    const updatedUser: SystemUser = {
+      ...currentUser,
+      fullName: sanitizedProfile.name,
+      email: sanitizedProfile.email,
+      avatarUrl: sanitizedProfile.avatarUrl
+    };
+    setCurrentUser(updatedUser);
+    localStorage.setItem('current_user', JSON.stringify(updatedUser));
+    updatesystemUsersDb(updatedUser);
+    logAction('UPDATE', 'User Profile', `Updated profile avatar and information for ${profile.name}`);
   };
 
   // --- SYSTEM BACKUP & RESTORE ENGINE ---
