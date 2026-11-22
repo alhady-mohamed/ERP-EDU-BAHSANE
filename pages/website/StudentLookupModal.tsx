@@ -102,7 +102,7 @@ export const StudentLookupModal: React.FC<StudentLookupModalProps> = ({
 
   return (
     <div
-      className="fixed inset-0 z-[100] flex items-center justify-center p-4"
+      className="fixed inset-0 z-[100] flex items-center justify-center p-3 sm:p-4"
       role="dialog"
       aria-modal="true"
       aria-label={copy.title}
@@ -114,7 +114,7 @@ export const StudentLookupModal: React.FC<StudentLookupModalProps> = ({
       />
 
       {!matchedStudent ? (
-        <div className="relative z-10 w-full max-w-md bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 shadow-2xl p-6 sm:p-8 text-start">
+        <div className="relative z-10 w-full max-w-md bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 shadow-2xl p-5 sm:p-8 text-start">
           <button
             type="button"
             onClick={handleClose}
@@ -182,10 +182,10 @@ export const StudentLookupModal: React.FC<StudentLookupModalProps> = ({
       ) : (
         <div className="relative z-10 w-full max-w-3xl max-h-[90vh] bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 shadow-2xl flex flex-col overflow-hidden text-start">
           {/* Header */}
-          <div className="p-6 sm:p-7 border-b border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-slate-950/60 flex flex-wrap items-start justify-between gap-4">
-            <div className="flex items-center gap-4 min-w-0">
+          <div className="p-4 sm:p-7 border-b border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-slate-950/60 flex flex-wrap items-start justify-between gap-3 sm:gap-4">
+            <div className="flex items-center gap-3 sm:gap-4 min-w-0 flex-1">
               <div
-                className="w-14 h-14 rounded-xl flex items-center justify-center text-white text-xl font-bold shrink-0"
+                className="w-12 h-12 sm:w-14 sm:h-14 rounded-xl flex items-center justify-center text-white text-lg sm:text-xl font-bold shrink-0"
                 style={{ backgroundColor: primaryColor }}
               >
                 {matchedStudent.firstName?.[0]}
@@ -202,10 +202,10 @@ export const StudentLookupModal: React.FC<StudentLookupModalProps> = ({
                     {matchedStudent.status || copy.activeStatus}
                   </span>
                 </div>
-                <h2 className="text-xl sm:text-2xl font-bold text-slate-900 dark:text-white truncate">
+                <h2 className="text-lg sm:text-2xl font-bold text-slate-900 dark:text-white truncate">
                   {matchedStudent.firstName} {matchedStudent.lastName}
                 </h2>
-                <p className="text-sm text-slate-600 dark:text-slate-400 truncate">
+                <p className="text-xs sm:text-sm text-slate-600 dark:text-slate-400 truncate">
                   {matchedStudent.program} · {matchedStudent.faculty}
                 </p>
               </div>
@@ -215,7 +215,7 @@ export const StudentLookupModal: React.FC<StudentLookupModalProps> = ({
               <button
                 type="button"
                 onClick={() => window.print()}
-                className="px-3.5 py-2 rounded-lg border border-slate-200 dark:border-slate-700 text-xs font-semibold text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors cursor-pointer flex items-center gap-1.5"
+                className="px-3 sm:px-3.5 py-2 rounded-lg border border-slate-200 dark:border-slate-700 text-xs font-semibold text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors cursor-pointer flex items-center gap-1.5"
               >
                 <Printer size={14} />
                 <span className="hidden sm:inline">{copy.printRecord}</span>
@@ -232,19 +232,19 @@ export const StudentLookupModal: React.FC<StudentLookupModalProps> = ({
           </div>
 
           {/* Body */}
-          <div className="flex-1 overflow-y-auto p-6 sm:p-7 space-y-6">
+          <div className="flex-1 overflow-y-auto p-4 sm:p-7 space-y-6">
             {/* Academic Summary Row */}
             <div className="grid grid-cols-2 sm:grid-cols-4 gap-4 pb-6 border-b border-slate-200 dark:border-slate-800">
               <div>
                 <p className="text-xs text-slate-500 dark:text-slate-400">{copy.gpa}</p>
-                <p className="text-2xl font-bold font-mono tabular-nums text-slate-900 dark:text-white mt-1">
+                <p className="text-xl sm:text-2xl font-bold font-mono tabular-nums text-slate-900 dark:text-white mt-1">
                   {getStudentGPA(matchedStudent.id)}
                 </p>
               </div>
               <div>
                 <p className="text-xs text-slate-500 dark:text-slate-400">{copy.level}</p>
-                <p className="text-2xl font-bold font-mono tabular-nums text-slate-900 dark:text-white mt-1">
-                  Y{matchedStudent.year} S{matchedStudent.semester}
+                <p className="text-xl sm:text-2xl font-bold font-mono tabular-nums text-slate-900 dark:text-white mt-1">
+                  {copy.yearShortPrefix}{matchedStudent.year} {copy.semShortPrefix}{matchedStudent.semester}
                 </p>
               </div>
               <div>
@@ -275,7 +275,7 @@ export const StudentLookupModal: React.FC<StudentLookupModalProps> = ({
                         <div key={idx} className="p-3.5 flex items-center justify-between gap-3">
                           <div className="min-w-0">
                             <p className="text-sm font-semibold text-slate-900 dark:text-white truncate">
-                              {examInfo?.subject || `Exam ${res.examId.slice(0, 6)}`}
+                              {examInfo?.subject || `${copy.examPrefix} ${res.examId.slice(0, 6)}`}
                             </p>
                             <p className="text-xs text-slate-500 dark:text-slate-400 font-mono tabular-nums">
                               {res.date}

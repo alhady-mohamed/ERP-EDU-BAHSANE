@@ -29,18 +29,21 @@ export const NewsEventsPage: React.FC<NewsEventsPageProps> = ({
   return (
     <div>
       {/* Header & Category Filters */}
-      <section className="pt-12 pb-10 border-b border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-950 text-start">
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-          <SectionHeading
-            as="h1"
-            kicker={copy.kicker}
-            title={copy.title}
-            description={copy.subtitle}
-            primaryColor={primaryColor}
-            icon={<Newspaper size={14} />}
-          />
+      <section className="pt-12 pb-10 border-b border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-950">
+        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 flex flex-col items-center text-center">
+          <div className="w-full [&>div]:mb-6">
+            <SectionHeading
+              as="h1"
+              align="center"
+              kicker={copy.kicker}
+              title={copy.title}
+              description={copy.subtitle}
+              primaryColor={primaryColor}
+              icon={<Newspaper size={14} />}
+            />
+          </div>
 
-          <div className="inline-flex flex-wrap gap-1 p-1 rounded-xl bg-slate-100 dark:bg-slate-900 border border-slate-200 dark:border-slate-800">
+          <div className="max-w-full inline-flex flex-wrap justify-center gap-1 p-1 rounded-xl bg-slate-100 dark:bg-slate-900 border border-slate-200 dark:border-slate-800">
             {(
               [
                 { id: 'all', label: copy.filters.all },
@@ -110,10 +113,10 @@ export const NewsEventsPage: React.FC<NewsEventsPageProps> = ({
                       {item.location || item.office}
                     </span>
                     <span
-                      className="font-semibold inline-flex items-center gap-1"
+                      className="font-semibold inline-flex items-center gap-1 shrink-0"
                       style={{ color: primaryColor }}
                     >
-                      <span>Read</span>
+                      <span>{copy.readBtn}</span>
                       <ArrowRight size={13} className={isRTL ? 'rotate-180' : ''} />
                     </span>
                   </div>

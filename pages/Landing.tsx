@@ -1,5 +1,21 @@
 import React, { useState, useEffect, useMemo } from 'react';
-import { GraduationCap, Menu, X, Search, Sun, Moon, Monitor, Globe, ShieldCheck } from 'lucide-react';
+import {
+  GraduationCap,
+  Menu,
+  X,
+  Search,
+  Sun,
+  Moon,
+  Monitor,
+  Globe,
+  ShieldCheck,
+  MapPin,
+  Phone,
+  Mail,
+  Clock,
+  ArrowUpRight,
+  ChevronRight,
+} from 'lucide-react';
 import { useData } from '../services/dataService';
 import { getUniversityDisplayName } from '../types';
 import { LanguageSelector, MobileLanguagePicker } from '../components/LanguageSelector';
@@ -87,22 +103,22 @@ export const Landing = ({
 
   return (
     <div
-      className={`min-h-screen flex flex-col bg-white dark:bg-slate-950 text-slate-900 dark:text-slate-100 ${
+      className={`min-h-screen flex flex-col overflow-x-hidden bg-white dark:bg-slate-950 text-slate-900 dark:text-slate-100 ${
         isRTL ? 'font-arabic' : 'font-uni-sans'
       }`}
       dir={isRTL ? 'rtl' : 'ltr'}
     >
       {/* Top Bar Contract: Zone 1 (Brand Wordmark) — Zone 2 (Navigation Links) — Zone 3 (Primary CTA) */}
       <header className="sticky top-0 z-50 w-full bg-white/95 dark:bg-slate-950/95 backdrop-blur-md border-b border-slate-200 dark:border-slate-800">
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-16 sm:h-[72px] flex items-center justify-between gap-4 lg:gap-8">
+        <div className="max-w-7xl mx-auto px-3 sm:px-6 lg:px-8 h-16 sm:h-[72px] flex items-center justify-between gap-2 sm:gap-4 lg:gap-8">
           {/* Zone 1: Single-line University Wordmark */}
           <button
             type="button"
             onClick={() => navigateTo('home')}
-            className="flex items-center gap-2.5 min-w-0 shrink-0 cursor-pointer text-start"
+            className="flex items-center gap-2 sm:gap-2.5 min-w-0 flex-1 lg:flex-initial lg:shrink-0 cursor-pointer text-start"
           >
             <div
-              className="w-9 h-9 rounded-lg flex items-center justify-center text-white overflow-hidden shrink-0"
+              className="w-8 h-8 sm:w-9 sm:h-9 rounded-lg flex items-center justify-center text-white overflow-hidden shrink-0"
               style={{ backgroundColor: theme.primaryColor }}
             >
               {universityInfo?.logoUrl ? (
@@ -112,17 +128,17 @@ export const Landing = ({
                   className="w-full h-full object-cover"
                 />
               ) : (
-                <GraduationCap size={20} className="text-white" />
+                <GraduationCap size={18} className="text-white" />
               )}
             </div>
-            <span className="font-uni-display font-bold text-base sm:text-lg tracking-tight text-slate-900 dark:text-white whitespace-nowrap truncate max-w-[160px] xl:max-w-[220px]">
+            <span className="font-uni-display font-bold text-sm sm:text-lg tracking-tight text-slate-900 dark:text-white whitespace-nowrap truncate">
               {universityName}
             </span>
           </button>
 
           {/* Zone 2: Clean Single-Line Navigation Links */}
           <nav
-            aria-label="Primary university navigation"
+            aria-label={copy.nav.primaryNavLabel}
             className="hidden lg:flex items-center gap-4 xl:gap-6"
           >
             {navTabs.map((tab) => {
@@ -146,19 +162,24 @@ export const Landing = ({
           </nav>
 
           {/* Zone 3: Language & Theme Controls + Primary CTA + Mobile Drawer Trigger */}
-          <div className="flex items-center gap-2 shrink-0">
-            <div className="hidden lg:flex items-center gap-1.5 me-1">
+          <div className="flex items-center gap-1.5 sm:gap-2 shrink-0">
+            <div className="hidden lg:flex items-center gap-1.5">
               <LanguageSelector />
               <ThemeDropdown />
             </div>
 
+            <span
+              className="hidden lg:block h-5 w-px bg-slate-200 dark:bg-slate-800 mx-0.5 shrink-0"
+              aria-hidden="true"
+            />
+
             <button
               type="button"
               onClick={onLogin}
-              className="h-9 sm:h-10 px-4 sm:px-5 rounded-lg text-white text-xs sm:text-sm font-semibold whitespace-nowrap shrink-0 cursor-pointer hover:opacity-95 transition-opacity inline-flex items-center gap-1.5"
+              className="h-9 px-2.5 sm:px-4 rounded-xl text-white text-[11px] sm:text-xs font-semibold whitespace-nowrap shrink-0 cursor-pointer shadow-xs hover:opacity-95 active:scale-[0.98] transition-all inline-flex items-center justify-center gap-1.5"
               style={{ backgroundColor: theme.primaryColor }}
             >
-              <ShieldCheck size={15} className="shrink-0" />
+              <ShieldCheck size={14} className="shrink-0" />
               <span>{copy.nav.portalSignIn}</span>
             </button>
 
@@ -167,9 +188,9 @@ export const Landing = ({
               onClick={() => setIsMobileMenuOpen((prev) => !prev)}
               aria-label={copy.nav.menu}
               aria-expanded={isMobileMenuOpen}
-              className="lg:hidden p-2 rounded-lg text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800 cursor-pointer"
+              className="lg:hidden h-9 w-9 rounded-xl border border-slate-200/80 dark:border-slate-700/80 bg-white/90 dark:bg-slate-800/90 text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800 inline-flex items-center justify-center transition-colors cursor-pointer shrink-0"
             >
-              {isMobileMenuOpen ? <X size={20} /> : <Menu size={20} />}
+              {isMobileMenuOpen ? <X size={18} /> : <Menu size={18} />}
             </button>
           </div>
         </div>
@@ -337,152 +358,256 @@ export const Landing = ({
       </main>
 
       {/* University Footer */}
-      <footer className="bg-slate-950 text-slate-300 pt-14 pb-10 border-t border-slate-900 text-start">
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-          <div className="grid grid-cols-1 md:grid-cols-12 gap-10 pb-12 border-b border-slate-800/80">
-            <div className="md:col-span-5 space-y-4">
-              <div className="flex items-center gap-3.5">
-                <AcademicSeal
-                  size={44}
-                  primaryColor={theme.primaryColor}
-                  className="text-slate-200 shrink-0"
-                />
-                <div>
-                  <span className="font-uni-display font-bold text-lg text-white block leading-tight">
-                    {universityName}
-                  </span>
-                  <span className="text-xs text-slate-400">
-                    {copy.footer.charterNote}
-                  </span>
-                </div>
-              </div>
+      <footer className="relative bg-slate-950 text-slate-300 border-t border-slate-800/80 text-start">
+        {/* Top Institutional Accent Bar */}
+        <div
+          className="h-1 w-full"
+          style={{ backgroundColor: theme.primaryColor }}
+          aria-hidden="true"
+        />
 
+        {/* Subtle Top Radial Glow */}
+        <div className="pointer-events-none absolute inset-0 overflow-hidden" aria-hidden="true">
+          <div
+            className="absolute inset-x-0 top-0 h-64 opacity-15"
+            style={{
+              background: `radial-gradient(60% 100% at 50% 0%, ${theme.primaryColor}, transparent)`,
+            }}
+          />
+        </div>
+
+        <div className="relative max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pt-12 pb-8">
+          {/* Top Institutional Strip: Crest + Name + Primary Quick Actions */}
+          <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-6 pb-10 border-b border-slate-800/80">
+            <div className="flex items-center gap-4">
+              <div className="w-14 h-14 rounded-2xl bg-slate-900 border border-slate-800 flex items-center justify-center p-2 shrink-0 shadow-inner">
+                <AcademicSeal
+                  size={40}
+                  primaryColor={theme.primaryColor}
+                  className="text-slate-100"
+                />
+              </div>
+              <div className="min-w-0">
+                <span className="font-uni-display font-bold text-xl sm:text-2xl text-white block leading-tight tracking-tight">
+                  {universityName}
+                </span>
+                <span className="mt-1 inline-flex items-center gap-2 text-xs text-slate-400">
+                  <span
+                    className="w-1.5 h-1.5 rounded-full shrink-0"
+                    style={{ backgroundColor: theme.primaryColor }}
+                    aria-hidden="true"
+                  />
+                  <span>{copy.footer.charterNote}</span>
+                </span>
+              </div>
+            </div>
+
+            <div className="flex flex-col sm:flex-row sm:flex-wrap items-stretch sm:items-center gap-2.5 sm:gap-3 w-full lg:w-auto shrink-0">
+              <button
+                type="button"
+                onClick={() => openLookup('')}
+                className="h-10 px-4 rounded-xl bg-slate-900 hover:bg-slate-800 border border-slate-700/80 text-slate-200 text-xs font-semibold inline-flex items-center justify-center gap-2 transition-colors cursor-pointer"
+              >
+                <Search size={14} style={{ color: theme.primaryColor }} />
+                <span>{copy.footer.verifyRecord}</span>
+              </button>
+              <button
+                type="button"
+                onClick={() => navigateTo('admissions')}
+                className="h-10 px-5 rounded-xl text-white text-xs font-semibold inline-flex items-center justify-center gap-2 shadow-sm hover:opacity-95 transition-opacity cursor-pointer"
+                style={{ backgroundColor: theme.primaryColor }}
+              >
+                <span>{copy.hero.primaryCta}</span>
+                <ArrowUpRight size={14} className="rtl:-scale-x-100" />
+              </button>
+            </div>
+          </div>
+
+          {/* Main 12-Column Directory */}
+          <div className="grid grid-cols-2 lg:grid-cols-12 gap-x-6 gap-y-9 sm:gap-10 py-10 sm:py-12 border-b border-slate-800/80">
+            {/* Mission & Campus Hours */}
+            <div className="col-span-2 lg:col-span-4 space-y-5">
               <p className="text-sm text-slate-400 leading-relaxed max-w-sm">
                 {copy.footer.tagline}
               </p>
 
-              {/* Desktop & Quick Language / Theme / PWA Controls */}
-              <div className="pt-2 flex flex-wrap items-center gap-2.5">
-                <LanguageSelector />
-                <ThemeDropdown />
-                <PWAInstallButton lang={theme.language} />
+              <div className="inline-flex items-start gap-3 px-4 py-3 rounded-xl bg-slate-900/75 border border-slate-800/90 max-w-sm">
+                <Clock
+                  size={16}
+                  className="mt-0.5 shrink-0"
+                  style={{ color: theme.primaryColor }}
+                />
+                <div className="text-xs leading-relaxed">
+                  <span className="block font-semibold text-slate-200">
+                    {copy.contact.hoursLabel}
+                  </span>
+                  <span className="text-slate-400">{copy.contact.hoursValue}</span>
+                </div>
               </div>
             </div>
 
-            <div className="md:col-span-2">
-              <h4 className="text-xs font-bold uppercase tracking-wider text-white mb-4">
+            {/* Explore Links */}
+            <div className="col-span-1 lg:col-span-2">
+              <h4 className="text-xs font-bold uppercase tracking-wider text-white">
                 {copy.footer.explore}
               </h4>
-              <ul className="space-y-2.5 text-sm text-slate-400">
-                <li>
-                  <button
-                    type="button"
-                    onClick={() => navigateTo('home')}
-                    className="hover:text-white transition-colors cursor-pointer"
-                  >
-                    {copy.nav.home}
-                  </button>
-                </li>
-                <li>
-                  <button
-                    type="button"
-                    onClick={() => navigateTo('about')}
-                    className="hover:text-white transition-colors cursor-pointer"
-                  >
-                    {copy.nav.about}
-                  </button>
-                </li>
-                <li>
-                  <button
-                    type="button"
-                    onClick={() => navigateTo('academics')}
-                    className="hover:text-white transition-colors cursor-pointer"
-                  >
-                    {copy.nav.academics}
-                  </button>
-                </li>
-                <li>
-                  <button
-                    type="button"
-                    onClick={() => navigateTo('research')}
-                    className="hover:text-white transition-colors cursor-pointer"
-                  >
-                    {copy.nav.research}
-                  </button>
-                </li>
+              <div
+                className="w-7 h-0.5 rounded-full mt-2 mb-5"
+                style={{ backgroundColor: theme.primaryColor }}
+                aria-hidden="true"
+              />
+              <ul className="space-y-3 text-sm text-slate-400">
+                {(
+                  [
+                    { page: 'home', label: copy.nav.home },
+                    { page: 'about', label: copy.nav.about },
+                    { page: 'academics', label: copy.nav.academics },
+                    { page: 'research', label: copy.nav.research },
+                  ] as Array<{ page: UniversityPageId; label: string }>
+                ).map((item) => (
+                  <li key={item.page}>
+                    <button
+                      type="button"
+                      onClick={() => navigateTo(item.page)}
+                      className="group inline-flex items-center gap-1.5 text-slate-400 hover:text-white transition-colors cursor-pointer"
+                    >
+                      <ChevronRight
+                        size={13}
+                        className="text-slate-600 group-hover:text-white group-hover:translate-x-0.5 rtl:rotate-180 rtl:group-hover:-translate-x-0.5 transition-all"
+                      />
+                      <span>{item.label}</span>
+                    </button>
+                  </li>
+                ))}
               </ul>
             </div>
 
-            <div className="md:col-span-2">
-              <h4 className="text-xs font-bold uppercase tracking-wider text-white mb-4">
+            {/* Resources & Portals */}
+            <div className="col-span-1 lg:col-span-3">
+              <h4 className="text-xs font-bold uppercase tracking-wider text-white">
                 {copy.footer.resources}
               </h4>
-              <ul className="space-y-2.5 text-sm text-slate-400">
+              <div
+                className="w-7 h-0.5 rounded-full mt-2 mb-5"
+                style={{ backgroundColor: theme.primaryColor }}
+                aria-hidden="true"
+              />
+              <ul className="space-y-3 text-sm text-slate-400">
                 <li>
                   <button
                     type="button"
                     onClick={() => navigateTo('admissions')}
-                    className="hover:text-white transition-colors cursor-pointer"
+                    className="group inline-flex items-center gap-1.5 text-slate-400 hover:text-white transition-colors cursor-pointer"
                   >
-                    {copy.nav.admissions}
+                    <ChevronRight
+                      size={13}
+                      className="text-slate-600 group-hover:text-white group-hover:translate-x-0.5 rtl:rotate-180 rtl:group-hover:-translate-x-0.5 transition-all"
+                    />
+                    <span>{copy.nav.admissions}</span>
                   </button>
                 </li>
                 <li>
                   <button
                     type="button"
                     onClick={() => navigateTo('news')}
-                    className="hover:text-white transition-colors cursor-pointer"
+                    className="group inline-flex items-center gap-1.5 text-slate-400 hover:text-white transition-colors cursor-pointer"
                   >
-                    {copy.nav.news}
+                    <ChevronRight
+                      size={13}
+                      className="text-slate-600 group-hover:text-white group-hover:translate-x-0.5 rtl:rotate-180 rtl:group-hover:-translate-x-0.5 transition-all"
+                    />
+                    <span>{copy.nav.news}</span>
                   </button>
                 </li>
                 <li>
                   <button
                     type="button"
                     onClick={() => openLookup('')}
-                    className="hover:text-white transition-colors cursor-pointer"
+                    className="group inline-flex items-center gap-2 text-slate-400 hover:text-white transition-colors cursor-pointer"
                   >
-                    {copy.footer.verifyRecord}
+                    <Search size={13} className="text-slate-500 group-hover:text-white transition-colors" />
+                    <span>{copy.footer.verifyRecord}</span>
                   </button>
                 </li>
                 <li>
                   <button
                     type="button"
                     onClick={onLogin}
-                    className="hover:text-white transition-colors cursor-pointer"
+                    className="group inline-flex items-center gap-2 text-slate-400 hover:text-white transition-colors cursor-pointer"
                   >
-                    {copy.footer.portalLogin}
+                    <ShieldCheck size={13} className="text-slate-500 group-hover:text-white transition-colors" />
+                    <span>{copy.footer.portalLogin}</span>
                   </button>
                 </li>
               </ul>
             </div>
 
-            <div className="md:col-span-3">
-              <h4 className="text-xs font-bold uppercase tracking-wider text-white mb-4">
+            {/* Connect & Campus Contact */}
+            <div className="col-span-2 lg:col-span-3">
+              <h4 className="text-xs font-bold uppercase tracking-wider text-white">
                 {copy.footer.connect}
               </h4>
-              <ul className="space-y-2.5 text-sm text-slate-400">
-                <li>{universityInfo?.address || 'Main University Avenue'}</li>
-                <li className="font-mono text-xs">{universityInfo?.phone || '+252 61 000 0000'}</li>
-                <li className="font-mono text-xs">{universityInfo?.email || 'admissions@university.edu'}</li>
-                <li>
+              <div
+                className="w-7 h-0.5 rounded-full mt-2 mb-5"
+                style={{ backgroundColor: theme.primaryColor }}
+                aria-hidden="true"
+              />
+              <ul className="space-y-3.5 text-sm text-slate-400">
+                <li className="flex items-start gap-2.5">
+                  <MapPin size={15} className="text-slate-500 mt-0.5 shrink-0" />
+                  <span className="leading-snug">
+                    {universityInfo?.address || copy.contact.defaultAddress}
+                  </span>
+                </li>
+                <li className="flex items-center gap-2.5">
+                  <Phone size={15} className="text-slate-500 shrink-0" />
+                  <a
+                    href={`tel:${(universityInfo?.phone || '+252610000000').replace(/\s+/g, '')}`}
+                    dir="ltr"
+                    className="font-mono text-xs text-slate-300 hover:text-white transition-colors"
+                  >
+                    {universityInfo?.phone || '+252 61 000 0000'}
+                  </a>
+                </li>
+                <li className="flex items-center gap-2.5">
+                  <Mail size={15} className="text-slate-500 shrink-0" />
+                  <a
+                    href={`mailto:${universityInfo?.email || 'admissions@university.edu'}`}
+                    dir="ltr"
+                    className="font-mono text-xs text-slate-300 hover:text-white transition-colors truncate"
+                  >
+                    {universityInfo?.email || 'admissions@university.edu'}
+                  </a>
+                </li>
+                <li className="pt-1">
                   <button
                     type="button"
                     onClick={() => navigateTo('contact')}
-                    className="text-white font-semibold hover:underline cursor-pointer"
+                    className="inline-flex items-center gap-1.5 text-xs font-semibold text-white hover:underline cursor-pointer"
                   >
-                    {copy.nav.contact}
+                    <span>{copy.nav.contact}</span>
+                    <ArrowUpRight size={13} className="rtl:-scale-x-100" style={{ color: theme.primaryColor }} />
                   </button>
                 </li>
               </ul>
             </div>
           </div>
 
-          <div className="pt-8 flex flex-col sm:flex-row items-center justify-between gap-4 text-xs text-slate-500">
-            <p>
-              © {new Date().getFullYear()} {universityName}. {copy.footer.rights}
-            </p>
-            <p>{copy.footer.charterNote}</p>
+          {/* Bottom Legal & Preferences Bar */}
+          <div className="pt-7 flex flex-col md:flex-row items-center justify-between gap-5">
+            <div className="flex flex-col sm:flex-row items-center gap-2 sm:gap-3 text-xs text-slate-500 text-center sm:text-start">
+              <p>
+                © {new Date().getFullYear()} {universityName}. {copy.footer.rights}
+              </p>
+              <span className="hidden sm:inline text-slate-700" aria-hidden="true">·</span>
+              <p className="text-slate-400">{copy.footer.charterNote}</p>
+            </div>
+
+            <div className="flex flex-wrap items-center justify-center gap-2">
+              <LanguageSelector />
+              <ThemeDropdown />
+              <PWAInstallButton lang={theme.language} />
+            </div>
           </div>
         </div>
       </footer>

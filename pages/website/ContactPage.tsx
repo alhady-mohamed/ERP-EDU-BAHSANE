@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import { MapPin, Phone, Mail, Clock, CheckCircle2, AlertCircle } from 'lucide-react';
 import { UniversityInfo } from '../../types';
 import { UniversitySiteCopy } from './universityContent';
@@ -23,6 +23,12 @@ export const ContactPage: React.FC<ContactPageProps> = ({
   const [message, setMessage] = useState('');
   const [error, setError] = useState('');
   const [isSent, setIsSent] = useState(false);
+
+  useEffect(() => {
+    if (copy.departments.length > 0 && !copy.departments.includes(department)) {
+      setDepartment(copy.departments[0]);
+    }
+  }, [copy.departments, department]);
 
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
@@ -52,11 +58,17 @@ export const ContactPage: React.FC<ContactPageProps> = ({
   return (
     <div>
       {/* Header */}
-      <section className="pt-12 pb-14 border-b border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-950 text-start">
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 flex flex-col lg:flex-row lg:items-center justify-between gap-8">
-          <div className="max-w-3xl">
+      <section className="pt-12 pb-14 border-b border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-950">
+        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 flex flex-col items-center text-center">
+          <AcademicSeal
+            size={60}
+            primaryColor={primaryColor}
+            className="text-slate-800 dark:text-slate-200 mb-4"
+          />
+          <div className="w-full [&>div]:mb-0">
             <SectionHeading
               as="h1"
+              align="center"
               kicker={copy.kicker}
               title={copy.title}
               description={copy.subtitle}
@@ -64,11 +76,6 @@ export const ContactPage: React.FC<ContactPageProps> = ({
               icon={<Mail size={14} />}
             />
           </div>
-          <AcademicSeal
-            size={84}
-            primaryColor={primaryColor}
-            className="text-slate-800 dark:text-slate-200 shrink-0 hidden lg:block"
-          />
         </div>
       </section>
 
@@ -77,27 +84,28 @@ export const ContactPage: React.FC<ContactPageProps> = ({
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 grid grid-cols-1 lg:grid-cols-12 gap-10 items-start">
           {/* Left Column: Main Campus Info + Departmental Offices */}
           <div className="lg:col-span-5 space-y-6">
-            <div className="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 p-6 space-y-4">
+            <div className="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 p-5 sm:p-6 space-y-4">
               <div className="flex items-start gap-3">
                 <MapPin size={18} style={{ color: primaryColor }} className="shrink-0 mt-0.5" />
-                <div>
+                <div className="min-w-0">
                   <p className="text-xs font-semibold text-slate-500 dark:text-slate-400">
                     {copy.campusAddressLabel}
                   </p>
-                  <p className="text-sm font-semibold text-slate-900 dark:text-white mt-0.5">
-                    {universityInfo?.address || 'Main University Avenue, Academic District'}
+                  <p className="text-sm font-semibold text-slate-900 dark:text-white mt-0.5 break-words">
+                    {universityInfo?.address || copy.defaultAddress}
                   </p>
                 </div>
               </div>
 
               <div className="flex items-start gap-3 pt-3 border-t border-slate-100 dark:border-slate-800">
                 <Phone size={18} style={{ color: primaryColor }} className="shrink-0 mt-0.5" />
-                <div>
+                <div className="min-w-0">
                   <p className="text-xs font-semibold text-slate-500 dark:text-slate-400">
                     {copy.phoneLabel}
                   </p>
                   <a
                     href={`tel:${universityInfo?.phone || '+252610000000'}`}
+                    dir="ltr"
                     className="text-sm font-mono font-semibold text-slate-900 dark:text-white mt-0.5 block hover:underline"
                   >
                     {universityInfo?.phone || '+252 61 000 0000'}
@@ -107,13 +115,14 @@ export const ContactPage: React.FC<ContactPageProps> = ({
 
               <div className="flex items-start gap-3 pt-3 border-t border-slate-100 dark:border-slate-800">
                 <Mail size={18} style={{ color: primaryColor }} className="shrink-0 mt-0.5" />
-                <div>
+                <div className="min-w-0">
                   <p className="text-xs font-semibold text-slate-500 dark:text-slate-400">
                     {copy.emailLabel}
                   </p>
                   <a
                     href={`mailto:${universityInfo?.email || 'admissions@university.edu'}`}
-                    className="text-sm font-mono font-semibold text-slate-900 dark:text-white mt-0.5 block hover:underline"
+                    dir="ltr"
+                    className="text-sm font-mono font-semibold text-slate-900 dark:text-white mt-0.5 block hover:underline break-all"
                   >
                     {universityInfo?.email || 'admissions@university.edu'}
                   </a>
@@ -263,7 +272,7 @@ export const ContactPage: React.FC<ContactPageProps> = ({
 
                 <button
                   type="submit"
-                  className="px-6 py-3 rounded-xl text-white text-sm font-semibold hover:opacity-95 transition-opacity cursor-pointer"
+                  className="w-full sm:w-auto px-6 py-3 rounded-xl text-white text-sm font-semibold hover:opacity-95 transition-opacity cursor-pointer"
                   style={{ backgroundColor: primaryColor }}
                 >
                   {copy.fields.send}

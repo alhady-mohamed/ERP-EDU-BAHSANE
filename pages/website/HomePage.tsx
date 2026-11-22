@@ -154,35 +154,35 @@ export const HomePage: React.FC<HomePageProps> = ({
         </div>
 
         {/* Centered Hero Content */}
-        <div className="relative z-10 max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pt-16 pb-12 lg:pt-24 lg:pb-16">
+        <div className="relative z-10 max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pt-10 pb-8 sm:pt-16 sm:pb-12 lg:pt-24 lg:pb-16">
           <div className="max-w-4xl mx-auto flex flex-col items-center text-center">
             <AcademicSeal
-              size={58}
+              size={52}
               primaryColor={primaryColor}
-              className="text-white mb-4 drop-shadow-sm"
+              className="text-white mb-3.5 sm:mb-4 drop-shadow-sm"
             />
 
-            <p className="text-xs sm:text-sm font-semibold uppercase tracking-[0.16em] text-slate-200 mb-4 max-w-2xl">
+            <p className="text-[11px] sm:text-sm font-semibold uppercase tracking-[0.12em] sm:tracking-[0.16em] text-slate-200 mb-3 sm:mb-4 max-w-2xl">
               {copy.hero.kicker}
             </p>
 
             <h1
-              className="font-uni-display font-bold text-white tracking-tight leading-[1.08] mb-5 max-w-4xl drop-shadow-sm"
-              style={{ fontSize: 'clamp(2.35rem, 4.4vw, 3.85rem)', textWrap: 'balance' }}
+              className="font-uni-display font-bold text-white tracking-tight leading-[1.1] mb-4 sm:mb-5 max-w-4xl drop-shadow-sm"
+              style={{ fontSize: 'clamp(1.85rem, 4.4vw, 3.85rem)', textWrap: 'balance' }}
             >
               {copy.hero.headline}
             </h1>
 
-            <p className="text-base sm:text-lg text-slate-200/95 leading-relaxed mb-9 max-w-2xl">
+            <p className="text-sm sm:text-lg text-slate-200/95 leading-relaxed mb-7 sm:mb-9 max-w-2xl">
               {copy.hero.subheadline}
             </p>
 
             {/* Centered CTA Buttons */}
-            <div className="flex flex-wrap items-center justify-center gap-4">
+            <div className="w-full sm:w-auto flex flex-col sm:flex-row items-stretch sm:items-center justify-center gap-3 sm:gap-4">
               <button
                 type="button"
                 onClick={() => onNavigate('admissions')}
-                className="px-7 py-3.5 rounded-xl text-white text-sm font-semibold shadow-lg transition-all hover:opacity-95 hover:-translate-y-0.5 cursor-pointer inline-flex items-center gap-2 whitespace-nowrap shrink-0"
+                className="w-full sm:w-auto px-6 sm:px-7 py-3.5 rounded-xl text-white text-sm font-semibold shadow-lg transition-all hover:opacity-95 hover:-translate-y-0.5 cursor-pointer inline-flex items-center justify-center gap-2 whitespace-nowrap shrink-0"
                 style={{ backgroundColor: primaryColor }}
               >
                 <span>{copy.hero.primaryCta}</span>
@@ -192,7 +192,7 @@ export const HomePage: React.FC<HomePageProps> = ({
               <button
                 type="button"
                 onClick={() => onNavigate('academics')}
-                className="px-6 py-3.5 rounded-xl bg-white/10 hover:bg-white/20 backdrop-blur-md border border-white/25 text-sm font-semibold text-white transition-all cursor-pointer inline-flex items-center gap-2 whitespace-nowrap shrink-0"
+                className="w-full sm:w-auto px-6 py-3.5 rounded-xl bg-white/10 hover:bg-white/20 backdrop-blur-md border border-white/25 text-sm font-semibold text-white transition-all cursor-pointer inline-flex items-center justify-center gap-2 whitespace-nowrap shrink-0"
               >
                 <BookOpen size={16} />
                 <span>{copy.hero.secondaryCta}</span>
@@ -200,13 +200,13 @@ export const HomePage: React.FC<HomePageProps> = ({
             </div>
 
             {/* Slideshow Interactive Controls & Active Slide Caption */}
-            <div className="mt-10 flex flex-col items-center gap-3 w-full max-w-2xl">
-              <div className="flex flex-wrap items-center justify-center gap-2">
+            <div className="mt-8 sm:mt-10 flex flex-col items-center gap-2.5 sm:gap-3 w-full max-w-2xl">
+              <div className="flex flex-wrap items-center justify-center gap-1.5 sm:gap-2">
                 <button
                   type="button"
                   onClick={handlePrevSlide}
-                  aria-label="Previous campus slide"
-                  className="w-8 h-8 rounded-lg bg-white/10 hover:bg-white/20 border border-white/15 text-white flex items-center justify-center cursor-pointer transition-colors"
+                  aria-label={copy.hero.prevSlideLabel}
+                  className="w-8 h-8 rounded-lg bg-white/10 hover:bg-white/20 border border-white/15 text-white flex items-center justify-center cursor-pointer transition-colors shrink-0"
                 >
                   <ChevronLeft size={15} className={isRTL ? 'rotate-180' : ''} />
                 </button>
@@ -218,7 +218,7 @@ export const HomePage: React.FC<HomePageProps> = ({
                       key={slide.id}
                       type="button"
                       onClick={() => setActiveSlideIdx(idx)}
-                      className={`px-3 py-1.5 rounded-lg text-xs font-semibold transition-all cursor-pointer ${
+                      className={`px-2.5 sm:px-3 py-1.5 rounded-lg text-[11px] sm:text-xs font-semibold transition-all cursor-pointer ${
                         isActive
                           ? 'bg-white text-slate-950 shadow-sm'
                           : 'bg-white/10 text-slate-200 hover:bg-white/20 border border-white/10'
@@ -232,14 +232,14 @@ export const HomePage: React.FC<HomePageProps> = ({
                 <button
                   type="button"
                   onClick={handleNextSlide}
-                  aria-label="Next campus slide"
-                  className="w-8 h-8 rounded-lg bg-white/10 hover:bg-white/20 border border-white/15 text-white flex items-center justify-center cursor-pointer transition-colors"
+                  aria-label={copy.hero.nextSlideLabel}
+                  className="w-8 h-8 rounded-lg bg-white/10 hover:bg-white/20 border border-white/15 text-white flex items-center justify-center cursor-pointer transition-colors shrink-0"
                 >
                   <ChevronRight size={15} className={isRTL ? 'rotate-180' : ''} />
                 </button>
               </div>
 
-              <p className="text-xs text-slate-300/90 min-h-[1rem] transition-opacity duration-500">
+              <p className="text-[11px] sm:text-xs text-slate-300/90 min-h-[1rem] transition-opacity duration-500 px-2">
                 {activeSlide.caption}
               </p>
             </div>
@@ -248,28 +248,30 @@ export const HomePage: React.FC<HomePageProps> = ({
 
         {/* Bottom Glass Student Credential Verification & Aligned Institutional Metrics Bar */}
         <div className="relative z-10 bg-slate-950/80 backdrop-blur-md border-t border-white/15">
-          <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8 flex flex-col items-center gap-7">
+          <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6 sm:py-8 flex flex-col items-center gap-6 sm:gap-7">
             {/* Top Row: Public Student Credential Lookup Bar */}
             <div className="w-full max-w-2xl mx-auto text-center">
-              <div className="inline-flex items-center justify-center gap-2 text-xs font-semibold uppercase tracking-wider text-slate-200 mb-3">
+              <div className="inline-flex items-center justify-center gap-2 text-[11px] sm:text-xs font-semibold uppercase tracking-wider text-slate-200 mb-3">
                 <ShieldCheck size={15} style={{ color: primaryColor }} className="shrink-0" />
                 <span>{copy.hero.verifyBarTitle}</span>
               </div>
               <form
                 onSubmit={handleVerifySubmit}
-                className="flex items-center gap-2 p-1.5 rounded-2xl border border-white/20 bg-white/10 shadow-lg focus-within:border-white/50 focus-within:bg-white/15 focus-within:shadow-xl transition-all duration-300"
+                className="flex flex-col sm:flex-row sm:items-center gap-2 p-2 sm:p-1.5 rounded-2xl border border-white/20 bg-white/10 shadow-lg focus-within:border-white/50 focus-within:bg-white/15 focus-within:shadow-xl transition-all duration-300"
               >
-                <Search size={17} className="ms-3 text-slate-300 shrink-0" />
-                <input
-                  type="text"
-                  value={quickId}
-                  onChange={(e) => setQuickId(e.target.value)}
-                  placeholder={copy.hero.verifyPlaceholder}
-                  className="flex-1 min-w-0 bg-transparent py-2.5 px-1 text-xs sm:text-sm text-white placeholder:text-slate-300/80 focus:outline-none text-start"
-                />
+                <div className="flex items-center gap-2 flex-1 min-w-0">
+                  <Search size={17} className="ms-2 sm:ms-3 text-slate-300 shrink-0" />
+                  <input
+                    type="text"
+                    value={quickId}
+                    onChange={(e) => setQuickId(e.target.value)}
+                    placeholder={copy.hero.verifyPlaceholder}
+                    className="flex-1 min-w-0 bg-transparent py-2 sm:py-2.5 px-1 text-xs sm:text-sm text-white placeholder:text-slate-300/80 focus:outline-none text-start"
+                  />
+                </div>
                 <button
                   type="submit"
-                  className="px-5 py-2.5 rounded-xl text-white text-xs sm:text-sm font-semibold whitespace-nowrap shrink-0 cursor-pointer hover:opacity-95 active:scale-[0.98] transition-all duration-200"
+                  className="w-full sm:w-auto px-5 py-2.5 rounded-xl text-white text-xs sm:text-sm font-semibold whitespace-nowrap shrink-0 cursor-pointer hover:opacity-95 active:scale-[0.98] transition-all duration-200"
                   style={{ backgroundColor: primaryColor }}
                 >
                   {copy.hero.verifyButton}
@@ -278,7 +280,7 @@ export const HomePage: React.FC<HomePageProps> = ({
             </div>
 
             {/* Bottom Row: Centered & Animated 4-Column Institutional Metrics */}
-            <div className="w-full max-w-5xl mx-auto grid grid-cols-2 lg:grid-cols-4 gap-4 sm:gap-5 pt-2 border-t border-white/10">
+            <div className="w-full max-w-5xl mx-auto grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-5 pt-2 border-t border-white/10">
               {[
                 {
                   value: displayStudentsCount,
@@ -335,6 +337,7 @@ export const HomePage: React.FC<HomePageProps> = ({
       <section className="py-12 lg:py-16 bg-slate-50 dark:bg-slate-900/60 border-b border-slate-200 dark:border-slate-800">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
           <SectionHeading
+            align="center"
             kicker={copy.homeSections.facultiesKicker}
             title={copy.homeSections.facultiesTitle}
             description={copy.homeSections.facultiesDesc}
@@ -355,8 +358,8 @@ export const HomePage: React.FC<HomePageProps> = ({
 
           {activeFaculty && (
             <div className="space-y-4">
-              {/* Compact Horizontal Faculty Tabs */}
-              <div className="flex flex-wrap items-center gap-2">
+              {/* Compact Horizontal Faculty Tabs (scrollable swipe strip on mobile, centered wrap on sm+) */}
+              <div className="flex sm:flex-wrap items-center sm:justify-center gap-2 overflow-x-auto sm:overflow-visible pb-2 sm:pb-0 -mx-4 px-4 sm:mx-0 sm:px-0">
                 {faculties.map((fac) => {
                   const isSelected = fac.id === activeFaculty.id;
                   return (
@@ -364,7 +367,7 @@ export const HomePage: React.FC<HomePageProps> = ({
                       key={fac.id}
                       type="button"
                       onClick={() => setSelectedFacultyId(fac.id)}
-                      className={`px-3.5 py-2 rounded-xl text-xs sm:text-sm font-semibold transition-all cursor-pointer inline-flex items-center gap-2 border ${
+                      className={`px-3.5 py-2 rounded-xl text-xs sm:text-sm font-semibold transition-all cursor-pointer inline-flex items-center gap-2 border whitespace-nowrap shrink-0 ${
                         isSelected
                           ? 'text-white border-transparent shadow-sm'
                           : 'bg-white dark:bg-slate-900 text-slate-700 dark:text-slate-200 border-slate-200 dark:border-slate-800 hover:border-slate-300 dark:hover:border-slate-700'
@@ -379,8 +382,8 @@ export const HomePage: React.FC<HomePageProps> = ({
               </div>
 
               {/* Compact Active Faculty Preview Card */}
-              <div className="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 p-5 sm:p-6 text-start">
-                <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-5 pb-5 border-b border-slate-100 dark:border-slate-800">
+              <div className="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 p-4 sm:p-6 text-start">
+                <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-4 sm:gap-5 pb-4 sm:pb-5 border-b border-slate-100 dark:border-slate-800">
                   <div className="flex items-center gap-3.5 min-w-0">
                     <AcademicSeal
                       size={42}
@@ -403,11 +406,11 @@ export const HomePage: React.FC<HomePageProps> = ({
                         <span className="truncate">
                           {copy.homeSections.deanPrefix}{' '}
                           <strong className="font-medium text-slate-800 dark:text-slate-200">
-                            {activeFaculty.dean || 'Academic Senate'}
+                            {activeFaculty.dean || copy.homeSections.defaultDean}
                           </strong>
                         </span>
                       </div>
-                      <h3 className="font-uni-display text-xl sm:text-2xl font-bold text-slate-900 dark:text-white mt-0.5 truncate">
+                      <h3 className="font-uni-display text-lg sm:text-2xl font-bold text-slate-900 dark:text-white mt-0.5 truncate">
                         {activeFaculty.name}
                       </h3>
                     </div>
@@ -416,7 +419,7 @@ export const HomePage: React.FC<HomePageProps> = ({
                   <button
                     type="button"
                     onClick={() => onNavigate('academics', activeFaculty.id)}
-                    className="self-start lg:self-auto px-4 py-2.5 rounded-xl border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-950 hover:border-[var(--color-primary)] text-xs sm:text-sm font-semibold text-slate-900 dark:text-white inline-flex items-center gap-2 transition-colors cursor-pointer whitespace-nowrap shrink-0"
+                    className="w-full sm:w-auto self-start lg:self-auto px-4 py-2.5 rounded-xl border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-950 hover:border-[var(--color-primary)] text-xs sm:text-sm font-semibold text-slate-900 dark:text-white inline-flex items-center justify-center gap-2 transition-colors cursor-pointer whitespace-nowrap shrink-0"
                   >
                     <span>{copy.homeSections.viewFacultyPrograms}</span>
                     <ArrowRight size={14} className={isRTL ? 'rotate-180' : ''} />
@@ -443,7 +446,7 @@ export const HomePage: React.FC<HomePageProps> = ({
                         </span>
                       </div>
                       <span className="text-xs font-mono tabular-nums text-slate-500 dark:text-slate-400 shrink-0">
-                        {prog.durationYears || 4}y
+                        {prog.durationYears || 4}{copy.homeSections.yearShortSuffix}
                       </span>
                     </button>
                   ))}
@@ -458,6 +461,7 @@ export const HomePage: React.FC<HomePageProps> = ({
       <section className="py-16 lg:py-24 bg-white dark:bg-slate-950 border-b border-slate-200 dark:border-slate-800">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
           <SectionHeading
+            align="center"
             kicker={copy.homeSections.knowledgeKicker}
             title={copy.homeSections.knowledgeTitle}
             description={copy.homeSections.knowledgeDesc}
@@ -517,6 +521,7 @@ export const HomePage: React.FC<HomePageProps> = ({
       <section className="py-16 lg:py-24 bg-slate-50 dark:bg-slate-900/60 border-b border-slate-200 dark:border-slate-800">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
           <SectionHeading
+            align="center"
             kicker={copy.homeSections.campusKicker}
             title={copy.homeSections.campusTitle}
             description={copy.homeSections.campusDesc}
@@ -570,6 +575,7 @@ export const HomePage: React.FC<HomePageProps> = ({
       <section className="py-16 lg:py-24 bg-white dark:bg-slate-950 border-b border-slate-200 dark:border-slate-800">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
           <SectionHeading
+            align="center"
             kicker={copy.homeSections.newsKicker}
             title={copy.homeSections.newsTitle}
             description={copy.homeSections.newsDesc}
@@ -693,9 +699,9 @@ export const HomePage: React.FC<HomePageProps> = ({
       </section>
 
       {/* Closing Admissions Banner */}
-      <section className="py-16 lg:py-20 bg-white dark:bg-slate-950 border-b border-slate-200 dark:border-slate-800">
+      <section className="py-12 sm:py-16 lg:py-20 bg-white dark:bg-slate-950 border-b border-slate-200 dark:border-slate-800">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-          <div className="relative overflow-hidden rounded-3xl bg-slate-950 text-white border border-slate-800 p-8 sm:p-10 lg:p-14 shadow-xl">
+          <div className="relative overflow-hidden rounded-2xl sm:rounded-3xl bg-slate-950 text-white border border-slate-800 p-6 sm:p-10 lg:p-14 shadow-xl">
             {/* Subtle Architectural Accent */}
             <div
               className="pointer-events-none absolute -top-24 -end-24 w-80 h-80 rounded-full opacity-20 blur-3xl"
@@ -708,18 +714,18 @@ export const HomePage: React.FC<HomePageProps> = ({
               aria-hidden="true"
             />
 
-            <div className="relative z-10 flex flex-col lg:flex-row lg:items-center justify-between gap-8 lg:gap-12 text-start">
-              <div className="flex flex-col sm:flex-row items-start gap-5 max-w-2xl">
-                <div className="p-3 rounded-2xl bg-white/[0.06] border border-white/10 shrink-0">
+            <div className="relative z-10 flex flex-col lg:flex-row lg:items-center justify-between gap-6 sm:gap-8 lg:gap-12 text-start">
+              <div className="flex flex-col sm:flex-row items-start gap-4 sm:gap-5 max-w-2xl">
+                <div className="p-2.5 sm:p-3 rounded-2xl bg-white/[0.06] border border-white/10 shrink-0">
                   <AcademicSeal
-                    size={54}
+                    size={48}
                     primaryColor={primaryColor}
                     className="text-white"
                   />
                 </div>
                 <div>
                   <p
-                    className="text-xs font-semibold uppercase tracking-[0.14em] mb-2"
+                    className="text-[11px] sm:text-xs font-semibold uppercase tracking-[0.14em] mb-2"
                     style={{ color: primaryColor }}
                   >
                     {copy.admissions.kicker}
@@ -736,11 +742,11 @@ export const HomePage: React.FC<HomePageProps> = ({
                 </div>
               </div>
 
-              <div className="flex flex-wrap items-center gap-3.5 shrink-0">
+              <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-3 w-full lg:w-auto shrink-0">
                 <button
                   type="button"
                   onClick={() => onNavigate('admissions')}
-                  className="px-7 py-3.5 rounded-xl text-white text-sm font-semibold shadow-lg hover:opacity-95 hover:-translate-y-0.5 transition-all duration-200 cursor-pointer inline-flex items-center gap-2 whitespace-nowrap shrink-0"
+                  className="w-full sm:w-auto px-6 sm:px-7 py-3.5 rounded-xl text-white text-sm font-semibold shadow-lg hover:opacity-95 hover:-translate-y-0.5 transition-all duration-200 cursor-pointer inline-flex items-center justify-center gap-2 whitespace-nowrap shrink-0"
                   style={{ backgroundColor: primaryColor }}
                 >
                   <span>{copy.homeSections.closingPrimaryBtn}</span>
@@ -749,7 +755,7 @@ export const HomePage: React.FC<HomePageProps> = ({
                 <button
                   type="button"
                   onClick={() => onNavigate('academics')}
-                  className="px-6 py-3.5 rounded-xl bg-white/10 hover:bg-white/15 border border-white/20 text-slate-100 text-sm font-semibold transition-colors cursor-pointer inline-flex items-center gap-2 whitespace-nowrap shrink-0"
+                  className="w-full sm:w-auto px-6 py-3.5 rounded-xl bg-white/10 hover:bg-white/15 border border-white/20 text-slate-100 text-sm font-semibold transition-colors cursor-pointer inline-flex items-center justify-center gap-2 whitespace-nowrap shrink-0"
                 >
                   <BookOpen size={15} />
                   <span>{copy.hero.secondaryCta}</span>

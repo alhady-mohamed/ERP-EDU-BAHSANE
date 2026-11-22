@@ -17,18 +17,21 @@ export const ResearchCampusPage: React.FC<ResearchCampusPageProps> = ({ copy, pr
   return (
     <div>
       {/* Header + Sub-tabs */}
-      <section className="pt-12 pb-10 border-b border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-950 text-start">
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-          <SectionHeading
-            as="h1"
-            kicker={copy.kicker}
-            title={copy.title}
-            description={copy.subtitle}
-            primaryColor={primaryColor}
-            icon={<Microscope size={14} />}
-          />
+      <section className="pt-12 pb-10 border-b border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-950">
+        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 flex flex-col items-center text-center">
+          <div className="w-full [&>div]:mb-6">
+            <SectionHeading
+              as="h1"
+              align="center"
+              kicker={copy.kicker}
+              title={copy.title}
+              description={copy.subtitle}
+              primaryColor={primaryColor}
+              icon={<Microscope size={14} />}
+            />
+          </div>
 
-          <div className="inline-flex flex-wrap gap-1 p-1 rounded-xl bg-slate-100 dark:bg-slate-900 border border-slate-200 dark:border-slate-800">
+          <div className="w-full sm:w-auto inline-flex flex-wrap justify-center gap-1 p-1 rounded-xl bg-slate-100 dark:bg-slate-900 border border-slate-200 dark:border-slate-800">
             {(
               [
                 { id: 'institutes', label: copy.tabs.institutes, icon: <Microscope size={14} /> },
@@ -42,7 +45,7 @@ export const ResearchCampusPage: React.FC<ResearchCampusPageProps> = ({ copy, pr
                   key={tab.id}
                   type="button"
                   onClick={() => setActiveTab(tab.id)}
-                  className={`px-4 py-2 rounded-lg text-xs sm:text-sm font-semibold transition-colors whitespace-nowrap shrink-0 cursor-pointer inline-flex items-center gap-2 ${
+                  className={`flex-1 sm:flex-initial px-3 sm:px-4 py-2 rounded-lg text-xs sm:text-sm font-semibold transition-colors whitespace-nowrap shrink-0 cursor-pointer inline-flex items-center justify-center gap-1.5 sm:gap-2 ${
                     active
                       ? 'bg-white dark:bg-slate-800 text-slate-900 dark:text-white shadow-xs'
                       : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white'
@@ -71,21 +74,21 @@ export const ResearchCampusPage: React.FC<ResearchCampusPageProps> = ({ copy, pr
                     fallbackTitle={copy.tabs.institutes}
                   />
                 </div>
-                <div className="grid grid-cols-2 gap-4">
+                <div className="grid grid-cols-2 gap-3 sm:gap-4">
                   <div className="rounded-xl overflow-hidden border border-slate-200 dark:border-slate-800">
                     <UniversityImage
                       src={UNIVERSITY_MEDIA.medicalTraining}
-                      alt={copy.institutes[1]?.name || 'Clinical Health Lab'}
+                      alt={copy.institutes[1]?.name || copy.tabs.institutes}
                       aspectClassName="aspect-[4/3]"
-                      fallbackTitle={copy.institutes[1]?.name || 'Clinical Lab'}
+                      fallbackTitle={copy.institutes[1]?.name || copy.tabs.institutes}
                     />
                   </div>
                   <div className="rounded-xl overflow-hidden border border-slate-200 dark:border-slate-800">
                     <UniversityImage
                       src={UNIVERSITY_MEDIA.engineeringStudio}
-                      alt={copy.institutes[2]?.name || 'Engineering Studio'}
+                      alt={copy.institutes[2]?.name || copy.tabs.institutes}
                       aspectClassName="aspect-[4/3]"
-                      fallbackTitle={copy.institutes[2]?.name || 'Engineering Studio'}
+                      fallbackTitle={copy.institutes[2]?.name || copy.tabs.institutes}
                     />
                   </div>
                 </div>
@@ -95,7 +98,7 @@ export const ResearchCampusPage: React.FC<ResearchCampusPageProps> = ({ copy, pr
                 {copy.institutes.map((inst) => (
                   <div
                     key={inst.code}
-                    className="p-5 sm:p-6 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800"
+                    className="p-4 sm:p-6 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800"
                   >
                     <div className="flex flex-wrap items-center gap-2 text-xs text-slate-500 dark:text-slate-400 mb-1.5">
                       <span className="font-mono font-bold" style={{ color: primaryColor }}>
@@ -104,14 +107,14 @@ export const ResearchCampusPage: React.FC<ResearchCampusPageProps> = ({ copy, pr
                       <span aria-hidden="true">·</span>
                       <span>{inst.publications}</span>
                     </div>
-                    <h2 className="text-lg font-bold text-slate-900 dark:text-white mb-1.5">
+                    <h2 className="text-base sm:text-lg font-bold text-slate-900 dark:text-white mb-1.5">
                       {inst.name}
                     </h2>
                     <p className="text-sm text-slate-600 dark:text-slate-400 leading-relaxed mb-2">
                       {inst.focus}
                     </p>
                     <p className="text-xs font-medium text-slate-500 dark:text-slate-400">
-                      Director: <span className="text-slate-800 dark:text-slate-200">{inst.lead}</span>
+                      {copy.directorLabel}: <span className="text-slate-800 dark:text-slate-200">{inst.lead}</span>
                     </p>
                   </div>
                 ))}

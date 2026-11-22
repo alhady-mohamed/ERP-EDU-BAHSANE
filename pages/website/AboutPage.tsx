@@ -24,11 +24,17 @@ export const AboutPage: React.FC<AboutPageProps> = ({
   return (
     <div>
       {/* Page Intro */}
-      <section className="pt-12 pb-14 border-b border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-950 text-start">
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 flex flex-col lg:flex-row lg:items-center justify-between gap-8">
-          <div className="max-w-3xl">
+      <section className="pt-12 pb-14 border-b border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-950">
+        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 flex flex-col items-center text-center">
+          <AcademicSeal
+            size={64}
+            primaryColor={primaryColor}
+            className="text-slate-800 dark:text-slate-200 mb-4"
+          />
+          <div className="w-full [&>div]:mb-0">
             <SectionHeading
               as="h1"
+              align="center"
               kicker={copy.kicker}
               title={copy.title}
               description={copy.subtitle}
@@ -36,11 +42,6 @@ export const AboutPage: React.FC<AboutPageProps> = ({
               icon={<Landmark size={14} />}
             />
           </div>
-          <AcademicSeal
-            size={96}
-            primaryColor={primaryColor}
-            className="text-slate-800 dark:text-slate-200 shrink-0 hidden lg:block"
-          />
         </div>
       </section>
 
@@ -101,6 +102,7 @@ export const AboutPage: React.FC<AboutPageProps> = ({
       <section className="py-16 lg:py-20 bg-white dark:bg-slate-950 border-b border-slate-200 dark:border-slate-800 text-start">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
           <SectionHeading
+            align="center"
             kicker={copy.kicker}
             title={copy.pillarsTitle}
             primaryColor={primaryColor}
@@ -135,6 +137,7 @@ export const AboutPage: React.FC<AboutPageProps> = ({
       <section className="py-16 lg:py-20 bg-slate-50 dark:bg-slate-900/60 border-b border-slate-200 dark:border-slate-800 text-start">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
           <SectionHeading
+            align="center"
             kicker={copy.kicker}
             title={copy.governanceTitle}
             description={copy.governanceDesc}
@@ -162,10 +165,10 @@ export const AboutPage: React.FC<AboutPageProps> = ({
           </div>
 
           {faculties.length > 0 && (
-            <div className="p-6 sm:p-8 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800">
-              <div className="flex flex-wrap items-center justify-between gap-4 mb-5">
+            <div className="p-5 sm:p-8 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800">
+              <div className="flex flex-wrap items-center justify-between gap-3 sm:gap-4 mb-5">
                 <h3 className="text-base font-bold text-slate-900 dark:text-white">
-                  Academic Faculty Council
+                  {copy.facultyCouncilTitle}
                 </h3>
                 <button
                   type="button"
@@ -173,7 +176,7 @@ export const AboutPage: React.FC<AboutPageProps> = ({
                   className="text-xs font-semibold inline-flex items-center gap-1 hover:underline cursor-pointer"
                   style={{ color: primaryColor }}
                 >
-                  <span>Academics Directory</span>
+                  <span>{copy.academicsDirectoryBtn}</span>
                   <ArrowRight size={13} className={isRTL ? 'rotate-180' : ''} />
                 </button>
               </div>
@@ -188,7 +191,7 @@ export const AboutPage: React.FC<AboutPageProps> = ({
                       {f.name}
                     </p>
                     <p className="text-xs text-slate-500 dark:text-slate-400 mt-0.5">
-                      {f.dean || 'Faculty Senate'}
+                      {f.dean || copy.defaultDean}
                     </p>
                   </div>
                 ))}
@@ -202,6 +205,7 @@ export const AboutPage: React.FC<AboutPageProps> = ({
       <section className="py-16 lg:py-20 bg-white dark:bg-slate-950 text-start">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
           <SectionHeading
+            align="center"
             kicker={copy.kicker}
             title={copy.accreditationTitle}
             description={copy.accreditationBody}

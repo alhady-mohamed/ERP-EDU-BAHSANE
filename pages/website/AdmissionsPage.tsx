@@ -1,4 +1,4 @@
-import React, { useState, useMemo, useRef } from 'react';
+import React, { useState, useMemo, useRef, useEffect } from 'react';
 import {
   CheckCircle2,
   AlertCircle,
@@ -44,6 +44,12 @@ export const AdmissionsPage: React.FC<AdmissionsPageProps> = ({
   const [selectedMeritPct, setSelectedMeritPct] = useState<number>(25);
   const [openFaqIdx, setOpenFaqIdx] = useState<number | null>(0);
   const formRef = useRef<HTMLDivElement | null>(null);
+
+  useEffect(() => {
+    if (copy.intakeOptions.length > 0 && !copy.intakeOptions.includes(intake)) {
+      setIntake(copy.intakeOptions[0]);
+    }
+  }, [copy.intakeOptions, intake]);
 
   const allProgramOptions = useMemo(() => {
     const seen = new Set<string>();
@@ -118,12 +124,18 @@ export const AdmissionsPage: React.FC<AdmissionsPageProps> = ({
 
   return (
     <div>
-      {/* Editorial Header Split with Graduation Scholars Photo */}
-      <section className="pt-12 pb-14 border-b border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-950 text-start">
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 grid grid-cols-1 lg:grid-cols-12 gap-10 items-center">
-          <div className="lg:col-span-7">
+      {/* Centered Editorial Header with Graduation Scholars Visual */}
+      <section className="pt-12 pb-14 border-b border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-950">
+        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 flex flex-col items-center text-center">
+          <AcademicSeal
+            size={60}
+            primaryColor={primaryColor}
+            className="text-slate-800 dark:text-slate-200 mb-4"
+          />
+          <div className="w-full [&>div]:mb-8">
             <SectionHeading
               as="h1"
+              align="center"
               kicker={copy.kicker}
               title={copy.title}
               description={copy.subtitle}
@@ -132,24 +144,17 @@ export const AdmissionsPage: React.FC<AdmissionsPageProps> = ({
             />
           </div>
 
-          <div className="lg:col-span-5">
-            <div className="relative rounded-2xl overflow-hidden border border-slate-200 dark:border-slate-800 bg-slate-100 dark:bg-slate-900">
-              <UniversityImage
-                src={UNIVERSITY_MEDIA.graduationScholars}
-                alt={copy.title}
-                aspectClassName="aspect-[4/3]"
-                fallbackTitle={copy.title}
-              />
-              <div className="p-3 bg-white/95 dark:bg-slate-900/95 border-t border-slate-200 dark:border-slate-800 flex items-center gap-3">
-                <AcademicSeal
-                  size={34}
-                  primaryColor={primaryColor}
-                  className="text-slate-800 dark:text-slate-200 shrink-0"
-                />
-                <span className="text-xs font-medium text-slate-600 dark:text-slate-300">
-                  {copy.tuitionDesc}
-                </span>
-              </div>
+          <div className="w-full max-w-4xl mx-auto rounded-2xl overflow-hidden border border-slate-200 dark:border-slate-800 bg-slate-100 dark:bg-slate-900">
+            <UniversityImage
+              src={UNIVERSITY_MEDIA.graduationScholars}
+              alt={copy.title}
+              aspectClassName="aspect-[16/9] sm:aspect-[16/7]"
+              fallbackTitle={copy.title}
+            />
+            <div className="p-3.5 bg-white/95 dark:bg-slate-900/95 border-t border-slate-200 dark:border-slate-800 flex items-center justify-center gap-3 text-center">
+              <span className="text-xs font-medium text-slate-600 dark:text-slate-300">
+                {copy.tuitionDesc}
+              </span>
             </div>
           </div>
         </div>
@@ -159,6 +164,7 @@ export const AdmissionsPage: React.FC<AdmissionsPageProps> = ({
       <section className="py-16 bg-slate-50 dark:bg-slate-900/60 border-b border-slate-200 dark:border-slate-800 text-start">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
           <SectionHeading
+            align="center"
             kicker={copy.kicker}
             title={copy.tracksTitle}
             primaryColor={primaryColor}
@@ -210,6 +216,7 @@ export const AdmissionsPage: React.FC<AdmissionsPageProps> = ({
       <section className="py-16 bg-white dark:bg-slate-950 border-b border-slate-200 dark:border-slate-800 text-start">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
           <SectionHeading
+            align="center"
             kicker={copy.kicker}
             title={copy.stepsTitle}
             primaryColor={primaryColor}
@@ -243,6 +250,7 @@ export const AdmissionsPage: React.FC<AdmissionsPageProps> = ({
       <section className="py-16 bg-slate-50 dark:bg-slate-900/60 border-b border-slate-200 dark:border-slate-800 text-start">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 space-y-10">
           <SectionHeading
+            align="center"
             kicker={copy.kicker}
             title={copy.tuitionTitle}
             description={copy.tuitionDesc}
@@ -250,9 +258,40 @@ export const AdmissionsPage: React.FC<AdmissionsPageProps> = ({
             icon={<Award size={14} />}
           />
 
-          <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-start">
-            {/* Official Tuition Matrix Table */}
-            <div className="lg:col-span-7 overflow-x-auto rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900">
+          <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 sm:gap-8 items-start">
+            {/* Official Tuition Matrix — Mobile Card View */}
+            <div className="sm:hidden space-y-3">
+              {copy.tuitionRows.map((row, idx) => (
+                <div
+                  key={idx}
+                  className="p-4 rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 space-y-2"
+                >
+                  <div className="flex items-start justify-between gap-3">
+                    <div>
+                      <p className="text-sm font-bold text-slate-900 dark:text-white leading-snug">
+                        {row[0]}
+                      </p>
+                      <p className="text-xs text-slate-500 dark:text-slate-400 mt-0.5">{row[1]}</p>
+                    </div>
+                    <span
+                      className="text-xs font-mono tabular-nums font-bold shrink-0"
+                      style={{ color: primaryColor }}
+                    >
+                      {row[2]}
+                    </span>
+                  </div>
+                  <div className="pt-2 border-t border-slate-100 dark:border-slate-800 flex items-center justify-between gap-2 text-xs">
+                    <span className="text-slate-500 dark:text-slate-400">{copy.tuitionHeaders[3]}</span>
+                    <span className="font-semibold text-emerald-700 dark:text-emerald-400">
+                      {row[3]}
+                    </span>
+                  </div>
+                </div>
+              ))}
+            </div>
+
+            {/* Official Tuition Matrix — Desktop Table */}
+            <div className="hidden sm:block lg:col-span-7 overflow-x-auto rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900">
               <table className="w-full text-sm">
                 <thead className="bg-slate-100/80 dark:bg-slate-800/70 border-b border-slate-200 dark:border-slate-800">
                   <tr>
@@ -284,7 +323,7 @@ export const AdmissionsPage: React.FC<AdmissionsPageProps> = ({
             </div>
 
             {/* Interactive Tuition & Scholarship Calculator */}
-            <div className="lg:col-span-5 bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 p-6 sm:p-7 space-y-5">
+            <div className="lg:col-span-5 bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 p-5 sm:p-7 space-y-5">
               <div className="flex items-start gap-3">
                 <div
                   className="w-9 h-9 rounded-xl flex items-center justify-center shrink-0"
@@ -527,7 +566,7 @@ export const AdmissionsPage: React.FC<AdmissionsPageProps> = ({
 
                   <button
                     type="submit"
-                    className="px-6 py-3 rounded-xl text-white text-sm font-semibold hover:opacity-95 transition-opacity cursor-pointer"
+                    className="w-full sm:w-auto px-6 py-3 rounded-xl text-white text-sm font-semibold hover:opacity-95 transition-opacity cursor-pointer"
                     style={{ backgroundColor: primaryColor }}
                   >
                     {copy.fields.submit}
@@ -536,14 +575,14 @@ export const AdmissionsPage: React.FC<AdmissionsPageProps> = ({
               )}
             </div>
 
-            <div className="lg:col-span-5 p-6 sm:p-8 rounded-2xl border border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-slate-900 space-y-5">
+            <div className="lg:col-span-5 p-5 sm:p-8 rounded-2xl border border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-slate-900 space-y-5">
               <div className="flex items-center gap-3">
                 <AcademicSeal
                   size={40}
                   primaryColor={primaryColor}
                   className="text-slate-800 dark:text-slate-200 shrink-0"
                 />
-                <h3 className="font-uni-display text-xl font-bold text-slate-900 dark:text-white">
+                <h3 className="font-uni-display text-lg sm:text-xl font-bold text-slate-900 dark:text-white">
                   {copy.verifyBoxTitle}
                 </h3>
               </div>
@@ -553,7 +592,7 @@ export const AdmissionsPage: React.FC<AdmissionsPageProps> = ({
               <button
                 type="button"
                 onClick={() => onOpenLookup('')}
-                className="px-5 py-3 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-950 text-sm font-semibold text-slate-800 dark:text-slate-100 hover:border-[var(--color-primary)] transition-colors cursor-pointer inline-flex items-center gap-2"
+                className="w-full sm:w-auto px-5 py-3 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-950 text-sm font-semibold text-slate-800 dark:text-slate-100 hover:border-[var(--color-primary)] transition-colors cursor-pointer inline-flex items-center justify-center gap-2"
               >
                 <Search size={15} style={{ color: primaryColor }} />
                 <span>{copy.verifyBoxBtn}</span>
@@ -567,6 +606,7 @@ export const AdmissionsPage: React.FC<AdmissionsPageProps> = ({
       <section className="py-16 bg-slate-50 dark:bg-slate-900/60 text-start">
         <div className="max-w-4xl mx-auto px-4 sm:px-6 lg:px-8">
           <SectionHeading
+            align="center"
             kicker={copy.kicker}
             title={copy.faqTitle}
             primaryColor={primaryColor}

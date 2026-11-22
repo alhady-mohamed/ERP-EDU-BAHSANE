@@ -108,6 +108,7 @@ export interface UniversitySiteCopy {
     light: string;
     dark: string;
     system: string;
+    primaryNavLabel: string;
   };
   hero: {
     kicker: string;
@@ -116,6 +117,8 @@ export interface UniversitySiteCopy {
     primaryCta: string;
     secondaryCta: string;
     imageCaption: string;
+    prevSlideLabel: string;
+    nextSlideLabel: string;
     metrics: {
       scholarsLabel: string;
       scholarsSub: string;
@@ -143,6 +146,8 @@ export interface UniversitySiteCopy {
     exploreCatalog: string;
     programsCountSuffix: string;
     deanPrefix: string;
+    defaultDean: string;
+    yearShortSuffix: string;
     viewFacultyPrograms: string;
     viewAllFaculties: string;
     knowledgeKicker: string;
@@ -218,16 +223,22 @@ export interface UniversitySiteCopy {
       label: string;
       context: string;
     }>;
+    facultyCouncilTitle: string;
+    academicsDirectoryBtn: string;
+    defaultDean: string;
   };
   academics: {
     kicker: string;
     title: string;
     subtitle: string;
     searchPlaceholder: string;
+    clearSearchLabel: string;
     allFaculties: string;
     programsAvailable: string;
     yearsLabel: string;
     semestersLabel: string;
+    defaultDeanOffice: string;
+    defaultDeanSenate: string;
     viewCurriculum: string;
     applyProgram: string;
     noResults: string;
@@ -248,6 +259,7 @@ export interface UniversitySiteCopy {
     calendarKicker: string;
     calendarTitle: string;
     calendarDesc: string;
+    calendarHeaders: [string, string, string];
     calendarRows: Array<{
       term: string;
       dates: string;
@@ -331,6 +343,7 @@ export interface UniversitySiteCopy {
     kicker: string;
     title: string;
     subtitle: string;
+    directorLabel: string;
     tabs: {
       institutes: string;
       library: string;
@@ -362,6 +375,7 @@ export interface UniversitySiteCopy {
     kicker: string;
     title: string;
     subtitle: string;
+    readBtn: string;
     filters: {
       all: string;
       announcements: string;
@@ -403,6 +417,7 @@ export interface UniversitySiteCopy {
     sentTitle: string;
     sentDesc: string;
     sendAnother: string;
+    defaultAddress: string;
   };
   lookup: {
     title: string;
@@ -421,6 +436,9 @@ export interface UniversitySiteCopy {
     noConduct: string;
     close: string;
     printRecord: string;
+    yearShortPrefix: string;
+    semShortPrefix: string;
+    examPrefix: string;
   };
   footer: {
     tagline: string;
@@ -453,6 +471,7 @@ const EN_COPY: UniversitySiteCopy = {
     light: 'Light',
     dark: 'Dark',
     system: 'System',
+    primaryNavLabel: 'Primary university navigation',
   },
   hero: {
     kicker: 'Chartered Higher Education Institution · Global Academic Standards',
@@ -462,6 +481,8 @@ const EN_COPY: UniversitySiteCopy = {
     primaryCta: 'Explore Admissions',
     secondaryCta: 'Browse Academic Catalog',
     imageCaption: 'Main Academic Quadrangle & Central Research Pavilion — Fall Semester Intake Open',
+    prevSlideLabel: 'Previous campus slide',
+    nextSlideLabel: 'Next campus slide',
     metrics: {
       scholarsLabel: 'Enrolled Scholars',
       scholarsSub: 'Undergraduate & Graduate',
@@ -516,6 +537,8 @@ const EN_COPY: UniversitySiteCopy = {
     exploreCatalog: 'Full Degree Catalog',
     programsCountSuffix: 'Degree Programs',
     deanPrefix: 'Office of the Dean:',
+    defaultDean: 'Academic Senate',
+    yearShortSuffix: 'y',
     viewFacultyPrograms: 'Inspect Full Curriculum',
     viewAllFaculties: 'Show All Schools',
     knowledgeKicker: '02. Scholarship & Education in Action',
@@ -692,6 +715,9 @@ const EN_COPY: UniversitySiteCopy = {
       { metric: '14 : 1', label: 'Student-to-Faculty Ratio', context: 'Dedicated seminar mentorship and lab supervision' },
       { metric: '94%', label: 'Graduate Placement', context: 'Employed or in postgraduate study within 9 months' },
     ],
+    facultyCouncilTitle: 'Academic Faculty Council',
+    academicsDirectoryBtn: 'Academics Directory',
+    defaultDean: 'Faculty Senate',
   },
   academics: {
     kicker: 'Faculties, Schools & Degree Catalog',
@@ -699,10 +725,13 @@ const EN_COPY: UniversitySiteCopy = {
     subtitle:
       'Browse all active university faculties, inspect accredited degree pathways, and review individual course syllabi registered for the current academic session.',
     searchPlaceholder: 'Search degree programs, faculties, or codes...',
+    clearSearchLabel: 'Clear search',
     allFaculties: 'All Faculties',
     programsAvailable: 'Programs',
     yearsLabel: 'Years',
     semestersLabel: 'Semesters',
+    defaultDeanOffice: 'Office of the Dean',
+    defaultDeanSenate: 'Faculty Senate',
     viewCurriculum: 'Curriculum & Courses',
     applyProgram: 'Apply Now',
     noResults: 'No degree programs matched your current search or faculty filter.',
@@ -723,6 +752,7 @@ const EN_COPY: UniversitySiteCopy = {
     calendarKicker: 'Academic Session Schedule',
     calendarTitle: '2026 – 2027 University Academic Calendar',
     calendarDesc: 'Key dates for registration, instruction, mid-term evaluations, and final university examinations.',
+    calendarHeaders: ['Academic Term', 'Dates', 'Key Milestone'],
     calendarRows: [
       { term: 'Fall Semester 2026', dates: 'Sep 05 – Dec 24, 2026', milestone: 'Orientation, Lectures & Final Examinations' },
       { term: 'Winter Intersession', dates: 'Jan 04 – Jan 28, 2027', milestone: 'Research Workshops & Remedial Seminars' },
@@ -864,6 +894,7 @@ const EN_COPY: UniversitySiteCopy = {
     title: 'Where Inquiry Meets Vibrant Campus Community',
     subtitle:
       'Discover our multidisciplinary research institutes, central academic library, and student societies shaping campus life.',
+    directorLabel: 'Director',
     tabs: {
       institutes: 'Research Centers',
       library: 'Central Library',
@@ -938,6 +969,7 @@ const EN_COPY: UniversitySiteCopy = {
     kicker: 'Official University Gazette',
     title: 'News, Conferences & Campus Events',
     subtitle: 'Announcements from the Office of the President, Academic Senate, and Research Directorates.',
+    readBtn: 'Read',
     filters: {
       all: 'All Updates',
       announcements: 'Announcements',
@@ -1071,6 +1103,7 @@ const EN_COPY: UniversitySiteCopy = {
     sentTitle: 'Message Delivered to Campus Desk',
     sentDesc: 'Thank you for contacting the university. A representative from your selected office will respond shortly.',
     sendAnother: 'Send Another Message',
+    defaultAddress: 'Main University Avenue, Academic District',
   },
   lookup: {
     title: 'Official Student Credential Lookup',
@@ -1089,6 +1122,9 @@ const EN_COPY: UniversitySiteCopy = {
     noConduct: 'Clear academic conduct standing with zero disciplinary remarks.',
     close: 'Close',
     printRecord: 'Print Verification Summary',
+    yearShortPrefix: 'Y',
+    semShortPrefix: 'S',
+    examPrefix: 'Exam',
   },
   footer: {
     tagline:
@@ -1122,6 +1158,7 @@ const SO_COPY: UniversitySiteCopy = {
     light: 'Maalin',
     dark: 'Habeen',
     system: 'Nidaamka',
+    primaryNavLabel: 'Hagidda weyn ee jaamacadda',
   },
   hero: {
     kicker: 'Jaamacad Caalami ah oo Sharciyeysan · Heerar Waxbarasho oo Sare',
@@ -1131,6 +1168,8 @@ const SO_COPY: UniversitySiteCopy = {
     primaryCta: 'Codso Isqorista',
     secondaryCta: 'Eeg Kulliyadaha & Barnaamijyada',
     imageCaption: 'Dhismaha Dhexe ee Jaamacadda & Xarunta Cilmi-Baarista — Qabashada Simistarka Cusub way Furan tahay',
+    prevSlideLabel: 'Sawirkii hore ee xerada',
+    nextSlideLabel: 'Sawirka xiga ee xerada',
     metrics: {
       scholarsLabel: 'Ardayda Diiwaangashan',
       scholarsSub: 'Heerka 1aad & Master',
@@ -1185,6 +1224,8 @@ const SO_COPY: UniversitySiteCopy = {
     exploreCatalog: 'Dhammaan Barnaamijyada',
     programsCountSuffix: 'Barnaamijyo',
     deanPrefix: 'Xafiiska Hormuudka:',
+    defaultDean: 'Guddiga Tacliinta',
+    yearShortSuffix: 's',
     viewFacultyPrograms: 'Eeg Manhajka Kulliyadda',
     viewAllFaculties: 'Muuji Kulliyadaha Oo Dhan',
     knowledgeKicker: '02. Aqoonta & Waxbarashada Ficilka ah',
@@ -1361,6 +1402,9 @@ const SO_COPY: UniversitySiteCopy = {
       { metric: '14 : 1', label: 'Saamiga Ardayga & Baraha', context: 'La-talin gaar ah iyo kormeer shaybaar' },
       { metric: '94%', label: 'Shaqo Helidda Qalinjebiyayaasha', context: 'Shaqo ama waxbarasho sare 9 bilood gudahood' },
     ],
+    facultyCouncilTitle: 'Golaha Hormuudyada Kulliyadaha',
+    academicsDirectoryBtn: 'Liiska Kulliyadaha',
+    defaultDean: 'Guddiga Kulliyadda',
   },
   academics: {
     kicker: 'Kulliyadaha, Dugsiyada & Liiska Shahaadooyinka',
@@ -1368,10 +1412,13 @@ const SO_COPY: UniversitySiteCopy = {
     subtitle:
       'Baadh dhammaan kulliyadaha firfircoon, eeg takhasusyada la bixiyo, oo ogow maaddooyinka u diiwaangashan koorsooyinka jaamacadda.',
     searchPlaceholder: 'Raadi barnaamij, kulliyad, ama kood...',
+    clearSearchLabel: 'Nadiifi raadinta',
     allFaculties: 'Dhammaan Kulliyadaha',
     programsAvailable: 'Barnaamijyo',
     yearsLabel: 'Sano',
     semestersLabel: 'Simistar',
+    defaultDeanOffice: 'Xafiiska Hormuudka',
+    defaultDeanSenate: 'Guddiga Kulliyadda',
     viewCurriculum: 'Eeg Maaddooyinka',
     applyProgram: 'Codso Hadda',
     noResults: 'Wax barnaamij ah lama helin raadintaada ama shaandhayntaada.',
@@ -1392,6 +1439,7 @@ const SO_COPY: UniversitySiteCopy = {
     calendarKicker: 'Jadwalka Sannad-Dugsiyeedka',
     calendarTitle: 'Kalandarka Tacliinta 2026 – 2027',
     calendarDesc: 'Taariikhaha muhiimka ah ee diiwaangelinta, xiisadaha, iyo imtixaannada jaamacadda.',
+    calendarHeaders: ['Xilliga Tacliinta', 'Taariikhaha', 'Dhacdooyinka Muhiimka ah'],
     calendarRows: [
       { term: 'Simistarka Dayrta 2026', dates: 'Sep 05 – Dec 24, 2026', milestone: 'Soo-dhawaynta Ardayda, Xiisadaha & Imtixaannada' },
       { term: 'Koorsooyinka Jiilaalka', dates: 'Jan 04 – Jan 28, 2027', milestone: 'Aqoon-isweydaarsiyada Cilmi-baarista' },
@@ -1533,6 +1581,7 @@ const SO_COPY: UniversitySiteCopy = {
     title: 'Halka Baaritaanka Aqoontu Kula Kulmo Bulshada Jaamacadda',
     subtitle:
       'Baro xarumaha cilmi-baarista, maktabadda weyn ee jaamacadda, iyo ururada ardayda ee dhisaya nolosha jaamacadda.',
+    directorLabel: 'Agaasimaha',
     tabs: {
       institutes: 'Xarumaha Cilmi-Baarista',
       library: 'Maktabadda Dhexe',
@@ -1607,6 +1656,7 @@ const SO_COPY: UniversitySiteCopy = {
     kicker: 'Wargeyska Rasmiga ah ee Jaamacadda',
     title: 'Wararka, Shirarka & Dhacdooyinka Jaamacadda',
     subtitle: 'Ogeysiisyada rasmiga ah ee ka soo baxa Guddoonka Sare, Guddiga Tacliinta, iyo Xarumaha Cilmi-Baarista.',
+    readBtn: 'Akhri',
     filters: {
       all: 'Dhammaan',
       announcements: 'Ogeysiisyada',
@@ -1739,6 +1789,7 @@ const SO_COPY: UniversitySiteCopy = {
     sentTitle: 'Farriintaada Waa La Gudbiyay',
     sentDesc: 'Waad ku mahadsan tahay la soo xiriiridda jaamacadda. Xafiiska aad dooratay ayaa kula soo xiriiri doona.',
     sendAnother: 'Dir Farriin Kale',
+    defaultAddress: 'Waddada Jaamacadda, Degmada Aqoonta',
   },
   lookup: {
     title: 'Xaqiijinta Rasmiga ah ee Diiwaanka Ardayga',
@@ -1757,6 +1808,9 @@ const SO_COPY: UniversitySiteCopy = {
     noConduct: 'Diiwaan anshax oo nadiif ah.',
     close: 'Xir',
     printRecord: 'Daabac Caddeynta',
+    yearShortPrefix: 'San ',
+    semShortPrefix: 'Sim ',
+    examPrefix: 'Imtixaan',
   },
   footer: {
     tagline:
@@ -1790,6 +1844,7 @@ const AR_COPY: UniversitySiteCopy = {
     light: 'نهاري',
     dark: 'ليلي',
     system: 'تلقائي',
+    primaryNavLabel: 'التنقل الرئيسي للجامعة',
   },
   hero: {
     kicker: 'مؤسسة تعليم عالٍ معتمدة · معايير أكاديمية دولية',
@@ -1799,6 +1854,8 @@ const AR_COPY: UniversitySiteCopy = {
     primaryCta: 'التقديم والقبول',
     secondaryCta: 'تصفح دليل الكليات',
     imageCaption: 'الساحة الأكاديمية الرئيسية ومجمع الأبحاث — باب القبول مفتوح للفصل القادم',
+    prevSlideLabel: 'الشريحة السابقة للحرم الجامعي',
+    nextSlideLabel: 'الشريحة التالية للحرم الجامعي',
     metrics: {
       scholarsLabel: 'الطلبة المقيدون',
       scholarsSub: 'البكالوريوس والدراسات العليا',
@@ -1852,6 +1909,8 @@ const AR_COPY: UniversitySiteCopy = {
     exploreCatalog: 'دليل البرامج الكامل',
     programsCountSuffix: 'برامج دراسية',
     deanPrefix: 'مكتب العميد:',
+    defaultDean: 'المجلس الأكاديمي',
+    yearShortSuffix: 'س',
     viewFacultyPrograms: 'استعراض الخطة الدراسية',
     viewAllFaculties: 'عرض جميع الكليات',
     knowledgeKicker: '02. العلم والتطبيق الأكاديمي',
@@ -1992,16 +2051,22 @@ const AR_COPY: UniversitySiteCopy = {
       { metric: '14 : 1', label: 'نسبة الطلبة للأساتذة', context: 'إشراف علمي ومختبري مباشر' },
       { metric: '94%', label: 'توظيف الخريجين', context: 'في سوق العمل أو الدراسات العليا خلال 9 أشهر' },
     ],
+    facultyCouncilTitle: 'مجلس الكليات الأكاديمية',
+    academicsDirectoryBtn: 'دليل الكليات',
+    defaultDean: 'مجلس الكلية',
   },
   academics: {
     kicker: 'الكليات والمدارس ودليل الدرجات',
     title: 'البرامج الأكاديمية ودليل المناهج',
     subtitle: 'استعرض الكليات المعتمدة وتفاصيل الدرجات العلمية والمقررات المسجلة.',
     searchPlaceholder: 'ابحث عن برنامج أو كلية أو رمز...',
+    clearSearchLabel: 'مسح البحث',
     allFaculties: 'جميع الكليات',
     programsAvailable: 'برامج',
     yearsLabel: 'سنوات',
     semestersLabel: 'فصول',
+    defaultDeanOffice: 'مكتب العميد',
+    defaultDeanSenate: 'مجلس الكلية',
     viewCurriculum: 'الخطة والمقررات',
     applyProgram: 'تقدم الآن',
     noResults: 'لم يتم العثور على برامج تطابق بحثك.',
@@ -2022,6 +2087,7 @@ const AR_COPY: UniversitySiteCopy = {
     calendarKicker: 'التقويم الجامعي',
     calendarTitle: 'التقويم الأكاديمي 2026 – 2027',
     calendarDesc: 'المواعيد الرسمية للتسجيل والدراسة والاختبارات النهائية.',
+    calendarHeaders: ['الفصل الدراسي', 'التواريخ', 'الموعد الرئيسي'],
     calendarRows: [
       { term: 'فصل الخريف 2026', dates: '5 سبتمبر – 24 ديسمبر 2026', milestone: 'التوجيه والدراسة والاختبارات النهائية' },
       { term: 'الدورة الشتوية', dates: '4 يناير – 28 يناير 2027', milestone: 'ورش البحث والندوات المكثفة' },
@@ -2146,6 +2212,7 @@ const AR_COPY: UniversitySiteCopy = {
     kicker: 'البحث العلمي والمكتبة والحياة الجامعية',
     title: 'حيث يلتقي البحث العلمي بمجتمع جامعي حيوي',
     subtitle: 'تعرف على معاهد الأبحاث والمكتبة المركزية والجمعيات الطلابية.',
+    directorLabel: 'المدير',
     tabs: { institutes: 'مراكز الأبحاث', library: 'المكتبة المركزية', campusLife: 'الحياة الطلابية' },
     institutes: [
       { code: 'ICDS', name: 'معهد الحوسبة وعلوم البيانات التطبيقية', focus: 'الذكاء الاصطناعي للغات المحلية والأمن السيبراني.', lead: 'د. ورسمي حسين علي', publications: '42 ورقة علمية محكمة' },
@@ -2174,6 +2241,7 @@ const AR_COPY: UniversitySiteCopy = {
     kicker: 'الجريدة الرسمية للجامعة',
     title: 'الأخبار والمؤتمرات والفعاليات',
     subtitle: 'البيانات الرسمية الصادرة عن رئاسة الجامعة والمجلس الأكاديمي.',
+    readBtn: 'اقرأ',
     filters: { all: 'الكل', announcements: 'إعلانات', research: 'أبحاث', events: 'فعاليات', calendar: 'التقويم' },
     closeModal: 'إغلاق المقال',
     items: [
@@ -2231,6 +2299,7 @@ const AR_COPY: UniversitySiteCopy = {
     sentTitle: 'تم إرسال رسالتك بنجاح',
     sentDesc: 'شكراً لتواصلك مع الجامعة. سيرد عليك المختص في المكتب المحدد قريباً.',
     sendAnother: 'إرسال رسالة أخرى',
+    defaultAddress: 'شارع الجامعة الرئيسي، الحي الأكاديمي',
   },
   lookup: {
     title: 'التحقق الرسمي من سجل الطالب',
@@ -2249,6 +2318,9 @@ const AR_COPY: UniversitySiteCopy = {
     noConduct: 'سجل سلوكي منضبط دون ملاحظات.',
     close: 'إغلاق',
     printRecord: 'طباعة ملخص التحقق',
+    yearShortPrefix: 'س',
+    semShortPrefix: 'ف',
+    examPrefix: 'اختبار',
   },
   footer: {
     tagline: 'مؤسسة تعليم عالٍ دولية مكرسة للتميز التعليمي والبحث العلمي والشهادات الموثقة.',
@@ -2265,7 +2337,6 @@ const AR_COPY: UniversitySiteCopy = {
 };
 
 const AM_COPY: UniversitySiteCopy = {
-  ...EN_COPY,
   nav: {
     home: 'መነሻ',
     about: 'ስለ እኛ',
@@ -2282,25 +2353,538 @@ const AM_COPY: UniversitySiteCopy = {
     light: 'ብርሃን',
     dark: 'ጨለማ',
     system: 'ሲስተም',
+    primaryNavLabel: 'ዋና የዩኒቨርሲቲ ማውጫ',
   },
   hero: {
-    ...EN_COPY.hero,
     kicker: 'እውቅና ያለው የከፍተኛ ትምህርት ተቋም · ዓለም አቀፍ የአካዳሚክ ደረጃዎች',
     headline: 'እውቀት፣ ምርምር እና አመራር ለሚለዋወጠው ዓለም።',
-    subheadline: 'ጥራት ላለው የቅድመ ምረቃ እና የድህረ ምረቃ ትምህርት፣ ለተግባራዊ ሳይንሳዊ ምርምር እና ለተረጋገጡ የአካዳሚክ መረጃዎች የቆመ ዓለም አቀፍ ዩኒቨርሲቲ።',
+    subheadline:
+      'ጥራት ላለው የቅድመ ምረቃ እና የድህረ ምረቃ ትምህርት፣ ለተግባራዊ ሳይንሳዊ ምርምር እና ለተረጋገጡ የአካዳሚክ መረጃዎች የቆመ ዓለም አቀፍ ዩኒቨርሲቲ።',
     primaryCta: 'ምዝገባን ይመልከቱ',
     secondaryCta: 'የትምህርት ፕሮግራሞችን ይመልከቱ',
+    imageCaption: 'ዋናው የዩኒቨርሲቲ ግቢ እና የምርምር ማዕከል — የአዲሱ ሴሚስተር ምዝገባ ክፍት ነው',
+    prevSlideLabel: 'ቀዳሚው የግቢ ምስል',
+    nextSlideLabel: 'ቀጣዩ የግቢ ምስል',
+    metrics: {
+      scholarsLabel: 'የተመዘገቡ ተማሪዎች',
+      scholarsSub: 'ቅድመ ምረቃ እና ድህረ ምረቃ',
+      facultiesLabel: 'የትምህርት ፋኩልቲዎች',
+      facultiesSub: 'እውቅና ያላቸው ትምህርት ቤቶች',
+      programsLabel: 'የዲግሪ ፕሮግራሞች',
+      programsSub: 'የባችለር እና የማስተርስ ዘርፎች',
+      facultyLabel: 'መምህራን እና ተመራማሪዎች',
+      facultySub: 'ፕሮፌሰሮች እና ሌክቸረሮች',
+    },
     verifyBarTitle: 'ኦፊሴላዊ የተማሪ መረጃ እና ውጤት ማረጋገጫ',
     verifyPlaceholder: 'የተማሪ መታወቂያ ቁጥር ያስገቡ (ለምሳሌ STU-2026-0842)...',
     verifyButton: 'መረጃውን አረጋግጥ',
+    gallerySlides: [
+      {
+        id: 'quad',
+        shortLabel: 'ዋናው ግቢ',
+        caption: 'ዋናው የዩኒቨርሲቲ ግቢ እና የምርምር ማዕከል — የአዲሱ ሴሚስተር ምዝገባ ክፍት ነው',
+        image: campusHeroImg,
+      },
+      {
+        id: 'seminar',
+        shortLabel: 'ትምህርቶች',
+        caption: 'ዘመናዊ የመማሪያ አዳራሾች — በከፍተኛ ፕሮፌሰሮች የሚመሩ ሴሚናሮች',
+        image: lectureSeminarImg,
+      },
+      {
+        id: 'medicine',
+        shortLabel: 'ሕክምና',
+        caption: 'የክሊኒካል ማስመሰያ ላቦራቶሪ — የተግባር የጤና ሳይንስ ስልጠና',
+        image: medicalTrainingImg,
+      },
+      {
+        id: 'engineering',
+        shortLabel: 'ምህንድስና',
+        caption: 'የምህንድስና እና ሥነ-ሕንጻ ስቱዲዮ — ዘመናዊ ዲዛይን እና ቴክኖሎጂ',
+        image: engineeringStudioImg,
+      },
+      {
+        id: 'convocation',
+        shortLabel: 'ምረቃ',
+        caption: 'የክብር ምረቃ — በዓለም አቀፍ ደረጃ የሚረጋገጡ ዲግሪዎች',
+        image: graduationScholarsImg,
+      },
+    ],
+  },
+  homeSections: {
+    facultiesKicker: '01. የትምህርት ፋኩልቲዎች እና ትምህርት ቤቶች',
+    facultiesTitle: 'ለጥልቅ ትንተና እና ለተግባር የተዘጋጁ የትምህርት ዘርፎች',
+    facultiesDesc: 'የዲኑን ቢሮ፣ የዲግሪ ፕሮግራሞችን እና ሥርዓተ ትምህርቱን ለመመልከት ከታች ፋኩልቲ ይምረጡ።',
+    exploreCatalog: 'ሙሉ የፕሮግራም ዝርዝር',
+    programsCountSuffix: 'የዲግሪ ፕሮግራሞች',
+    deanPrefix: 'የዲን ቢሮ፦',
+    defaultDean: 'የአካዳሚክ ሴኔት',
+    yearShortSuffix: 'ዓ',
+    viewFacultyPrograms: 'ሙሉ ሥርዓተ ትምህርቱን ይመልከቱ',
+    viewAllFaculties: 'ሁሉንም ፋኩልቲዎች አሳይ',
+    knowledgeKicker: '02. እውቀት እና ተግባራዊ ትምህርት',
+    knowledgeTitle: 'ንድፈ ሐሳብ፣ ምክር እና የላቦራቶሪ ልምምድ የሚገናኙበት',
+    knowledgeDesc: 'እያንዳንዱ ፋኩልቲ መሠረታዊ ትምህርቶችን ከክሊኒካል ስልጠና፣ ስቱዲዮ ዲዛይን እና ምርምር ጋር ያዋህዳል።',
+    knowledgePillars: [
+      {
+        code: 'ዘርፍ 01',
+        title: 'በሴሚናር የተደገፈ ጥልቅ ትምህርት',
+        desc: 'አንጋፋ ፕሮፌሰሮች በሂሳዊ አስተሳሰብ እና በምርምር ላይ ያተኮሩ ክፍሎችን ይመራሉ።',
+        image: lectureSeminarImg,
+        imageAlt: 'ፕሮፌሰር በአዳራሽ ውስጥ ለተማሪዎች ሲያስተምሩ',
+        targetPage: 'academics',
+        ctaLabel: 'ፕሮግራሞችን ይመልከቱ',
+      },
+      {
+        code: 'ዘርፍ 02',
+        title: 'የክሊኒካል እና ጤና ሳይንስ ላቦራቶሪ',
+        desc: 'በባለሙያ ሐኪሞች የሚመራ የተግባር የሕክምና እና የማህበረሰብ ጤና ስልጠና።',
+        image: medicalTrainingImg,
+        imageAlt: 'የሕክምና ተማሪዎች በክሊኒካል ላቦራቶሪ ሲሰለጥኑ',
+        targetPage: 'academics',
+        ctaLabel: 'ጤና ሳይንስ',
+      },
+      {
+        code: 'ዘርፍ 03',
+        title: 'የምህንድስና እና ዲዛይን ስቱዲዮዎች',
+        desc: 'የትብብር ሥነ-ሕንጻ ዲዛይን፣ የCAD ሞዴሊንግ እና የታዳሽ ኃይል ላቦራቶሪዎች።',
+        image: engineeringStudioImg,
+        imageAlt: 'የምህንድስና ተማሪዎች በህንጻ ሞዴሎች ላይ ሲሰሩ',
+        targetPage: 'research',
+        ctaLabel: 'ላቦራቶሪዎችን ይጎብኙ',
+      },
+      {
+        code: 'ዘርፍ 04',
+        title: 'ዓለም አቀፍ እውቅና ያለው ምረቃ',
+        desc: 'በአፍሪካ፣ በአውሮፓ እና በመካከለኛው ምሥራቅ ተቀባይነት ያላቸው የተረጋገጡ ዲግሪዎች።',
+        image: graduationScholarsImg,
+        imageAlt: 'ተመራቂ ተማሪዎች በደስታ ላይ',
+        targetPage: 'admissions',
+        ctaLabel: 'ለምዝገባ ያመልክቱ',
+      },
+    ],
+    campusKicker: '03. ምርምር፣ ቤተ-መጻሕፍት እና የተማሪ ሕይወት',
+    campusTitle: 'ለፈጠራ እና ለግኝት የተዘጋጀ የአካዳሚክ አካባቢ',
+    campusDesc: 'ከምርምር ላቦራቶሪዎች እስከ ዋናው ቤተ-መጻሕፍት እና የተማሪ ማኅበራት ድረስ የተሟላ የግቢ ሕይወት።',
+    exploreResearchCampus: 'ምርምርና ግቢን ይመልከቱ',
+    triptych: [
+      {
+        index: '01. የምርምር ተቋማት',
+        title: 'የተግባር ላቦራቶሪዎች እና የጤና ምርምር',
+        summary: 'በሕዝብ ጤና፣ በታዳሽ ኃይል እና በመረጃ ሳይንስ ላይ የሚሰሩ የምርምር ማዕከላት።',
+        meta: '4 የምርምር ማዕከላት · የተገመገሙ ጥናቶች',
+        image: researchLabImg,
+        imageAlt: 'ተመራማሪዎች በዩኒቨርሲቲ ላቦራቶሪ ውስጥ',
+        targetPage: 'research',
+      },
+      {
+        index: '02. ዋናው ቤተ-መጻሕፍት',
+        title: 'የዩኒቨርሲቲ ቤተ-መጻሕፍት እና ዲጂታል ማዕከል',
+        summary: 'ሰፊ የንባብ አዳራሾች፣ ጸጥተኛ የጥናት ክፍሎች እና ዓለም አቀፍ ዲጂታል መጽሔቶች።',
+        meta: '180,000+ መጻሕፍት እና መጽሔቶች · 07:00 – 22:00',
+        image: libraryHallImg,
+        imageAlt: 'በዘመናዊ ቤተ-መጻሕፍት ውስጥ የሚያጠኑ ተማሪዎች',
+        targetPage: 'research',
+      },
+      {
+        index: '03. የግቢ ማኅበረሰብ',
+        title: 'ዓለም አቀፍ የተማሪዎች ሕይወት እና ክበባት',
+        summary: 'የአካዳሚክ ክበባት፣ የክርክር ማኅበራት፣ ስፖርት እና የሥራ መመሪያ አገልግሎት።',
+        meta: '32 የተማሪ ማኅበራት · የምክር ማዕከል',
+        image: campusStudentsImg,
+        imageAlt: 'ተማሪዎች በዩኒቨርሲቲው ግቢ ውስጥ ሲነጋገሩ',
+        targetPage: 'research',
+      },
+    ],
+    newsKicker: '04. የዩኒቨርሲቲው ጋዜጣ',
+    newsTitle: 'ዜናዎች፣ ሲምፖዚየሞች እና የትምህርት ማስታወቂያዎች',
+    newsDesc: 'ከሴኔቱ፣ ከምርምር ቢሮ እና ከምዝገባ ኮሚቴ የተሰጡ ኦፊሴላዊ መረጃዎች።',
+    allNewsBtn: 'ሁሉም ዜናዎች',
+    readArticle: 'ሙሉውን ያንብቡ',
+    voicesKicker: '05. ተቋማዊ እውቅና',
+    voicesTitle: 'በአካዳሚክ ቦርዶች፣ በቀጣሪዎች እና በተመራቂዎች የታመነ',
+    voicesDesc: 'ተመራቂዎቻችን በግልጽ የትምህርት መረጃ እና በዓለም አቀፍ ትብብር የተደገፉ እውቅና ያላቸው ማስረጃዎች አሏቸው።',
+    accreditationPoints: [
+      'በከፍተኛ ትምህርት ኮሚሽን እውቅና የተሰጠው ተቋም',
+      'ዓለም አቀፍ እንቅስቃሴን የሚደግፍ የክሬዲት ሰዓት ሥርዓት',
+      'ለቀጣሪዎች እና ለዩኒቨርሲቲዎች ፈጣን የመረጃ ማረጋገጫ',
+      'በየዓመቱ ለላቁ ተማሪዎች የሚሰጡ የትምህርት ዕድሎች',
+    ],
+    quotes: [
+      {
+        quote: 'የምህንድስና ሥርዓተ ትምህርታችን የላቦራቶሪ ልምድን ከምርምር ፕሮጀክቶች ጋር በማዋሃድ ተማሪዎችን ለመሪነት ያዘጋጃል።',
+        name: 'ፕሮፌሰር ዓብዲራሕማን ወርሰሜ',
+        role: 'የምህንድስና እና የተግባር ሳይንስ ፋኩልቲ ዲን',
+      },
+      {
+        quote: 'ከተመራማሪ መምህራን እና ከዲጂታል ቤተ-መጻሕፍት ያገኘሁት ድጋፍ ጥናቴን በስኬት አጠናቅቄ የማስተርስ ነፃ ዕድል እንዳገኝ ረድቶኛል።',
+        name: 'አሚና መሐመድ ሐሰን',
+        role: 'የኮምፒውተር ሳይንስ ተመራቂ · 2025',
+      },
+    ],
+    closingBannerTitle: 'የአካዳሚክ ጉዞዎን በሙሉ ልበ ሙሉነት ይጀምሩ',
+    closingBannerDesc: 'ለቀጣዩ ሴሚስተር ምዝገባ ክፍት ነው። የመግቢያ ማመልከቻዎን ይላኩ ወይም ወደ ዩኒቨርሲቲው ፖርታል ይግቡ።',
+    closingPrimaryBtn: 'ለምዝገባ ያመልክቱ',
+    closingSecondaryBtn: 'ወደ ፖርታል ግባ',
+  },
+  about: {
+    kicker: 'የተቋሙ መገለጫ እና ቻርተር',
+    title: 'እውቀትን፣ ታማኝነትን እና የሕዝብ አገልግሎትን ማሳደግ',
+    subtitle: 'ጠንካራ የትምህርት ጥራትን ከክልላዊና ዓለም አቀፋዊ ልማት ጋር ለማስተሳሰር የተመሠረተ ዩኒቨርሲቲ።',
+    rectorKicker: 'የዩኒቨርሲቲው ፕሬዝዳንት ቢሮ',
+    rectorTitle: 'ለሳይንሳዊ ጥራት እና ነፃ ምርምር ያለን ቁርጠኝነት',
+    rectorName: 'ፕሮፌሰር ዶ/ር መሐሙድ ዓብዱላሂ ጌሌ',
+    rectorRole: 'የዩኒቨርሲቲው ፕሬዝዳንት',
+    rectorMessage: [
+      'ታላላቅ ዩኒቨርሲቲዎች የሚለኩት ተመራማሪዎቻቸው በሚጠይቋቸው ጥያቄዎች ጥራትና መልስ በሚሰጡበት ታማኝነት ነው። በሁሉም ፋኩልቲዎቻችን ተማሪዎች እና መምህራን የሕክምና፣ የቴክኖሎጂ፣ የሕግ እና የኢኮኖሚ ችግሮችን ለመፍታት በጋራ ይሠራሉ።',
+      'ግልጽ ዓለም አቀፍ ደረጃዎችን እንከተላለን — ከተገመገሙ ሥርዓተ ትምህርቶች እስከ በዓለም ዙሪያ በቀላሉ የሚረጋገጡ ኦፊሴላዊ የትምህርት ማስረጃዎች።',
+    ],
+    pillarsTitle: '01. የዩኒቨርሲቲው መሥራች ምሰሶዎች',
+    pillars: [
+      { index: '01. የትምህርት ልህቀት', title: 'ውጤት-ተኮር ሥርዓተ ትምህርት', desc: 'ፕሮግራሞች ከዓለም አቀፍ ደረጃዎች ጋር እንዲጣጣሙ በየዓመቱ ይገመገማሉ።' },
+      { index: '02. ተግባራዊ ምርምር', title: 'ለማኅበረሰብ የሚጠቅም እውቀት', desc: 'በጤና፣ በአየር ንብረት እና በዲጂታል መሠረተ ልማት ላይ የሚሠሩ መምህራንንና ተማሪዎችን የሚደግፉ የምርምር ድጋፎች።' },
+      { index: '03. ዓለም አቀፍ ትብብር', title: 'ድንበር ተሻጋሪ አጋርነት', desc: 'ተማሪዎቻችንን ከአፍሪካ፣ ከመካከለኛው ምሥራቅ፣ ከአውሮፓ እና ከእስያ ዩኒቨርሲቲዎች ጋር የሚያገናኙ የትብብር ፕሮግራሞች።' },
+    ],
+    governanceTitle: '02. የዩኒቨርሲቲው አመራር እና ዋና ቢሮዎች',
+    governanceDesc: 'በዩኒቨርሲቲው ሴኔት እና በአስተዳደር ቦርድ የሚመራ የትምህርትና አስተዳደር ሥርዓት።',
+    offices: [
+      { office: 'የፕሬዝዳንቱ ቢሮ', holder: 'ፕሮፌሰር ዶ/ር መሐሙድ ዓብዱላሂ ጌሌ', mandate: 'ተቋማዊ ስትራቴጂ፣ የሴኔት መሪነት እና የዩኒቨርሲቲ ቻርተር አፈጻጸም።' },
+      { office: 'የአካዳሚክ ጉዳዮች ምክትል ፕሬዝዳንት', holder: 'ዶ/ር ሳፊያ ዓሊ ኑር', mandate: 'የሥርዓተ ትምህርት ጥራት፣ የመምህራን ምደባ እና የፈተና ቦርዶች።' },
+      { office: 'የሬጅስትራር ቢሮ', holder: 'ሐሰን መሐመድ ፋራሕ', mandate: 'ምዝገባ፣ የተማሪ መዛግብት፣ የምረቃ ማረጋገጫ እና ኦፊሴላዊ ሰነዶች።' },
+      { office: 'የዓለም አቀፍ ግንኙነት ዳይሬክቶሬት', holder: 'ዶ/ር አሕመድ ዩሱፍ ዑስማን', mandate: 'ተጋባዥ ምሁራን፣ የተማሪ ልውውጥ እና ዓለም አቀፍ ስኮላርሺፖች።' },
+    ],
+    accreditationTitle: '03. እውቅና እና የጥራት መለኪያዎች',
+    accreditationBody: 'ሁሉም የዲግሪ ፕሮግራሞች የከፍተኛ ትምህርት ደንቦችን እና ዓለም አቀፍ የክሬዲት ሰዓት መስፈርቶችን ያሟላሉ።',
+    benchmarks: [
+      { metric: '28+ ዓመታት', label: 'የአካዳሚክ ልምድ', context: 'ከ1998 ጀምሮ ቀጣይነት ያለው የትምህርት መሪነት' },
+      { metric: '14 : 1', label: 'የተማሪና መምህር ጥምርታ', context: 'ቀጥተኛ ምክር እና የላቦራቶሪ ክትትል' },
+      { metric: '94%', label: 'የተመራቂዎች የሥራ ምጣኔ', context: 'በ9 ወራት ውስጥ በሥራ ወይም በድህረ ምረቃ ትምህርት' },
+    ],
+    facultyCouncilTitle: 'የአካዳሚክ ፋኩልቲዎች ምክር ቤት',
+    academicsDirectoryBtn: 'የፋኩልቲዎች ማውጫ',
+    defaultDean: 'የፋኩልቲ ሴኔት',
+  },
+  academics: {
+    kicker: 'ፋኩልቲዎች እና የዲግሪ ዝርዝር',
+    title: 'የትምህርት ፕሮግራሞች እና ሥርዓተ ትምህርት',
+    subtitle: 'ንቁ የዩኒቨርሲቲ ፋኩልቲዎችን፣ የዲግሪ መስመሮችን እና የተመዘገቡ ኮርሶችን ይመልከቱ።',
+    searchPlaceholder: 'ፕሮግራም፣ ፋኩልቲ ወይም ኮድ ይፈልጉ...',
+    clearSearchLabel: 'ፍለጋን አጽዳ',
+    allFaculties: 'ሁሉም ፋኩልቲዎች',
+    programsAvailable: 'ፕሮግራሞች',
+    yearsLabel: 'ዓመታት',
+    semestersLabel: 'ሴሚስተሮች',
+    defaultDeanOffice: 'የዲን ቢሮ',
+    defaultDeanSenate: 'የፋኩልቲ ሴኔት',
+    viewCurriculum: 'ሥርዓተ ትምህርትና ኮርሶች',
+    applyProgram: 'አሁኑኑ ያመልክቱ',
+    noResults: 'ከፍለጋዎ ጋር የሚዛመድ ፕሮግራም አልተገኘም።',
+    resetFilter: 'ሁሉንም ፋኩልቲዎች አሳይ',
+    modal: {
+      curriculumTitle: 'ኦፊሴላዊ የዲግሪ ዝርዝር',
+      overview: 'ይህ እውቅና ያለው ሥርዓተ ትምህርት ንድፈ ሐሳብን፣ የላቦራቶሪ ልምምድን እና የመጨረሻ ዓመት የምርምር ፕሮጀክትን ያካትታል።',
+      duration: 'መደበኛ ቆይታ',
+      semesters: 'የሴሚስተሮች ብዛት',
+      dean: 'የፋኩልቲ ዲን',
+      coursesTitle: 'የተመዘገቡ የሥርዓተ ትምህርት ኮርሶች',
+      noCoursesListed: 'ዝርዝር የሴሚስተር ኮርሶች ሲመዘገቡ በሬጅስትራር ቢሮ በኩል ይሰጣሉ።',
+      credits: 'ክሬዲት',
+      yearSem: 'ዓመት {y} · ሴሚ {s}',
+      close: 'ዝጋ',
+      applyNow: 'ለዚህ ፕሮግራም ያመልክቱ',
+    },
+    calendarKicker: 'የትምህርት ዘመን መርሐግብር',
+    calendarTitle: 'የ2026 – 2027 የዩኒቨርሲቲ አካዳሚክ ካላንደር',
+    calendarDesc: 'ለምዝገባ፣ ለትምህርት እና ለመጨረሻ ፈተናዎች ወሳኝ ቀናት።',
+    calendarHeaders: ['የትምህርት ወቅት', 'ቀናት', 'ዋና ዋና ክንውኖች'],
+    calendarRows: [
+      { term: 'የመኸር ሴሚስተር 2026', dates: 'Sep 05 – Dec 24, 2026', milestone: 'ትውውቅ፣ ትምህርት እና የመጨረሻ ፈተናዎች' },
+      { term: 'የክረምት ሴሽን', dates: 'Jan 04 – Jan 28, 2027', milestone: 'የምርምር ወርክሾፖች እና ልዩ ሴሚናሮች' },
+      { term: 'የጸደይ ሴሚስተር 2027', dates: 'Feb 06 – May 29, 2027', milestone: 'የኮርስ ምዝገባ፣ ትምህርት እና ፈተናዎች' },
+      { term: 'ዓመታዊ የምረቃ ሥነ-ሥርዓት', dates: 'Jul 15, 2027', milestone: 'የዲግሪ አሰጣጥ እና የክብር ሽልማት' },
+    ],
+  },
+  admissions: {
+    kicker: 'የምዝገባ እና የትምህርት ዕድል ቢሮ',
+    title: 'ዓለም አቀፍ የምሁራን ማኅበረሰብን ይቀላቀሉ',
+    subtitle: 'የሀገር ውስጥ እና የውጭ አመልካቾችን ለባችለር፣ ለማስተርስ እና ለዝውውር መርሐግብሮች እንቀበላለን።',
+    tracksTitle: '01. የምዝገባ መስመሮች እና መስፈርቶች',
+    tracks: [
+      {
+        code: 'ቅድመ ምረቃ',
+        title: 'የባችለር ዲግሪ አመልካቾች',
+        requirement: 'የሁለተኛ ደረጃ ትምህርት ማጠናቀቂያ የምስክር ወረቀት እና የፋኩልቲ ምደባ ግምገማ።',
+        documents: [
+          'የተረጋገጠ የሁለተኛ ደረጃ የምስክር ወረቀት እና ትራንስክሪፕት',
+          'የብሔራዊ መታወቂያ ወይም ፓስፖርት ቅጂ',
+          'ሁለት የቅርብ ጊዜ ጉርድ ፎቶግራፎች',
+          'የተሞላ የዩኒቨርሲቲ መግቢያ ማመልከቻ',
+        ],
+      },
+      {
+        code: 'ድህረ ምረቃ',
+        title: 'የማስተርስ እና የድህረ ምረቃ ዲፕሎማ',
+        requirement: 'ቢያንስ 2.75 / 4.00 GPA ያለው እውቅና ያለው የባችለር ዲግሪ እና የምርምር መግለጫ።',
+        documents: [
+          'ኦፊሴላዊ የባችለር ዲግሪ እና የታሸገ ትራንስክሪፕት',
+          'ሲቪ (CV) እና የምርምር ዓላማ መግለጫ',
+          'ሁለት የድጋፍ ደብዳቤዎች',
+          'የእንግሊዝኛ ወይም የዓረብኛ ቋንቋ ብቃት ማስረጃ',
+        ],
+      },
+      {
+        code: 'ዝውውር',
+        title: 'የክሬዲት ዝውውር ተማሪዎች',
+        requirement: 'እውቅና ካለው ዩኒቨርሲቲ ጥሩ የትምህርት አቋም እና የኮርስ ዝርዝር ግምገማ።',
+        documents: [
+          'ኦፊሴላዊ ትራንስክሪፕት እና የኮርስ መግለጫ',
+          'ከቀድሞው ዩኒቨርሲቲ የመልቀቂያ ደብዳቤ',
+          'የመታወቂያ ወይም የፓስፖርት ቅጂ',
+          'የክሬዲት ማጣሪያ ቅጽ (ሬጅስትራር)',
+        ],
+      },
+    ],
+    stepsTitle: '02. አራቱ የማመልከቻ ደረጃዎች',
+    steps: [
+      { step: '01', title: 'የቅድመ ማመልከቻ መጠይቅ ይላኩ', desc: 'የማመልከቻ መለያ ቁጥር ለማግኘት ፋኩልቲውን እና ፕሮግራሙን ከታች ይምረጡ።' },
+      { step: '02', title: 'የሰነድ ማረጋገጫ', desc: 'ዋና የትምህርት ማስረጃዎችን ለምዝገባ ቢሮ ያቅርቡ ወይም በፖርታል ይላኩ።' },
+      { step: '03', title: 'ቃለ መጠይቅ እና ምደባ', desc: 'ለመረጡት የትምህርት ዘርፍ የምደባ ግምገማ ወይም ቃለ መጠይቅ ያድርጉ።' },
+      { step: '04', title: 'ምዝገባ እና የተማሪ መታወቂያ', desc: 'ምዝገባውን አጠናቅቀው ኦፊሴላዊ የተማሪ መታወቂያ እና የፖርታል መግቢያ ያግኙ።' },
+    ],
+    tuitionTitle: '03. የትምህርት ክፍያ እና የውጤት ዕድሎች',
+    tuitionDesc: 'ግልጽ የሴሚስተር ክፍያ መመሪያ። የላቀ ውጤት ላላቸው ተማሪዎች ከ25% እስከ 100% ነፃ የትምህርት ዕድል ይሰጣል።',
+    tuitionHeaders: ['የፋኩልቲ ቡድን', 'የዲግሪ ደረጃ', 'በሴሚስተር (USD)', 'ነፃ የትምህርት ዕድል'],
+    tuitionRows: [
+      ['ሥነ ጥበብ፣ ሰብአዊ እና ማኅበራዊ ሳይንስ', 'ባችለር', '$480 / ሴሚስተር', 'እስከ 50% ቅናሽ'],
+      ['ቢዝነስ፣ ኢኮኖሚክስ እና ሕግ', 'ባችለር', '$540 / ሴሚስተር', 'እስከ 50% ቅናሽ'],
+      ['ኮምፒውቲንግ፣ ዳታ እና ምህንድስና', 'ባችለር', '$680 / ሴሚስተር', 'እስከ 75% STEM ዕድል'],
+      ['ሕክምና እና ጤና ሳይንስ', 'ባችለር', '$950 / ሴሚስተር', 'ሙሉ እና ከፊል ዕድል'],
+      ['ድህረ ምረቃ (ሁሉም ዘርፎች)', 'ማስተርስ', '$820 / ሴሚስተር', 'የምርምር ረዳትነት'],
+    ],
+    formTitle: '04. የቅድመ ምዝገባ ማመልከቻ ቅጽ',
+    formDesc: 'የምዝገባ መመሪያውን እና የምክር ቀጠሮ ለማግኘት ፍላጎትዎን ይላኩ።',
+    fields: {
+      fullName: 'ሙሉ ሕጋዊ ስም',
+      email: 'የኢሜይል አድራሻ',
+      phone: 'ስልክ / ዋትስአፕ ቁጥር',
+      program: 'የሚፈልጉት የዲግሪ ፕሮግራም',
+      intake: 'የትምህርት መጀመሪያ ወቅት',
+      statement: 'አጭር የትምህርት ታሪክ / ጥያቄ (አማራጭ)',
+      submit: 'የምዝገባ ጥያቄውን ላክ',
+      selectProgram: 'የዲግሪ ፕሮግራም ይምረጡ...',
+    },
+    intakeOptions: ['የመኸር ምዝገባ — መስከረም 2026', 'የጸደይ ምዝገባ — የካቲት 2027', 'የበጋ ወቅት — ሰኔ 2027'],
+    validation: {
+      nameRequired: 'እባክዎ ሙሉ ስምዎን ያስገቡ (ቢያንስ 3 ፊደላት)።',
+      emailInvalid: 'እባክዎ ትክክለኛ የኢሜይል አድራሻ ያስገቡ።',
+      phoneInvalid: 'እባክዎ ትክክለኛ የስልክ ቁጥር ያስገቡ።',
+      programRequired: 'እባክዎ የሚፈልጉትን ፕሮግራም ይምረጡ።',
+    },
+    successTitle: 'የምዝገባ ጥያቄዎ ተመዝግቧል',
+    successDesc: 'እናመሰግናለን። የምዝገባ ቢሯችን ጥያቄዎን ተቀብሏል፤ በቅርቡ ያነጋግርዎታል።',
+    referenceLabel: 'የማመልከቻ መለያ ቁጥር',
+    submitAnother: 'ሌላ ማመልከቻ ላክ',
+    verifyBoxTitle: 'ቀደም ሲል የተመዘገቡ ተማሪ ወይም ተመራቂ ነዎት?',
+    verifyBoxDesc: 'የምዝገባ ሁኔታዎን፣ አጠቃላይ GPA እና የፈተና ውጤቶችዎን ከሕዝብ መዝገብ በቀጥታ ያረጋግጡ።',
+    verifyBoxBtn: 'የተማሪ መታወቂያ መፈለጊያ ክፈት',
+    calculator: {
+      title: 'የክፍያ እና የስኮላርሺፕ ማስያ',
+      desc: 'ከውጤት-ተኮር ቅናሽ በኋላ የሚከፍሉትን የሴሚስተር እና የዓመት ክፍያ ያስሉ።',
+      facultyLabel: 'የፋኩልቲ ክፍያ ቡድን',
+      scholarshipLabel: 'የውጤት ቅናሽ ደረጃ',
+      semesterFeeLabel: 'መደበኛ የሴሚስተር ክፍያ',
+      waiverLabel: 'የስኮላርሺፕ ቅናሽ',
+      netSemesterLabel: 'የተጣራ / በሴሚስተር',
+      netAnnualLabel: 'የተጣራ / በዓመት (2 ሴሚስተር)',
+      applyWithTrackBtn: 'በማመልከቻው ውስጥ ፋኩልቲ ይምረጡ',
+      options: [
+        { id: 'arts', label: 'ሥነ ጥበብ እና ማኅበራዊ ሳይንስ (ባችለር)', baseSemesterUsd: 480 },
+        { id: 'business', label: 'ቢዝነስ፣ ኢኮኖሚክስ እና ሕግ (ባችለር)', baseSemesterUsd: 540 },
+        { id: 'stem', label: 'ኮምፒውቲንግ እና ምህንድስና (ባችለር)', baseSemesterUsd: 680 },
+        { id: 'medicine', label: 'ሕክምና እና ጤና ሳይንስ (ባችለር)', baseSemesterUsd: 950 },
+        { id: 'graduate', label: 'ድህረ ምረቃ ትምህርት ቤት (ማስተርስ)', baseSemesterUsd: 820 },
+      ],
+      tiers: [
+        { pct: 0, label: 'መደበኛ ክፍያ (0%)' },
+        { pct: 25, label: 'የዲን ክብር (25%)' },
+        { pct: 50, label: 'የአካዳሚክ ልህቀት (50%)' },
+        { pct: 75, label: 'STEM / ሬክተር ድጋፍ (75%)' },
+        { pct: 100, label: 'ሙሉ ብሔራዊ ልህቀት (100%)' },
+      ],
+    },
+    faqTitle: '05. በተደጋጋሚ የሚጠየቁ ጥያቄዎች',
+    faqs: [
+      {
+        q: 'የውጤት-ተኮር ስኮላርሺፕ ግምገማ መቼ ይከናወናል?',
+        a: 'ከምዝገባ ቀነ-ገደብ በፊት የተረጋገጡ የትምህርት ማስረጃዎችን ያቀረቡ አመልካቾች በራስ-ሰር ከ25% እስከ 100% ድጋፍ ይገመገማሉ።',
+      },
+      {
+        q: 'ተማሪዎች ከሌላ እውቅና ካለው ዩኒቨርሲቲ ክሬዲት ማዛወር ይችላሉ?',
+        a: 'አዎ። ለግለሰብ የክሬዲት ማመሳከሪያ ኦፊሴላዊ ትራንስክሪፕት እና የኮርስ ዝርዝር ለሬጅስትራር ቢሮ ያቅርቡ።',
+      },
+      {
+        q: 'ቀጣሪዎች ወይም ኤምባሲዎች የተማሪ መረጃን እንዴት ማረጋገጥ ይችላሉ?',
+        a: 'በትምህርት ሰነዶች ላይ ያለውን የተማሪ መታወቂያ በመጠቀም በሕዝብ መፈለጊያ መሳሪያችን ወዲያውኑ ማረጋገጥ ይቻላል።',
+      },
+      {
+        q: 'ትምህርቱ በየትኞቹ ቋንቋዎች ይሰጣል?',
+        a: 'የሳይንስ፣ የሕክምና እና የቢዝነስ ትምህርቶች በዋናነት በእንግሊዝኛ ሲሰጡ፣ ለሌሎች ዘርፎች በሶማሊኛ እና በዓረብኛ ድጋፍ አለ።',
+      },
+    ],
+  },
+  research: {
+    kicker: 'ምርምር፣ ቤተ-መጻሕፍት እና የግቢ ሕይወት',
+    title: 'ምርምር ከነቃ የዩኒቨርሲቲ ማኅበረሰብ ጋር የሚገናኝበት',
+    subtitle: 'የምርምር ተቋሞቻችንን፣ ዋናውን ቤተ-መጻሕፍት እና የተማሪ ማኅበራትን ይተዋወቁ።',
+    directorLabel: 'ዳይሬክተር',
+    tabs: {
+      institutes: 'የምርምር ማዕከላት',
+      library: 'ዋናው ቤተ-መጻሕፍት',
+      campusLife: 'የተማሪዎች ሕይወት',
+    },
+    institutes: [
+      {
+        code: 'ICDS',
+        name: 'የኮምፒውቲንግ እና የተግባር ዳታ ሳይንስ ተቋም',
+        focus: 'ለአካባቢ ቋንቋዎች ማሽን ለርኒንግ፣ ሳይበር ደህንነት እና ዲጂታል መሠረተ ልማት።',
+        lead: 'ዶ/ር ወርሰሜ ሁሴን ዓሊ',
+        publications: '42 የተገመገሙ የጥናት ወረቀቶች (2024–2026)',
+      },
+      {
+        code: 'CPHR',
+        name: 'የሕዝብ ጤና እና ክሊኒካል ምርምር ማዕከል',
+        focus: 'ኤፒዲሚዮሎጂ፣ የእናቶች ጤና ሥርዓት እና የተላላፊ በሽታዎች ምርመራ።',
+        lead: 'ፕሮፌሰር ኸዲጃ መሐመድ ዑመር',
+        publications: '31 የተመዘገቡ ክሊኒካል ጥናቶች',
+      },
+      {
+        code: 'SERE',
+        name: 'የታዳሽ ኃይል እና ምህንድስና ላቦራቶሪ',
+        focus: 'የፀሐይ ኃይል መረቦች፣ የውሃ ማጣሪያ እና ዘላቂ ሥነ-ሕንጻ።',
+        lead: 'ኢንጂ. ዓብዲሪዛቅ ኑር ፋራሕ',
+        publications: '19 የተግባር ምህንድስና ሪፖርቶች',
+      },
+      {
+        code: 'IGPD',
+        name: 'የአስተዳደር፣ ሕግ እና ኢኮኖሚ ፖሊሲ ተቋም',
+        focus: 'ክልላዊ የንግድ ሕግ፣ የገንዘብ ፖሊሲ እና የከተማ አስተዳደር።',
+        lead: 'ዶ/ር ሆዳን ዓብዲ ኢስማዒል',
+        publications: '27 የፖሊሲ ጥናቶች',
+      },
+    ],
+    libraryTitle: 'ዋናው የዩኒቨርሲቲ ቤተ-መጻሕፍት እና ዲጂታል ማዕከል',
+    libraryDesc: 'በአራት ፎቆች የተገነባው ቤተ-መጻሕፍት ጸጥተኛ የጥናት ክፍሎችን፣ የሴሚናር አዳራሾችን እና ዓለም አቀፍ የመረጃ ቋቶችን ይዟል።',
+    libraryHighlights: [
+      { label: 'የታተሙ እና ልዩ ስብስቦች', value: '180,000+', detail: 'መጻሕፍት፣ ጥናቶች እና ታሪካዊ መዛግብት' },
+      { label: 'ዲጂታል መጽሔቶች', value: '45,000+', detail: 'ሙሉ የSTEM፣ ሕክምና እና ሕግ መጽሔቶች' },
+      { label: 'የንባብ ወንበሮች', value: '1,250', detail: 'የግል እና የቡድን የጥናት ክፍሎች' },
+      { label: 'የሥራ ሰዓታት', value: '07:00 – 22:00', detail: 'ከቅዳሜ እስከ ሐሙስ (በፈተና ወቅት ይራዘማል)' },
+    ],
+    campusTitle: 'ክበባት፣ ስፖርት እና የተማሪ ድጋፍ',
+    campusDesc: 'ትምህርት ከመማሪያ ክፍል ባለፈ በተማሪ ኅብረቶች፣ በፈጠራ ማዕከላት እና በስፖርት ይቀጥላል።',
+    societies: [
+      { title: 'የምህንድስና እና ሮቦቲክስ ማኅበር', category: 'STEM እና ፈጠራ', desc: 'ሳምንታዊ የሃርድዌር ስልጠና እና ዓመታዊ የሮቦቲክስ ውድድር።' },
+      { title: 'ዓለም አቀፍ የክርክር ክበብ', category: 'አመራር እና ፖሊሲ', desc: 'ባለብዙ ቋንቋ የክርክር ውድድሮች እና የዲፕሎማሲ ልምምድ።' },
+      { title: 'የጤና እና ማኅበረሰብ አገልግሎት ቡድን', category: 'ጤና እና አገልግሎት', desc: 'የሕዝብ ጤና ግንዛቤ እና የበጎ ፈቃድ አገልግሎት።' },
+      { title: 'የዩኒቨርሲቲ ስፖርት እና ደህንነት ማዕከል', category: 'ስፖርት እና መዝናኛ', desc: 'የፋኩልቲዎች እግር ኳስ፣ ቅርጫት ኳስ እና የተማሪ ምክር።' },
+    ],
+  },
+  news: {
+    kicker: 'ኦፊሴላዊ የዩኒቨርሲቲ ጋዜጣ',
+    title: 'ዜናዎች፣ ኮንፈረንሶች እና የግቢ ዝግጅቶች',
+    subtitle: 'ከፕሬዝዳንቱ ቢሮ፣ ከአካዳሚክ ሴኔት እና ከምርምር ዳይሬክቶሬቶች የተሰጡ መግለጫዎች።',
+    readBtn: 'ያንብቡ',
+    filters: { all: 'ሁሉም', announcements: 'ማስታወቂያዎች', research: 'ምርምር', events: 'ዝግጅቶች', calendar: 'ካላንደር' },
+    closeModal: 'ዝጋ',
+    items: [
+      {
+        id: 'news-1', category: 'announcements', categoryLabel: 'ማስታወቂያዎች', date: 'ኅዳር 14, 2026', office: 'የምዝገባ ቢሮ',
+        title: 'የ2027 የጸደይ ሴሚስተር ቅድመ ምረቃ እና ድህረ ምረቃ ምዝገባ ተከፍቷል',
+        excerpt: 'አዲስ አመልካቾች የቅድመ ምዝገባ ጥያቄዎችን እና የስኮላርሺፕ ማመልከቻዎችን ማስገባት ይችላሉ።',
+        body: ['የምዝገባ ቢሮ የ2027 የጸደይ ሴሚስተር ምዝገባ በሁሉም ፋኩልቲዎች መከፈቱን በደስታ ያበስራል።', 'ከፍተኛ ውጤት ላላቸው ተማሪዎች ከ25% እስከ 100% የትምህርት ድጋፍ ተዘጋጅቷል።'],
+        image: campusHeroImg, imageAlt: 'የዩኒቨርሲቲው ዋና ግቢ በምሽት መግቢያ',
+      },
+      {
+        id: 'news-2', category: 'research', categoryLabel: 'ምርምር', date: 'ኅዳር 02, 2026', office: 'የምርምር ዳይሬክቶሬት',
+        title: 'ዓመታዊ ዓለም አቀፍ የዘላቂ ጤና እና የተግባር AI ሲምፖዚየም',
+        excerpt: 'ከ14 አጋር ዩኒቨርሲቲዎች የተውጣጡ ተመራማሪዎች 36 የጥናት ወረቀቶችን አቅርበዋል።',
+        body: ['በዋናው አዳራሽ ለሦስት ቀናት በተካሄደው ጉባኤ በቴሌሜዲሲን እና በፀሐይ ኃይል ላይ ያተኮሩ ጥናቶች ቀርበዋል።', 'የጉባኤው ውጤቶች በዲጂታል ቤተ-መጻሕፍት ተመዝግበዋል።'],
+        location: 'ዋና የስብሰባ አዳራሽ', image: researchLabImg, imageAlt: 'በላቦራቶሪ ውስጥ ያሉ ተመራማሪዎች',
+      },
+      {
+        id: 'news-3', category: 'events', categoryLabel: 'ዝግጅቶች', date: 'ጥቅምት 22, 2026', office: 'የሴኔት ቢሮ',
+        title: '28ኛው ዓመታዊ የምረቃ በዓል ከ640 በላይ ተመራቂዎችን ተቀበለ',
+        excerpt: 'የባችለር እና የማስተርስ ተመራቂዎች በክብር ዲግሪያቸውን ተቀብለዋል።',
+        body: ['ወላጆች እና ዓለም አቀፍ አጋሮች በተገኙበት ደማቅ ሥነ-ሥርዓት የ2026 ተመራቂዎች ዲግሪያቸውን ተቀብለዋል።', 'ሁሉም የምረቃ መረጃዎች ለፈጣን ማረጋገጫ በዩኒቨርሲቲው መዝገብ ውስጥ ገብተዋል።'],
+        location: 'ታላቁ የምረቃ አዳራሽ', image: convocationHallImg, imageAlt: 'የዩኒቨርሲቲ የምረቃ አዳራሽ',
+      },
+      {
+        id: 'news-4', category: 'calendar', categoryLabel: 'ካላንደር', date: 'ታኅሣሥ 12 – 24, 2026', office: 'የሬጅስትራር ቢሮ',
+        title: 'የ2026 መኸር የመጨረሻ ፈተና መርሐግብር እና የተራዘመ የቤተ-መጻሕፍት ሰዓት',
+        excerpt: 'በፈተና ወቅት ዋናው ቤተ-መጻሕፍት እስከ እኩለ ሌሊት ክፍት ይሆናል።',
+        body: ['ተማሪዎች ከፈተናው 72 ሰዓታት በፊት የመፈተኛ አዳራሻቸውን በፖርታል ውስጥ ማረጋገጥ አለባቸው።', 'የንባብ ክፍሎች በየቀኑ ከ07:00 እስከ 23:59 ክፍት ይሆናሉ።'],
+        location: 'ዋናው ቤተ-መጻሕፍት', image: libraryHallImg, imageAlt: 'የዩኒቨርሲቲ ቤተ-መጻሕፍት',
+      },
+    ],
+  },
+  contact: {
+    kicker: 'የግቢ ማውጫ እና መጠይቆች',
+    title: 'ከአካዳሚክ እና አስተዳደር ቢሮዎቻችን ጋር ይገናኙ',
+    subtitle: 'አዲስ አመልካች፣ ተመራማሪ ወይም መረጃ የሚያረጋግጥ ቀጣሪ ቢሆኑ ቢሮዎቻችን ለማገዝ ዝግጁ ናቸው።',
+    officesTitle: 'የዩኒቨርሲቲው የሥራ ክፍሎች',
+    offices: [
+      { name: 'የምዝገባ እና ስኮላርሺፕ ቢሮ', email: 'admissions@university.edu', hours: 'ቅዳሜ – ሐሙስ · 08:00 – 16:00', location: 'የአስተዳደር ህንጻ፣ ምድር ቤት' },
+      { name: 'የሬጅስትራር እና ትራንስክሪፕት ቢሮ', email: 'registrar@university.edu', hours: 'ቅዳሜ – ሐሙስ · 08:00 – 15:30', location: 'የሴኔት ህንጻ፣ ክፍል 204' },
+      { name: 'ምርምር እና ድህረ ምረቃ ጥናት', email: 'research@university.edu', hours: 'እሁድ – ሐሙስ · 08:30 – 16:00', location: 'የሳይንስና ፈጠራ ማዕከል፣ 3ኛ ፎቅ' },
+      { name: 'የዓለም አቀፍ ተማሪዎች ዴስክ', email: 'international@university.edu', hours: 'ቅዳሜ – ሐሙስ · 08:00 – 16:00', location: 'የተማሪዎች ኅብረት፣ ክፍል 108' },
+    ],
+    campusAddressLabel: 'የዋናው ግቢ አድራሻ',
+    phoneLabel: 'የዩኒቨርሲቲው ስልክ',
+    emailLabel: 'ኦፊሴላዊ ኢሜይል',
+    hoursLabel: 'የጉብኝት ሰዓታት',
+    hoursValue: 'ቅዳሜ – ሐሙስ · ከጠዋቱ 08:00 – ከሰዓት 04:00',
+    formTitle: 'ኦፊሴላዊ መልእክት ይላኩ',
+    formDesc: 'የሚመለከተውን የዩኒቨርሲቲ ቢሮ ይምረጡ፤ በአንድ የሥራ ቀን ውስጥ ምላሽ እንሰጣለን።',
+    fields: { name: 'ሙሉ ስምዎ', email: 'የኢሜይል አድራሻ', department: 'የሚፈልጉት ቢሮ', subject: 'ርዕስ', message: 'የመልእክቱ ዝርዝር', send: 'መልእክት ላክ' },
+    departments: ['የምዝገባ እና ስኮላርሺፕ ቢሮ', 'የሬጅስትራር እና ትራንስክሪፕት ቢሮ', 'ምርምር እና ድህረ ምረቃ ጥናት', 'የዓለም አቀፍ ተማሪዎች ዴስክ', 'የፋይናንስ ቢሮ'],
+    validationError: 'እባክዎ ስምዎን፣ ትክክለኛ ኢሜይል፣ ርዕስ እና መልእክትዎን ያስገቡ።',
+    sentTitle: 'መልእክትዎ ለቢሮው ደርሷል',
+    sentDesc: 'ዩኒቨርሲቲውን ስላነጋገሩ እናመሰግናለን። የመረጡት ቢሮ ተወካይ በቅርቡ መልስ ይሰጥዎታል።',
+    sendAnother: 'ሌላ መልእክት ላክ',
+    defaultAddress: 'ዋና የዩኒቨርሲቲ ጎዳና፣ የአካዳሚክ ወረዳ',
+  },
+  lookup: {
+    title: 'ኦፊሴላዊ የተማሪ መረጃ ማረጋገጫ',
+    subtitle: 'የተማሪውን የአካዳሚክ አቋም፣ GPA እና የፈተና ማረጋገጫ ለማየት መታወቂያ ቁጥር ያስገቡ።',
+    placeholder: 'ለምሳሌ STU-2026-0842',
+    searchBtn: 'መረጃውን አረጋግጥ',
+    notFound: 'ለዚህ የተማሪ መታወቂያ ቁጥር በመዝገብ ውስጥ ተዛማጅ መረጃ አልተገኘም።',
+    activeStatus: 'የተረጋገጠ ሁኔታ',
+    gpa: 'አጠቃላይ GPA',
+    level: 'የትምህርት ደረጃ',
+    faculty: 'ፋኩልቲ',
+    program: 'የዲግሪ ፕሮግራም',
+    examsTitle: 'የቅርብ ጊዜ የፈተና ውጤቶች',
+    conductTitle: 'የአካዳሚክ ሥነ-ምግባር ሁኔታ',
+    noExams: 'ለዚህ ተማሪ የተመዘገበ የፈተና ውጤት የለም።',
+    noConduct: 'ምንም የሥነ-ምግባር ማሳሰቢያ የሌለበት ንጹሕ መዝገብ።',
+    close: 'ዝጋ',
+    printRecord: 'ማረጋገጫውን አትም',
+    yearShortPrefix: 'ዓ',
+    semShortPrefix: 'ሴ',
+    examPrefix: 'ፈተና',
   },
   footer: {
-    ...EN_COPY.footer,
+    tagline: 'ለጥራት ያለው ትምህርት፣ ለሳይንሳዊ ምርምር እና ለተረጋገጡ የአካዳሚክ ማስረጃዎች የተቋቋመ ዓለም አቀፍ ተቋም።',
+    explore: 'ዩኒቨርሲቲው',
+    resources: 'ምዝገባ እና መዝገብ',
+    connect: 'ግንኙነት',
     verifyRecord: 'የተማሪ መታወቂያ አረጋግጥ',
     portalLogin: 'ወደ ፖርታል ግባ',
     languageLabel: 'ቋንቋ',
     themeLabel: 'ገጽታ',
     rights: 'መብቱ በህግ የተጠበቀ ነው።',
+    charterNote: 'እውቅና ያለው የከፍተኛ ትምህርት ተቋም · የተረጋገጠ የአካዳሚክ መዝገብ',
   },
 };
 

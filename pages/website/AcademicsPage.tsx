@@ -88,12 +88,18 @@ export const AcademicsPage: React.FC<AcademicsPageProps> = ({
   return (
     <div>
       {/* Header & Search */}
-      <section className="pt-12 pb-12 border-b border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-950 text-start">
+      <section className="pt-12 pb-12 border-b border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-950">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-          <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-center mb-8">
-            <div className="lg:col-span-7">
+          <div className="flex flex-col items-center text-center mb-8">
+            <AcademicSeal
+              size={58}
+              primaryColor={primaryColor}
+              className="text-slate-800 dark:text-slate-200 mb-4"
+            />
+            <div className="w-full [&>div]:mb-0">
               <SectionHeading
                 as="h1"
+                align="center"
                 kicker={copy.kicker}
                 title={copy.title}
                 description={copy.subtitle}
@@ -101,21 +107,11 @@ export const AcademicsPage: React.FC<AcademicsPageProps> = ({
                 icon={<BookOpen size={14} />}
               />
             </div>
-            <div className="lg:col-span-5">
-              <div className="rounded-2xl overflow-hidden border border-slate-200 dark:border-slate-800">
-                <UniversityImage
-                  src={UNIVERSITY_MEDIA.lectureSeminar}
-                  alt={copy.title}
-                  aspectClassName="aspect-[16/10]"
-                  fallbackTitle={copy.title}
-                />
-              </div>
-            </div>
           </div>
 
           {/* Search Bar & Faculty Segmented Filter */}
           <div className="space-y-4">
-            <div className="relative max-w-xl">
+            <div className="relative max-w-xl mx-auto">
               <Search
                 size={17}
                 className="absolute start-3.5 top-1/2 -translate-y-1/2 text-slate-400 pointer-events-none"
@@ -131,7 +127,7 @@ export const AcademicsPage: React.FC<AcademicsPageProps> = ({
                 <button
                   type="button"
                   onClick={() => setSearchQuery('')}
-                  aria-label="Clear search"
+                  aria-label={copy.clearSearchLabel}
                   className="absolute end-3 top-1/2 -translate-y-1/2 p-1 text-slate-400 hover:text-slate-700 dark:hover:text-slate-200 cursor-pointer"
                 >
                   <X size={15} />
@@ -139,7 +135,7 @@ export const AcademicsPage: React.FC<AcademicsPageProps> = ({
               )}
             </div>
 
-            <div className="flex flex-wrap items-center gap-2">
+            <div className="flex sm:flex-wrap items-center sm:justify-center gap-2 overflow-x-auto sm:overflow-visible pb-2 sm:pb-0 -mx-4 px-4 sm:mx-0 sm:px-0">
               <button
                 type="button"
                 onClick={() => setSelectedFacultyId('all')}
@@ -172,6 +168,15 @@ export const AcademicsPage: React.FC<AcademicsPageProps> = ({
                 );
               })}
             </div>
+          </div>
+
+          <div className="mt-6 sm:mt-8 max-w-4xl mx-auto rounded-2xl overflow-hidden border border-slate-200 dark:border-slate-800">
+            <UniversityImage
+              src={UNIVERSITY_MEDIA.lectureSeminar}
+              alt={copy.title}
+              aspectClassName="aspect-[16/9] sm:aspect-[16/7]"
+              fallbackTitle={copy.title}
+            />
           </div>
         </div>
       </section>
@@ -208,9 +213,9 @@ export const AcademicsPage: React.FC<AcademicsPageProps> = ({
                       </div>
                       <div>
                         <p className="text-xs font-mono text-slate-500 dark:text-slate-400 mb-0.5">
-                          {fac.code} · {fac.dean || 'Office of the Dean'}
+                          {fac.code} · {fac.dean || copy.defaultDeanOffice}
                         </p>
-                        <h2 className="font-uni-display text-2xl sm:text-3xl font-bold text-slate-900 dark:text-white">
+                        <h2 className="font-uni-display text-xl sm:text-3xl font-bold text-slate-900 dark:text-white">
                           {fac.name}
                         </h2>
                       </div>
@@ -220,16 +225,16 @@ export const AcademicsPage: React.FC<AcademicsPageProps> = ({
                     </p>
                   </div>
 
-                  <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+                  <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4 sm:gap-6">
                     {(fac.programs || []).map((prog, idx) => {
                       const totalSems = (prog.durationYears || 4) * (prog.semestersPerYear || 2);
                       return (
                         <div
                           key={`${prog.name}-${idx}`}
-                          className="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 p-6 flex flex-col justify-between"
+                          className="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 p-5 sm:p-6 flex flex-col justify-between"
                         >
                           <div>
-                            <div className="flex items-center gap-2 text-xs text-slate-500 dark:text-slate-400 mb-2">
+                            <div className="flex flex-wrap items-center gap-2 text-xs text-slate-500 dark:text-slate-400 mb-2">
                               <span className="font-mono">{fac.code}</span>
                               <span aria-hidden="true">·</span>
                               <span className="tabular-nums">
@@ -241,12 +246,12 @@ export const AcademicsPage: React.FC<AcademicsPageProps> = ({
                               </span>
                             </div>
 
-                            <h3 className="text-lg font-bold text-slate-900 dark:text-white leading-snug mb-3">
+                            <h3 className="text-base sm:text-lg font-bold text-slate-900 dark:text-white leading-snug mb-3">
                               {prog.name}
                             </h3>
                           </div>
 
-                          <div className="pt-4 mt-4 border-t border-slate-100 dark:border-slate-800 flex items-center justify-between gap-3">
+                          <div className="pt-4 mt-4 border-t border-slate-100 dark:border-slate-800 flex flex-wrap items-center justify-between gap-3">
                             <button
                               type="button"
                               onClick={() =>
@@ -254,7 +259,7 @@ export const AcademicsPage: React.FC<AcademicsPageProps> = ({
                                   program: prog,
                                   facultyName: fac.name,
                                   facultyCode: fac.code,
-                                  dean: fac.dean || 'Faculty Senate',
+                                  dean: fac.dean || copy.defaultDeanSenate,
                                 })
                               }
                               className="text-xs font-semibold inline-flex items-center gap-1.5 hover:underline cursor-pointer"
@@ -287,6 +292,7 @@ export const AcademicsPage: React.FC<AcademicsPageProps> = ({
       <section className="py-16 bg-white dark:bg-slate-950 text-start">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
           <SectionHeading
+            align="center"
             kicker={copy.calendarKicker}
             title={copy.calendarTitle}
             description={copy.calendarDesc}
@@ -294,18 +300,42 @@ export const AcademicsPage: React.FC<AcademicsPageProps> = ({
             icon={<Calendar size={14} />}
           />
 
-          <div className="overflow-x-auto rounded-2xl border border-slate-200 dark:border-slate-800">
+          {/* Mobile Card View for Academic Calendar */}
+          <div className="sm:hidden space-y-3">
+            {copy.calendarRows.map((row, idx) => (
+              <div
+                key={idx}
+                className="p-4 rounded-2xl border border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-slate-900 space-y-1.5"
+              >
+                <div className="flex items-center justify-between gap-2">
+                  <h3 className="text-sm font-bold text-slate-900 dark:text-white">{row.term}</h3>
+                  <span
+                    className="text-[11px] font-mono tabular-nums font-semibold shrink-0"
+                    style={{ color: primaryColor }}
+                  >
+                    {row.dates}
+                  </span>
+                </div>
+                <p className="text-xs text-slate-600 dark:text-slate-400 leading-relaxed">
+                  {row.milestone}
+                </p>
+              </div>
+            ))}
+          </div>
+
+          {/* Desktop Table View for Academic Calendar */}
+          <div className="hidden sm:block overflow-x-auto rounded-2xl border border-slate-200 dark:border-slate-800">
             <table className="w-full text-sm">
               <thead className="bg-slate-50 dark:bg-slate-900 border-b border-slate-200 dark:border-slate-800">
                 <tr>
                   <th className="py-3.5 px-5 text-start font-semibold text-slate-700 dark:text-slate-200">
-                    Academic Term
+                    {copy.calendarHeaders[0]}
                   </th>
                   <th className="py-3.5 px-5 text-start font-semibold text-slate-700 dark:text-slate-200">
-                    Dates
+                    {copy.calendarHeaders[1]}
                   </th>
                   <th className="py-3.5 px-5 text-start font-semibold text-slate-700 dark:text-slate-200">
-                    Key Milestone
+                    {copy.calendarHeaders[2]}
                   </th>
                 </tr>
               </thead>
@@ -332,7 +362,7 @@ export const AcademicsPage: React.FC<AcademicsPageProps> = ({
       {/* Curriculum Matrix Modal */}
       {selectedProgram && (
         <div
-          className="fixed inset-0 z-[100] flex items-center justify-center p-4"
+          className="fixed inset-0 z-[100] flex items-center justify-center p-3 sm:p-4"
           role="dialog"
           aria-modal="true"
           dir={isRTL ? 'rtl' : 'ltr'}
@@ -342,18 +372,18 @@ export const AcademicsPage: React.FC<AcademicsPageProps> = ({
             onClick={() => setSelectedProgram(null)}
           />
           <div className="relative z-10 w-full max-w-2xl max-h-[90vh] bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 shadow-2xl flex flex-col overflow-hidden text-start">
-            <div className="p-6 border-b border-slate-200 dark:border-slate-800 flex items-start justify-between gap-4">
-              <div className="flex items-center gap-3.5">
+            <div className="p-4 sm:p-6 border-b border-slate-200 dark:border-slate-800 flex items-start justify-between gap-3 sm:gap-4">
+              <div className="flex items-center gap-3 min-w-0">
                 <AcademicSeal
-                  size={40}
+                  size={38}
                   primaryColor={primaryColor}
                   className="text-slate-800 dark:text-slate-200 shrink-0"
                 />
-                <div>
-                  <p className="text-xs font-medium text-slate-500 dark:text-slate-400 mb-1">
+                <div className="min-w-0">
+                  <p className="text-xs font-medium text-slate-500 dark:text-slate-400 mb-0.5 truncate">
                     {selectedProgram.facultyCode} · {selectedProgram.facultyName}
                   </p>
-                  <h3 className="font-uni-display text-2xl font-bold text-slate-900 dark:text-white">
+                  <h3 className="font-uni-display text-lg sm:text-2xl font-bold text-slate-900 dark:text-white leading-tight">
                     {selectedProgram.program.name}
                   </h3>
                 </div>
@@ -362,18 +392,18 @@ export const AcademicsPage: React.FC<AcademicsPageProps> = ({
                 type="button"
                 onClick={() => setSelectedProgram(null)}
                 aria-label={copy.modal.close}
-                className="p-2 rounded-lg text-slate-400 hover:text-slate-700 dark:hover:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800 cursor-pointer"
+                className="p-2 rounded-lg text-slate-400 hover:text-slate-700 dark:hover:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800 cursor-pointer shrink-0"
               >
                 <X size={18} />
               </button>
             </div>
 
-            <div className="flex-1 overflow-y-auto p-6 space-y-6">
+            <div className="flex-1 overflow-y-auto p-4 sm:p-6 space-y-5 sm:space-y-6">
               <p className="text-sm text-slate-600 dark:text-slate-300 leading-relaxed">
                 {copy.modal.overview}
               </p>
 
-              <div className="grid grid-cols-3 gap-4 py-4 border-y border-slate-200 dark:border-slate-800">
+              <div className="grid grid-cols-2 sm:grid-cols-3 gap-3 sm:gap-4 py-4 border-y border-slate-200 dark:border-slate-800">
                 <div>
                   <p className="text-xs text-slate-500 dark:text-slate-400 flex items-center gap-1">
                     <Clock size={12} /> {copy.modal.duration}
