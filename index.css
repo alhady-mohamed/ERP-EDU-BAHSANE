@@ -1,4 +1,13 @@
 @import "tailwindcss";
+@custom-variant dark (&:where(.dark, .dark *));
+
+.font-uni-display {
+  font-family: 'Playfair Display', 'Cairo', Georgia, Cambria, serif;
+}
+
+.font-uni-sans {
+  font-family: 'Plus Jakarta Sans', 'Cairo', 'Noto Sans Arabic', system-ui, -apple-system, sans-serif;
+}
 
 @theme {
   --color-primary: var(--color-primary);
