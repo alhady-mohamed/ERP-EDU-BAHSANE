@@ -24,7 +24,7 @@ function getCachedData<T>(key: string, fallback: T[]): T[] {
 function setCachedData<T>(key: string, data: T[]): void {
   if (typeof window === 'undefined') return;
   try {
-    const cacheSlice = key === 'auditLogs' && data.length > 300 ? data.slice(0, 300) : data;
+    const cacheSlice = key === 'auditLogs' && data.length > 300 ? data.slice(-300) : data;
     localStorage.setItem(`edubahsane_cache_${key}`, JSON.stringify(cacheSlice));
   } catch {}
 }
@@ -1130,11 +1130,13 @@ const TRANSLATIONS = {
     abortBtnLabel: 'Abort',
     commitRegistryBtnLabel: 'Commit Registry',
     userProfileDetailsModalTitle: 'User Profile Details',
+    userProfileOverviewSection: 'Account & Access Summary',
     emailAddressLabelText: 'Email Address',
     assignedRoleLabelText: 'Assigned Role',
     assignedFacultyLabelText: 'Assigned Faculty',
     unknownFacultyText: 'Unknown Faculty',
     recentActivityHeader: 'Recent Activity',
+    refreshActivityTooltip: 'Refresh live activity',
     noRecentActivityMsg: 'No recent activity found for this user.',
     unlockAccountBtnLabel: 'Unlock Account',
     lockAccountBtnLabel: 'Lock Account',
@@ -2238,11 +2240,13 @@ const TRANSLATIONS = {
     abortBtnLabel: 'Ka Noqo',
     commitRegistryBtnLabel: 'Xaqiiji Diiwaangelinta',
     userProfileDetailsModalTitle: 'Faahfaahinta Xogta Isticmaalaha',
+    userProfileOverviewSection: 'Xogta Koontada & Oggolaanshaha',
     emailAddressLabelText: 'Ciwaanka Email-ka',
     assignedRoleLabelText: 'Doorka Loo Xilsaaray',
     assignedFacultyLabelText: 'Kulliyadda Loo Xilsaaray',
     unknownFacultyText: 'Kulliyad Aan La Garannin',
     recentActivityHeader: 'Hawlgalladii Ugu Dambeeyay',
+    refreshActivityTooltip: 'Cusboonaysii dhaqdhaqaaqa tooska ah',
     noRecentActivityMsg: 'Wax hawlgal ah lama helin isticmaalahan.',
     unlockAccountBtnLabel: 'Fur Koontada',
     lockAccountBtnLabel: 'Xir Koontada',
@@ -3345,11 +3349,13 @@ const TRANSLATIONS = {
     abortBtnLabel: 'إلغاء',
     commitRegistryBtnLabel: 'حفظ وتأكيد السجل',
     userProfileDetailsModalTitle: 'تفاصيل الملف الشخصي للمستخدم',
+    userProfileOverviewSection: 'ملخص الحساب والصلاحيات',
     emailAddressLabelText: 'عنوان البريد الإلكتروني',
     assignedRoleLabelText: 'الدور الوظيفي المخصص',
     assignedFacultyLabelText: 'الكلية المخصصة',
     unknownFacultyText: 'كلية غير معروفة',
     recentActivityHeader: 'النشاط الأخير',
+    refreshActivityTooltip: 'تحديث النشاط المباشر',
     noRecentActivityMsg: 'لا يوجد أي نشاط أخير مسجل لهذا المستخدم.',
     unlockAccountBtnLabel: 'إلغاء قفل الحساب',
     lockAccountBtnLabel: 'قفل الحساب',
@@ -4216,11 +4222,13 @@ const TRANSLATIONS = {
     abortBtnLabel: 'ሰርዝ',
     commitRegistryBtnLabel: 'ምዝገባውን አረጋግጥ',
     userProfileDetailsModalTitle: 'የተጠቃሚ መገለጫ ዝርዝሮች',
+    userProfileOverviewSection: 'የመለያ እና የመዳረሻ ማጠቃለያ',
     emailAddressLabelText: 'የኢሜይል አድራሻ',
     assignedRoleLabelText: 'የተመደበ ሚና',
     assignedFacultyLabelText: 'የተመደበ ፋኩልቲ',
     unknownFacultyText: 'ያልታወቀ ፋኩልቲ',
     recentActivityHeader: 'የቅርብ ጊዜ እንቅስቃሴ',
+    refreshActivityTooltip: 'የቀጥታ እንቅስቃሴን አድስ',
     noRecentActivityMsg: 'ለዚህ ተጠቃሚ ምንም የቅርብ ጊዜ እንቅስቃሴ አልተገኘም።',
     unlockAccountBtnLabel: 'መለያ ክፈት',
     lockAccountBtnLabel: 'መለያ ዝጋ',
@@ -4616,6 +4624,7 @@ interface DataContextType {
   addSystemUser: (u: SystemUser) => void;
   updateSystemUser: (u: SystemUser) => void;
   deleteSystemUser: (id: string) => void;
+  fetchUserActivity: (user: Pick<SystemUser, 'id' | 'username' | 'fullName' | 'email'>) => Promise<AuditLog[]>;
 
   addRoleDefinition: (r: RoleDefinition) => void;
   updateRoleDefinition: (r: RoleDefinition) => void;
@@ -4753,6 +4762,31 @@ export const resolveDeviceMacForLog = (
   return getDeviceMacAddress(seed);
 };
 
+export const SYNTHETIC_SEED_LOG_IDS = new Set<string>(INITIAL_AUDIT_LOGS.map(l => l.id));
+
+export const parseAuditTimestampMs = (timestamp?: string): number => {
+  if (!timestamp) return 0;
+  const trimmed = timestamp.trim();
+  const direct = Date.parse(trimmed);
+  if (!Number.isNaN(direct)) return direct;
+  // Support DD/MM/YYYY, HH:mm:ss fallback
+  const dmyMatch = trimmed.match(/^(\d{1,2})[\/\-](\d{1,2})[\/\-](\d{4})(?:[,\s]+(\d{1,2}):(\d{2})(?::(\d{2}))?(?:\s*(AM|PM))?)?$/i);
+  if (dmyMatch) {
+    const day = Number(dmyMatch[1]);
+    const month = Number(dmyMatch[2]) - 1;
+    const year = Number(dmyMatch[3]);
+    let hour = Number(dmyMatch[4] || 0);
+    const min = Number(dmyMatch[5] || 0);
+    const sec = Number(dmyMatch[6] || 0);
+    const ampm = (dmyMatch[7] || '').toUpperCase();
+    if (ampm === 'PM' && hour < 12) hour += 12;
+    if (ampm === 'AM' && hour === 12) hour = 0;
+    const parsed = new Date(year, month, day, hour, min, sec).getTime();
+    if (!Number.isNaN(parsed)) return parsed;
+  }
+  return 0;
+};
+
 const DataContext = createContext<DataContextType | undefined>(undefined);
 
 export const DataProvider: React.FC<{ children: ReactNode }> = ({ children }) => {
@@ -4859,7 +4893,7 @@ export const DataProvider: React.FC<{ children: ReactNode }> = ({ children }) =>
     };
   }, [isDatabaseReady]);
   const { data: roleDefinitions, add: addroleDefinitionsDb, update: updateroleDefinitionsDb, remove: removeroleDefinitionsDb, setData: setRoleDefinitions } = useFirestoreSync<any>('roleDefinitions', INITIAL_ROLE_DEFINITIONS);
-  const { data: auditLogs, add: addauditLogsDb, update: updateauditLogsDb, remove: removeauditLogsDb, setData: setAuditLogs } = useFirestoreSync<any>('auditLogs', INITIAL_AUDIT_LOGS);
+  const { data: auditLogs, add: addauditLogsDb, update: updateauditLogsDb, remove: removeauditLogsDb, setData: setAuditLogs } = useFirestoreSync<any>('auditLogs', []);
   
   const { data: notifications, add: addnotificationsDb, update: updatenotificationsDb, remove: removenotificationsDb, setData: setNotifications } = useFirestoreSync<any>('notifications', [
       { id: '1', title: 'System Welcome', message: 'Welcome to the EduBahsane Management System.', type: 'info', timestamp: new Date().toLocaleString(), isRead: false },
@@ -5843,6 +5877,135 @@ export const DataProvider: React.FC<{ children: ReactNode }> = ({ children }) =>
   const deleteSystemUser = (id: string) => { removesystemUsersDb(id); logAction('DELETE', 'System User', `Removed user ID: ${id}`, 'Management -> Users'); };
   const deleteAuditLog = (id: string) => { removeauditLogsDb(id); };
 
+  const fetchUserActivity = useCallback(async (
+    targetUser: Pick<SystemUser, 'id' | 'username' | 'fullName' | 'email'>
+  ): Promise<AuditLog[]> => {
+    const mergedMap = new Map<string, AuditLog>();
+    const uname = (targetUser.username || '').trim();
+    const unameLower = uname.toLowerCase();
+    const fullNameLower = (targetUser.fullName || '').trim().toLowerCase();
+    const emailLower = (targetUser.email || '').trim().toLowerCase();
+
+    const matchesTargetLifecycle = (details?: string): boolean => {
+      if (!details || !unameLower) return false;
+      const d = details.toLowerCase();
+      const escaped = unameLower.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+      const regex = new RegExp(`(?:added user|modified user|locked user|unlocked user|login blocked[^:]*|for user|account):?\\s+${escaped}(?:$|[^a-z0-9_.-])`, 'i');
+      return regex.test(d);
+    };
+
+    const considerLog = (raw: any) => {
+      if (!raw || !raw.id || SYNTHETIC_SEED_LOG_IDS.has(raw.id)) return;
+      const logUserId = (raw.userId || '').trim();
+      const logUsernameLower = (raw.username || '').trim().toLowerCase();
+      const isActor =
+        (targetUser.id && logUserId === targetUser.id) ||
+        (unameLower && logUsernameLower === unameLower);
+      const isTarget = matchesTargetLifecycle(raw.details);
+      if (!isActor && !isTarget) return;
+      mergedMap.set(raw.id, {
+        ...raw,
+        macAddress: resolveDeviceMacForLog(raw, deviceMac.current, currentUser?.id, currentUser?.username)
+      } as AuditLog);
+    };
+
+    // 1. Seed from real live in-memory auditLogs
+    auditLogs.forEach(considerLog);
+
+    // 2. Query Firestore live auditLogs and staffAttendance for this specific user
+    let remoteAttendance: StaffAttendanceRecord[] = [];
+    try {
+      const [byIdSnap, byNameSnap, attSnap] = await Promise.all([
+        targetUser.id
+          ? getDocs(query(collection(db, 'auditLogs'), where('userId', '==', targetUser.id))).catch(() => null)
+          : Promise.resolve(null),
+        uname
+          ? getDocs(query(collection(db, 'auditLogs'), where('username', '==', uname))).catch(() => null)
+          : Promise.resolve(null),
+        targetUser.id
+          ? getDocs(query(collection(db, 'staffAttendance'), where('userId', '==', targetUser.id))).catch(() => null)
+          : Promise.resolve(null),
+      ]);
+
+      byIdSnap?.forEach(d => considerLog({ id: d.id, ...(d.data() as any) }));
+      byNameSnap?.forEach(d => considerLog({ id: d.id, ...(d.data() as any) }));
+      attSnap?.forEach(d => remoteAttendance.push({ id: d.id, ...(d.data() as any) } as StaffAttendanceRecord));
+    } catch {}
+
+    // 3. Merge real StaffAttendance shift check-ins & check-outs if not already logged in auditLogs
+    const attMap = new Map<string, StaffAttendanceRecord>();
+    [...staffAttendance, ...remoteAttendance].forEach(rec => {
+      if (!rec?.id) return;
+      const matchesUser =
+        (targetUser.id && rec.userId === targetUser.id) ||
+        (emailLower && (rec.employeeEmail || '').trim().toLowerCase() === emailLower) ||
+        (fullNameLower && (rec.employeeName || '').trim().toLowerCase() === fullNameLower);
+      if (matchesUser) attMap.set(rec.id, rec);
+    });
+
+    const existingAuditList = Array.from(mergedMap.values());
+    attMap.forEach(rec => {
+      if (rec.checkInTime) {
+        const inMs = parseAuditTimestampMs(rec.checkInTime);
+        const hasAuditStart = existingAuditList.some(l =>
+          l.entity === 'StaffAttendance' &&
+          (l.details || '').toLowerCase().includes('started shift') &&
+          Math.abs(parseAuditTimestampMs(l.timestamp) - inMs) < 120000
+        );
+        if (!hasAuditStart) {
+          mergedMap.set(`shift-in-${rec.id}`, {
+            id: `shift-in-${rec.id}`,
+            userId: targetUser.id,
+            username: targetUser.username,
+            action: 'CREATE',
+            entity: 'StaffAttendance',
+            details: `Started work shift${rec.faculty ? ` (${rec.faculty})` : ''}`,
+            affectedNode: 'HR -> Attendance',
+            timestamp: rec.checkInTime,
+            ipAddress: sessionIp.current,
+            macAddress: resolveDeviceMacForLog({ userId: targetUser.id, username: targetUser.username }, deviceMac.current, currentUser?.id, currentUser?.username),
+            device: 'System Shift Clock',
+            status: 'Success'
+          });
+        }
+      }
+      if (rec.checkOutTime) {
+        const outMs = parseAuditTimestampMs(rec.checkOutTime);
+        const hasAuditEnd = existingAuditList.some(l =>
+          l.entity === 'StaffAttendance' &&
+          (l.details || '').toLowerCase().includes('ended shift') &&
+          Math.abs(parseAuditTimestampMs(l.timestamp) - outMs) < 120000
+        );
+        if (!hasAuditEnd) {
+          const hrs = rec.durationMinutes ? Math.floor(rec.durationMinutes / 60) : 0;
+          const mins = rec.durationMinutes ? rec.durationMinutes % 60 : 0;
+          const durStr = rec.durationMinutes ? (hrs > 0 ? ` (${hrs}h ${mins}m)` : ` (${mins}m)`) : '';
+          mergedMap.set(`shift-out-${rec.id}`, {
+            id: `shift-out-${rec.id}`,
+            userId: targetUser.id,
+            username: targetUser.username,
+            action: 'UPDATE',
+            entity: 'StaffAttendance',
+            details: `Ended work shift${durStr}`,
+            affectedNode: 'HR -> Attendance',
+            timestamp: rec.checkOutTime,
+            ipAddress: sessionIp.current,
+            macAddress: resolveDeviceMacForLog({ userId: targetUser.id, username: targetUser.username }, deviceMac.current, currentUser?.id, currentUser?.username),
+            device: 'System Shift Clock',
+            status: 'Success'
+          });
+        }
+      }
+    });
+
+    return Array.from(mergedMap.values()).sort((a, b) => {
+      const tA = parseAuditTimestampMs(a.timestamp);
+      const tB = parseAuditTimestampMs(b.timestamp);
+      if (tA !== tB) return tB - tA;
+      return (b.timestamp || '').localeCompare(a.timestamp || '');
+    });
+  }, [auditLogs, staffAttendance, currentUser?.id, currentUser?.username]);
+
   const addRoleDefinition = (r: RoleDefinition) => { addroleDefinitionsDb(r); logAction('CREATE', 'Role', `Created role: ${r.name}`, 'Management -> Roles'); };
   const updateRoleDefinition = (r: RoleDefinition) => { updateroleDefinitionsDb(r); logAction('PERMISSION_CHANGE', 'Role', `Modified capabilities for: ${r.name}`, 'Management -> Roles'); };
   const deleteRoleDefinition = (id: string) => { const role = roleDefinitions.find(r => r.id === id); if (!role?.isLocked) { removeroleDefinitionsDb(id); logAction('DELETE', 'Role', `Deleted role preset: ${role?.name}`, 'Management -> Roles'); } };
@@ -6657,7 +6820,7 @@ export const DataProvider: React.FC<{ children: ReactNode }> = ({ children }) =>
       addRoom, updateRoom, deleteRoom,
       addShift, updateShift, deleteShift, refreshShifts,
       addClass, updateClass, deleteClass, calculateClassLevel,
-      addSystemUser, updateSystemUser, deleteSystemUser,
+      addSystemUser, updateSystemUser, deleteSystemUser, fetchUserActivity,
       addRoleDefinition, updateRoleDefinition, deleteRoleDefinition, cloneRoleDefinition,
       addNotification, markNotificationAsRead, markAllNotificationsAsRead, deleteNotification, clearAllNotifications,
       requestDeletion, approveDeletionRequest, rejectDeletionRequest,

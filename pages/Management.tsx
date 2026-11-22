@@ -1,5 +1,5 @@
 import React, { useState, useMemo, useEffect } from 'react';
-import { useData, resolveDeviceMacForLog, isTimeWithinShift } from '../services/dataService';
+import { useData, resolveDeviceMacForLog, isTimeWithinShift, SYNTHETIC_SEED_LOG_IDS, parseAuditTimestampMs } from '../services/dataService';
 import { SystemUser, AuditLog, RoleDefinition, TabAction, TabActionPermissions } from '../types';
 import { Button, Input, Modal, Select } from '../components/ui';
 import { SYSTEM_PAGES } from '../constants';
@@ -18,7 +18,7 @@ import {
 
 export const Management = () => {
   const { 
-    systemUsers, auditLogs, roleDefinitions, faculties, shifts, refreshShifts,
+    systemUsers, auditLogs, staffAttendance, roleDefinitions, faculties, shifts, refreshShifts, fetchUserActivity,
     addSystemUser, updateSystemUser, deleteSystemUser, 
     addRoleDefinition, updateRoleDefinition, deleteRoleDefinition, cloneRoleDefinition,
     currentUser, logAction, t, theme, canAccessTab, canPerformAction
@@ -85,6 +85,8 @@ export const Management = () => {
   const [showPassword, setShowPassword] = useState(false);
   const [isSyncingShifts, setIsSyncingShifts] = useState(false);
   const [avatarUploadError, setAvatarUploadError] = useState<string | null>(null);
+  const [userRealActivity, setUserRealActivity] = useState<AuditLog[]>([]);
+  const [isLoadingUserActivity, setIsLoadingUserActivity] = useState(false);
 
   const academicsShifts = useMemo(() => {
     return [...shifts].sort((a, b) => (a.startTime || '').localeCompare(b.startTime || ''));
@@ -110,6 +112,24 @@ export const Management = () => {
     });
     return () => { active = false; };
   }, [isModalOpen]);
+
+  useEffect(() => {
+    if (!viewingUser) {
+      setUserRealActivity([]);
+      setIsLoadingUserActivity(false);
+      return;
+    }
+    let active = true;
+    setIsLoadingUserActivity(true);
+    fetchUserActivity(viewingUser)
+      .then(items => {
+        if (active) setUserRealActivity(items);
+      })
+      .finally(() => {
+        if (active) setIsLoadingUserActivity(false);
+      });
+    return () => { active = false; };
+  }, [viewingUser?.id, viewingUser?.username, auditLogs.length, staffAttendance.length, fetchUserActivity]);
 
   const [roleFormData, setRoleFormData] = useState<Partial<RoleDefinition>>({
     name: '', capabilities: {}
@@ -2313,115 +2333,434 @@ export const Management = () => {
       </Modal>
 
       {/* USER PROFILE VIEW MODAL */}
-      <Modal isOpen={!!viewingUser} onClose={() => setViewingUser(null)} title={t('userProfileDetailsModalTitle')}>
-         {viewingUser && (
-            <div className="space-y-8 p-2 animate-in fade-in zoom-in-95 duration-300" dir={isRTL ? 'rtl' : 'ltr'}>
-               <div className="flex items-center gap-6">
-                  <div className="w-20 h-20 rounded-[1.5rem] bg-indigo-50 dark:bg-indigo-900/20 text-indigo-600 flex items-center justify-center text-2xl font-black shadow-inner border border-indigo-100 dark:border-indigo-800 shrink-0">
-                     {viewingUser.fullName.charAt(0)}
-                  </div>
-                  <div>
-                     <h3 className="text-2xl font-black text-gray-900 dark:text-white tracking-tight">{viewingUser.fullName}</h3>
-                     <p className="text-sm font-bold text-gray-500">@{viewingUser.username}</p>
-                     <div className="flex gap-2 mt-2">
-                        <span className="px-2 py-1 bg-gray-100 dark:bg-slate-800 text-gray-600 dark:text-gray-300 rounded text-[10px] font-black uppercase tracking-widest border border-gray-200 dark:border-slate-700">
-                           {formatRoleName(viewingUser.role)}
-                        </span>
-                        <span className={`px-2 py-1 rounded text-[10px] font-black uppercase tracking-widest border ${
-                           viewingUser.status === 'Active' ? 'bg-emerald-50 text-emerald-600 border-emerald-200' :
-                           viewingUser.status === 'Locked' ? 'bg-amber-50 text-amber-600 border-amber-200' :
-                           'bg-rose-50 text-rose-600 border-rose-200'
-                        }`}>
-                           {formatStatus(viewingUser.status)}
-                        </span>
-                     </div>
-                  </div>
-               </div>
+      <Modal
+        isOpen={!!viewingUser}
+        onClose={() => setViewingUser(null)}
+        title={t('userProfileDetailsModalTitle')}
+        size="2xl"
+      >
+         {viewingUser && (() => {
+            const assignedFaculty = viewingUser.assignedFacultyId
+              ? faculties.find(f => f.id === viewingUser.assignedFacultyId)
+              : undefined;
+            const userShifts = Array.isArray(viewingUser.allowedShiftIds) && viewingUser.allowedShiftIds.length > 0
+              ? academicsShifts.filter(s => viewingUser.allowedShiftIds!.includes(s.id))
+              : [];
+            const unameLower = (viewingUser.username || '').trim().toLowerCase();
+            const fullNameLower = (viewingUser.fullName || '').trim().toLowerCase();
+            const emailLower = (viewingUser.email || '').trim().toLowerCase();
+            const escapedUname = unameLower.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+            const targetLifecycleRegex = unameLower
+              ? new RegExp(`(?:added user|modified user|locked user|unlocked user|login blocked[^:]*|for user|account):?\\s+${escapedUname}(?:$|[^a-z0-9_.-])`, 'i')
+              : null;
 
-               <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                  <div className="bg-gray-50 dark:bg-slate-800/50 p-4 rounded-2xl border border-gray-100 dark:border-slate-700">
-                     <p className="text-[10px] font-black text-gray-400 uppercase tracking-widest mb-1 flex items-center gap-1.5"><Mail size={12} /> {t('emailAddressLabelText')}</p>
-                     <p className="text-sm font-bold text-gray-900 dark:text-white truncate">{viewingUser.email}</p>
-                  </div>
-                  <div className="bg-gray-50 dark:bg-slate-800/50 p-4 rounded-2xl border border-gray-100 dark:border-slate-700">
-                     <p className="text-[10px] font-black text-gray-400 uppercase tracking-widest mb-1 flex items-center gap-1.5"><Shield size={12} /> {t('assignedRoleLabelText')}</p>
-                     <p className="text-sm font-bold text-gray-900 dark:text-white">{formatRoleName(viewingUser.role)}</p>
-                  </div>
-                  {viewingUser.assignedFacultyId && (
-                     <div className="bg-indigo-50 dark:bg-indigo-900/10 p-4 rounded-2xl border border-indigo-100 dark:border-indigo-800/30 md:col-span-2">
-                        <p className="text-[10px] font-black text-indigo-400 uppercase tracking-widest mb-1 flex items-center gap-1.5"><Building2 size={12} /> {t('assignedFacultyLabelText')}</p>
-                        <p className="text-sm font-bold text-indigo-900 dark:text-indigo-100">
-                           {faculties.find(f => f.id === viewingUser.assignedFacultyId)?.name || t('unknownFacultyText')}
-                        </p>
-                     </div>
-                  )}
-                  <div className="bg-sky-50/70 dark:bg-sky-950/20 p-4 rounded-2xl border border-sky-100 dark:border-sky-800/40 md:col-span-2">
-                     <p className="text-[10px] font-black text-sky-600 dark:text-sky-400 uppercase tracking-widest mb-1.5 flex items-center gap-1.5">
-                       <Clock size={12} /> {t('colAllowedShifts')}
-                     </p>
-                     {Array.isArray(viewingUser.allowedShiftIds) && viewingUser.allowedShiftIds.length > 0 ? (
-                       <div className="flex flex-wrap gap-2">
-                         {shifts
-                           .filter(s => viewingUser.allowedShiftIds!.includes(s.id))
-                           .map(s => (
-                             <span key={s.id} className="inline-flex items-center gap-1.5 px-3 py-1 rounded-xl text-xs font-bold bg-white dark:bg-slate-800 text-sky-800 dark:text-sky-200 border border-sky-200 dark:border-sky-800/60 shadow-2xs tabular-nums">
-                               <Clock size={12} className="text-sky-500" />
-                               <span>{s.name}</span>
-                               <span className="font-mono text-[11px] text-slate-500 dark:text-slate-400">({s.startTime} – {s.endTime})</span>
-                             </span>
-                           ))}
+            const mergedUserLogsMap = new Map<string, AuditLog>();
+            userRealActivity.forEach(log => {
+              if (log?.id && !SYNTHETIC_SEED_LOG_IDS.has(log.id)) {
+                mergedUserLogsMap.set(log.id, log);
+              }
+            });
+            auditLogs.forEach(log => {
+              if (!log?.id || SYNTHETIC_SEED_LOG_IDS.has(log.id)) return;
+              const isActor =
+                (viewingUser.id && log.userId === viewingUser.id) ||
+                (unameLower && (log.username || '').trim().toLowerCase() === unameLower);
+              const isTarget = Boolean(targetLifecycleRegex && log.details && targetLifecycleRegex.test(log.details));
+              if (isActor || isTarget) {
+                mergedUserLogsMap.set(log.id, log);
+              }
+            });
+            staffAttendance.forEach(rec => {
+              if (!rec?.id) return;
+              const matchesUser =
+                (viewingUser.id && rec.userId === viewingUser.id) ||
+                (emailLower && (rec.employeeEmail || '').trim().toLowerCase() === emailLower) ||
+                (fullNameLower && (rec.employeeName || '').trim().toLowerCase() === fullNameLower);
+              if (!matchesUser) return;
+              const existingList = Array.from(mergedUserLogsMap.values());
+              if (rec.checkInTime) {
+                const inMs = parseAuditTimestampMs(rec.checkInTime);
+                const hasAuditStart = existingList.some(l =>
+                  l.entity === 'StaffAttendance' &&
+                  (l.details || '').toLowerCase().includes('started shift') &&
+                  Math.abs(parseAuditTimestampMs(l.timestamp) - inMs) < 120000
+                );
+                if (!hasAuditStart) {
+                  mergedUserLogsMap.set(`shift-in-${rec.id}`, {
+                    id: `shift-in-${rec.id}`,
+                    userId: viewingUser.id,
+                    username: viewingUser.username,
+                    action: 'CREATE',
+                    entity: 'StaffAttendance',
+                    details: `Started work shift${rec.faculty ? ` (${rec.faculty})` : ''}`,
+                    affectedNode: 'HR -> Attendance',
+                    timestamp: rec.checkInTime,
+                    device: 'System Shift Clock',
+                    status: 'Success'
+                  });
+                }
+              }
+              if (rec.checkOutTime) {
+                const outMs = parseAuditTimestampMs(rec.checkOutTime);
+                const hasAuditEnd = existingList.some(l =>
+                  l.entity === 'StaffAttendance' &&
+                  (l.details || '').toLowerCase().includes('ended shift') &&
+                  Math.abs(parseAuditTimestampMs(l.timestamp) - outMs) < 120000
+                );
+                if (!hasAuditEnd) {
+                  const hrs = rec.durationMinutes ? Math.floor(rec.durationMinutes / 60) : 0;
+                  const mins = rec.durationMinutes ? rec.durationMinutes % 60 : 0;
+                  const durStr = rec.durationMinutes ? (hrs > 0 ? ` (${hrs}h ${mins}m)` : ` (${mins}m)`) : '';
+                  mergedUserLogsMap.set(`shift-out-${rec.id}`, {
+                    id: `shift-out-${rec.id}`,
+                    userId: viewingUser.id,
+                    username: viewingUser.username,
+                    action: 'UPDATE',
+                    entity: 'StaffAttendance',
+                    details: `Ended work shift${durStr}`,
+                    affectedNode: 'HR -> Attendance',
+                    timestamp: rec.checkOutTime,
+                    device: 'System Shift Clock',
+                    status: 'Success'
+                  });
+                }
+              }
+            });
+
+            const userActivityLogs = Array.from(mergedUserLogsMap.values())
+              .sort((a, b) => {
+                const tA = parseAuditTimestampMs(a.timestamp);
+                const tB = parseAuditTimestampMs(b.timestamp);
+                if (tA !== tB) return tB - tA;
+                return (b.timestamp || '').localeCompare(a.timestamp || '');
+              })
+              .slice(0, 12);
+
+            const formatActivityTime = (ts?: string) => {
+              if (!ts) return '';
+              if (/^\d{4}-\d{2}-\d{2}T/.test(ts)) {
+                const d = new Date(ts);
+                if (!Number.isNaN(d.getTime())) return d.toLocaleString();
+              }
+              return ts;
+            };
+
+            const initials = (viewingUser.fullName || viewingUser.username || 'U')
+              .trim()
+              .split(/\s+/)
+              .slice(0, 2)
+              .map(part => part[0])
+              .join('')
+              .toUpperCase();
+
+            return (
+              <div className="space-y-6 p-1 sm:p-2" dir={isRTL ? 'rtl' : 'ltr'}>
+                 {/* Executive Profile Header Strip */}
+                 <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-5 border-b border-slate-200/80 dark:border-slate-700/80">
+                    <div className="flex items-center gap-4 min-w-0">
+                       <div className="w-16 h-16 sm:w-20 sm:h-20 rounded-2xl bg-slate-900 dark:bg-indigo-600 text-white font-bold text-xl flex items-center justify-center shrink-0 overflow-hidden border border-slate-200/80 dark:border-slate-700 shadow-xs">
+                          {viewingUser.avatarUrl ? (
+                            <img
+                              src={viewingUser.avatarUrl}
+                              alt={viewingUser.fullName}
+                              referrerPolicy="no-referrer"
+                              className="w-full h-full object-cover"
+                            />
+                          ) : (
+                            <span>{initials}</span>
+                          )}
                        </div>
-                     ) : (
-                       <p className="text-xs font-bold text-slate-600 dark:text-slate-300">{t('shiftUnrestrictedBadge')}</p>
-                     )}
-                  </div>
-               </div>
+                       <div className="min-w-0">
+                          <h3 className="text-xl sm:text-2xl font-bold text-slate-900 dark:text-white tracking-tight truncate">
+                             {viewingUser.fullName}
+                          </h3>
+                          <div className="flex flex-wrap items-center gap-2 text-xs text-slate-500 dark:text-slate-400 mt-1">
+                             <span className="font-mono font-semibold text-slate-700 dark:text-slate-300 tabular-nums">
+                                @{viewingUser.username}
+                             </span>
+                             <span aria-hidden="true">·</span>
+                             <span className="font-medium text-slate-700 dark:text-slate-300">
+                                {formatRoleName(viewingUser.role)}
+                             </span>
+                             {assignedFaculty && (
+                               <>
+                                 <span aria-hidden="true">·</span>
+                                 <span className="truncate max-w-[240px]">{assignedFaculty.name}</span>
+                               </>
+                             )}
+                          </div>
+                       </div>
+                    </div>
 
-               <div>
-                  <h4 className="text-[10px] font-black text-gray-400 uppercase tracking-widest mb-3 flex items-center gap-2 border-b dark:border-slate-700 pb-2">
-                     <History size={14} /> {t('recentActivityHeader')}
-                  </h4>
-                  <div className="space-y-3 max-h-[200px] overflow-y-auto custom-scrollbar pr-2">
-                     {auditLogs.filter(log => log.userId === viewingUser.id).slice(0, 5).map(log => (
-                        <div key={log.id} className="flex gap-3 items-start">
-                           <div className="w-2 h-2 rounded-full bg-indigo-400 mt-1.5 shrink-0"></div>
-                           <div>
-                              <p className="text-xs font-bold text-gray-900 dark:text-white">{log.details}</p>
-                              <p className="text-[10px] font-medium text-gray-500">{log.timestamp} • {formatActionName(log.action)}</p>
-                           </div>
-                        </div>
-                     ))}
-                     {auditLogs.filter(log => log.userId === viewingUser.id).length === 0 && (
-                        <p className="text-xs text-gray-500 italic text-center py-4">{t('noRecentActivityMsg')}</p>
-                     )}
-                  </div>
-               </div>
+                    <div className="flex items-center gap-2 shrink-0 self-start sm:self-center">
+                       <span className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold border whitespace-nowrap ${
+                          viewingUser.status === 'Active'
+                            ? 'bg-emerald-50 dark:bg-emerald-950/40 text-emerald-700 dark:text-emerald-300 border-emerald-200/80 dark:border-emerald-800/60'
+                            : viewingUser.status === 'Locked'
+                            ? 'bg-amber-50 dark:bg-amber-950/40 text-amber-700 dark:text-amber-300 border-amber-200/80 dark:border-amber-800/60'
+                            : 'bg-rose-50 dark:bg-rose-950/40 text-rose-700 dark:text-rose-300 border-rose-200/80 dark:border-rose-800/60'
+                       }`}>
+                          {viewingUser.status === 'Active' ? (
+                            <UserCheck size={14} />
+                          ) : viewingUser.status === 'Locked' ? (
+                            <Lock size={14} />
+                          ) : (
+                            <Ban size={14} />
+                          )}
+                          <span>{formatStatus(viewingUser.status)}</span>
+                       </span>
+                    </div>
+                 </div>
 
-               <div className={`pt-6 border-t dark:border-slate-700 flex justify-between gap-3 ${isRTL ? 'flex-row-reverse' : ''}`}>
-                  <Button 
-                     variant="secondary" 
-                     onClick={() => {
-                        const newStatus = viewingUser.status === 'Locked' ? 'Active' : 'Locked';
-                        updateSystemUser({ ...viewingUser, status: newStatus });
-                        logAction(newStatus === 'Locked' ? 'ACCOUNT_LOCK' : 'UPDATE', 'User', `${newStatus === 'Locked' ? 'Locked' : 'Unlocked'} user: ${viewingUser.username}`, 'Management -> Users');
-                        setViewingUser({ ...viewingUser, status: newStatus });
-                     }} 
-                     className={`rounded-xl px-6 h-10 text-[10px] font-black uppercase tracking-widest flex items-center gap-2 ${
-                        viewingUser.status === 'Locked' ? 'text-emerald-600 bg-emerald-50 hover:bg-emerald-100' : 'text-amber-600 bg-amber-50 hover:bg-amber-100'
-                     }`}
-                  >
-                     {viewingUser.status === 'Locked' ? <Unlock size={14} /> : <Lock size={14} />}
-                     {viewingUser.status === 'Locked' ? t('unlockAccountBtnLabel') : t('lockAccountBtnLabel')}
-                  </Button>
-                  <div className="flex gap-3">
-                     <Button variant="secondary" onClick={() => setViewingUser(null)} className="rounded-xl px-8 h-10 text-[10px] font-black uppercase">{t('closeInspectionBtnLabel')}</Button>
-                     <Button onClick={(e) => { setViewingUser(null); handleOpenEdit(e as any, viewingUser); }} className="rounded-xl px-8 h-10 bg-indigo-600 hover:bg-indigo-700 text-white text-[10px] font-black uppercase tracking-widest flex items-center gap-2">
-                        <Pencil size={14} /> {t('editUserBtnLabel')}
-                     </Button>
-                  </div>
-               </div>
-            </div>
-         )}
+                 {/* Section 01: Account & Access Summary */}
+                 <div className="space-y-3.5">
+                    <h4 className="text-xs font-bold text-slate-800 dark:text-slate-100 tracking-tight">
+                       01. {t('userProfileOverviewSection')}
+                    </h4>
+
+                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                       <div className="p-3.5 rounded-xl bg-slate-50/80 dark:bg-slate-900/50 border border-slate-200/80 dark:border-slate-700/80 flex items-start justify-between gap-3">
+                          <div className="min-w-0">
+                             <p className="text-xs font-medium text-slate-500 dark:text-slate-400 flex items-center gap-1.5">
+                                <Mail size={13} className="text-slate-400 shrink-0" />
+                                <span>{t('emailAddressLabelText')}</span>
+                             </p>
+                             <p className="text-sm font-semibold text-slate-900 dark:text-white truncate mt-1">
+                                {viewingUser.email}
+                             </p>
+                          </div>
+                          <button
+                             type="button"
+                             onClick={() => handleCopyId(viewingUser.email)}
+                             className="p-1.5 rounded-lg text-slate-400 hover:text-slate-700 dark:hover:text-slate-200 hover:bg-slate-200/60 dark:hover:bg-slate-800 transition-colors cursor-pointer shrink-0"
+                             title={viewingUser.email}
+                             aria-label={t('emailAddressLabelText')}
+                          >
+                             {copiedId === viewingUser.email ? <Check size={14} className="text-emerald-600" /> : <CloneIcon size={14} />}
+                          </button>
+                       </div>
+
+                       <div className="p-3.5 rounded-xl bg-slate-50/80 dark:bg-slate-900/50 border border-slate-200/80 dark:border-slate-700/80">
+                          <p className="text-xs font-medium text-slate-500 dark:text-slate-400 flex items-center gap-1.5">
+                             <Shield size={13} className="text-slate-400 shrink-0" />
+                             <span>{t('assignedRoleLabelText')}</span>
+                          </p>
+                          <p className="text-sm font-semibold text-slate-900 dark:text-white mt-1">
+                             {formatRoleName(viewingUser.role)}
+                          </p>
+                       </div>
+
+                       {viewingUser.assignedFacultyId && (
+                          <div className="p-3.5 rounded-xl bg-slate-50/80 dark:bg-slate-900/50 border border-slate-200/80 dark:border-slate-700/80 sm:col-span-2">
+                             <p className="text-xs font-medium text-slate-500 dark:text-slate-400 flex items-center gap-1.5">
+                                <Building2 size={13} className="text-slate-400 shrink-0" />
+                                <span>{t('assignedFacultyLabelText')}</span>
+                             </p>
+                             <p className="text-sm font-semibold text-slate-900 dark:text-white mt-1">
+                                {assignedFaculty?.name || t('unknownFacultyText')}
+                             </p>
+                          </div>
+                       )}
+                    </div>
+                 </div>
+
+                 {/* Section 02: Work Shift Schedule */}
+                 <div className="pt-5 border-t border-slate-200/80 dark:border-slate-700/80 space-y-3">
+                    <div className="flex items-center justify-between gap-2">
+                       <h4 className="text-xs font-bold text-slate-800 dark:text-slate-100 tracking-tight flex items-center gap-2">
+                          <Clock size={14} className="text-[var(--color-primary)]" />
+                          <span>02. {t('colAllowedShifts')}</span>
+                       </h4>
+                       <span className="text-xs font-semibold text-slate-500 dark:text-slate-400 tabular-nums">
+                          {userShifts.length > 0
+                            ? t('userModalShiftSummaryCount', { n: userShifts.length })
+                            : t('shiftUnrestrictedBadge')}
+                       </span>
+                    </div>
+
+                    {userShifts.length > 0 ? (
+                       <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                          {userShifts.map(s => {
+                            const activeNow = isTimeWithinShift(s);
+                            return (
+                              <div
+                                key={s.id}
+                                className="flex items-center justify-between gap-2 px-3.5 py-2.5 rounded-xl bg-slate-50/80 dark:bg-slate-900/50 border border-slate-200/80 dark:border-slate-700/80"
+                              >
+                                <div className="min-w-0">
+                                  <p className="text-xs font-semibold text-slate-900 dark:text-white truncate">
+                                    {s.name}
+                                  </p>
+                                  <p className="text-[11px] font-mono text-slate-500 dark:text-slate-400 tabular-nums mt-0.5">
+                                    {formatShiftClock(s.startTime)} — {formatShiftClock(s.endTime)}
+                                  </p>
+                                </div>
+                                {activeNow && (
+                                  <span className="text-[11px] font-semibold text-emerald-600 dark:text-emerald-400 shrink-0 whitespace-nowrap">
+                                    {t('shiftActiveNowTag')}
+                                  </span>
+                                )}
+                              </div>
+                            );
+                          })}
+                       </div>
+                    ) : (
+                       <p className="text-xs font-medium text-slate-500 dark:text-slate-400">
+                          {t('shiftUnrestrictedBadge')}
+                       </p>
+                    )}
+                 </div>
+
+                 {/* Section 03: Recent Activity */}
+                 <div className="pt-5 border-t border-slate-200/80 dark:border-slate-700/80 space-y-3">
+                    <div className="flex items-center justify-between gap-2">
+                       <h4 className="text-xs font-bold text-slate-800 dark:text-slate-100 tracking-tight flex items-center gap-2">
+                          <History size={14} className="text-[var(--color-primary)]" />
+                          <span>03. {t('recentActivityHeader')}</span>
+                       </h4>
+                       <div className="flex items-center gap-2">
+                          <span className="text-xs font-mono text-slate-400 tabular-nums">
+                             {userActivityLogs.length}
+                          </span>
+                          <button
+                             type="button"
+                             disabled={isLoadingUserActivity}
+                             onClick={() => {
+                               setIsLoadingUserActivity(true);
+                               fetchUserActivity(viewingUser)
+                                 .then(items => setUserRealActivity(items))
+                                 .finally(() => setIsLoadingUserActivity(false));
+                             }}
+                             className="p-1.5 rounded-lg text-slate-400 hover:text-slate-700 dark:hover:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors cursor-pointer disabled:opacity-50"
+                             title={t('refreshActivityTooltip')}
+                             aria-label={t('refreshActivityTooltip')}
+                          >
+                             <RotateCcw size={13} className={isLoadingUserActivity ? 'animate-spin' : ''} />
+                          </button>
+                       </div>
+                    </div>
+
+                    {isLoadingUserActivity && userActivityLogs.length === 0 ? (
+                       <div className="border border-slate-200/80 dark:border-slate-700/80 rounded-xl bg-white dark:bg-slate-900/40 divide-y divide-slate-100 dark:divide-slate-800">
+                          {[0, 1, 2].map(idx => (
+                            <div key={idx} className="px-3.5 py-3 flex items-center gap-3 animate-pulse">
+                               <div className="w-7 h-7 rounded-lg bg-slate-200 dark:bg-slate-800 shrink-0" />
+                               <div className="flex-1 space-y-1.5">
+                                  <div className="h-3 w-2/3 rounded bg-slate-200 dark:bg-slate-800" />
+                                  <div className="h-2.5 w-1/3 rounded bg-slate-100 dark:bg-slate-800/70" />
+                               </div>
+                            </div>
+                          ))}
+                       </div>
+                    ) : userActivityLogs.length > 0 ? (
+                       <div className="divide-y divide-slate-100 dark:divide-slate-800 border border-slate-200/80 dark:border-slate-700/80 rounded-xl bg-white dark:bg-slate-900/40 max-h-[240px] overflow-y-auto custom-scrollbar">
+                          {userActivityLogs.map(log => {
+                             const ActionIcon = getActionIcon(log.action);
+                             const performedByOther =
+                               log.userId !== viewingUser.id &&
+                               (log.username || '').trim().toLowerCase() !== unameLower;
+                             return (
+                               <button
+                                 key={log.id}
+                                 type="button"
+                                 onClick={() => {
+                                   setViewingUser(null);
+                                   setViewingLog(log);
+                                 }}
+                                 className={`w-full px-3.5 py-2.5 flex items-start gap-3 hover:bg-slate-50 dark:hover:bg-slate-800/60 transition-colors cursor-pointer ${isRTL ? 'text-right' : 'text-left'}`}
+                               >
+                                 <div className={`mt-0.5 p-1.5 rounded-lg border shrink-0 ${getActionStyle(log.action)}`}>
+                                    <ActionIcon size={12} />
+                                 </div>
+                                 <div className="min-w-0 flex-1">
+                                    <p className="text-xs font-semibold text-slate-800 dark:text-slate-100 truncate">
+                                       {log.details}
+                                    </p>
+                                    <div className="flex flex-wrap items-center gap-1.5 text-[11px] font-mono text-slate-400 tabular-nums mt-0.5">
+                                       <span>{formatActivityTime(log.timestamp)}</span>
+                                       <span aria-hidden="true">·</span>
+                                       <span>{formatActionName(log.action)}</span>
+                                       {log.affectedNode && (
+                                         <>
+                                           <span aria-hidden="true">·</span>
+                                           <span className="font-sans">{log.affectedNode}</span>
+                                         </>
+                                       )}
+                                       {performedByOther && log.username && (
+                                         <>
+                                           <span aria-hidden="true">·</span>
+                                           <span>@{log.username}</span>
+                                         </>
+                                       )}
+                                       {log.ipAddress && (
+                                         <>
+                                           <span aria-hidden="true">·</span>
+                                           <span>{log.ipAddress}</span>
+                                         </>
+                                       )}
+                                    </div>
+                                 </div>
+                               </button>
+                             );
+                          })}
+                       </div>
+                    ) : (
+                       <div className="p-6 rounded-xl border border-dashed border-slate-200 dark:border-slate-700 bg-slate-50/50 dark:bg-slate-900/30 text-center">
+                          <p className="text-xs font-medium text-slate-500 dark:text-slate-400">
+                             {t('noRecentActivityMsg')}
+                          </p>
+                       </div>
+                    )}
+                 </div>
+
+                 {/* Modal Action Footer */}
+                 <div className={`pt-5 border-t border-slate-200/80 dark:border-slate-700/80 flex flex-col-reverse sm:flex-row sm:items-center justify-between gap-3 ${isRTL ? 'sm:flex-row-reverse' : ''}`}>
+                    <div>
+                       {canUpdateUsers && viewingUser.id !== currentUser?.id && (
+                         <Button
+                            type="button"
+                            variant="secondary"
+                            onClick={() => {
+                               const newStatus = viewingUser.status === 'Locked' ? 'Active' : 'Locked';
+                               updateSystemUser({ ...viewingUser, status: newStatus });
+                               logAction(newStatus === 'Locked' ? 'ACCOUNT_LOCK' : 'UPDATE', 'User', `${newStatus === 'Locked' ? 'Locked' : 'Unlocked'} user: ${viewingUser.username}`, 'Management -> Users');
+                               setViewingUser({ ...viewingUser, status: newStatus });
+                            }}
+                            className={`h-10 px-4 rounded-xl text-xs font-semibold flex items-center gap-2 border ${
+                               viewingUser.status === 'Locked'
+                                 ? 'text-emerald-700 dark:text-emerald-300 bg-emerald-50 dark:bg-emerald-950/40 border-emerald-200 dark:border-emerald-800/60 hover:bg-emerald-100 dark:hover:bg-emerald-900/50'
+                                 : 'text-amber-700 dark:text-amber-300 bg-amber-50 dark:bg-amber-950/40 border-amber-200 dark:border-amber-800/60 hover:bg-amber-100 dark:hover:bg-amber-900/50'
+                            }`}
+                         >
+                            {viewingUser.status === 'Locked' ? <Unlock size={14} /> : <Lock size={14} />}
+                            <span>{viewingUser.status === 'Locked' ? t('unlockAccountBtnLabel') : t('lockAccountBtnLabel')}</span>
+                         </Button>
+                       )}
+                    </div>
+                    <div className={`flex items-center justify-end gap-2.5 ${isRTL ? 'flex-row-reverse' : ''}`}>
+                       <Button
+                          type="button"
+                          variant="secondary"
+                          onClick={() => setViewingUser(null)}
+                          className="h-10 px-5 rounded-xl text-xs font-semibold"
+                       >
+                          {t('closeInspectionBtnLabel')}
+                       </Button>
+                       {canUpdateUsers && (
+                         <Button
+                            type="button"
+                            onClick={(e) => { setViewingUser(null); handleOpenEdit(e as any, viewingUser); }}
+                            className="h-10 px-5 rounded-xl bg-[var(--color-primary)] hover:opacity-95 text-white text-xs font-bold shadow-sm flex items-center gap-2 transition-all active:scale-[0.99]"
+                         >
+                            <Pencil size={14} />
+                            <span>{t('editUserBtnLabel')}</span>
+                         </Button>
+                       )}
+                    </div>
+                 </div>
+              </div>
+            );
+         })()}
       </Modal>
 
       {/* LOG VIEWING MODAL */}
