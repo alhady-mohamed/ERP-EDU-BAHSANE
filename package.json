@@ -1,7 +1,10 @@
 {
   "name": "edubahsane-management-system",
   "private": true,
-  "version": "0.0.0",
+  "version": "1.0.0",
+  "description": "Enterprise Higher Education Management System and Multilingual University Website built with React, TypeScript, Tailwind CSS, and Cloud Firestore.",
+  "author": "Eng Mohamed Alhady <https://mohamedalhady.com>",
+  "homepage": "https://mohamedalhady.com",
   "type": "module",
   "scripts": {
     "dev": "vite",

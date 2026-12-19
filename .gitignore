@@ -10,7 +10,19 @@ lerna-debug.log*
 node_modules
 dist
 dist-ssr
+dev-dist
+coverage
+*.tsbuildinfo
 *.local
+
+# Environment files
+.env
+.env.*
+!.env.example
+
+# Temporary & workspace artifacts
+.aistudio/
+public/assets/aistudio/
 
 # Editor directories and files
 .vscode/*
