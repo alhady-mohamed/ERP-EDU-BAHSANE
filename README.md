@@ -106,8 +106,8 @@
 
 ### 1. Clone the Repository
 ```bash
-git clone https://github.com/alhady-mohamed/edubahsane-management-system.git
-cd edubahsane-management-system
+git clone https://github.com/alhady-mohamed/erp-edu-bahsane.git
+cd erp-edu-bahsane
 ```
 
 ### 2. Install Dependencies

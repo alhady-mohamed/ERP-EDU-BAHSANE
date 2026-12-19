@@ -1,5 +1,5 @@
 {
-  "name": "edubahsane-management-system",
+  "name": "erp-edu-bahsane",
   "private": true,
   "version": "1.0.0",
   "description": "Enterprise Higher Education Management System and Multilingual University Website built with React, TypeScript, Tailwind CSS, and Cloud Firestore.",
