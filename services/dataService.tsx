@@ -1,7 +1,7 @@
 
 import React, { createContext, useContext, useState, useEffect, ReactNode, useCallback, useRef, useMemo } from 'react';
 
-import { collection, doc, setDoc, deleteDoc, getDocs, query, where, onSnapshot, writeBatch } from 'firebase/firestore';
+import { collection, doc, setDoc, deleteDoc, getDocs, query, where, onSnapshot, writeBatch, limit } from 'firebase/firestore';
 import { db, handleFirestoreError, OperationType } from './firebase';
 
 function getCachedData<T>(key: string, fallback: T[]): T[] {
@@ -32,7 +32,9 @@ function setCachedData<T>(key: string, data: T[]): void {
 function useFirestoreSync<T extends { id?: string }>(
   collectionName: string, 
   initialData: T[] = [],
-  priority: boolean = false
+  priority: boolean = false,
+  enabled: boolean = true,
+  maxDocs?: number
 ) {
   // Read immediately from local storage cache: 0ms startup without database lag!
   const [data, setData] = useState<T[]>(() => getCachedData(collectionName, initialData));
@@ -40,13 +42,22 @@ function useFirestoreSync<T extends { id?: string }>(
   const seededRef = useRef(false);
   
   useEffect(() => {
+    if (!enabled) {
+      setIsLoaded(true);
+      return;
+    }
+
+    let cancelled = false;
     let unsubscribe: (() => void) | undefined;
     let timerId: any;
 
     const startSync = () => {
+      if (cancelled) return;
       const colRef = collection(db, collectionName);
+      const targetQuery = maxDocs && maxDocs > 0 ? query(colRef, limit(maxDocs)) : colRef;
 
-      unsubscribe = onSnapshot(colRef, (snapshot) => {
+      unsubscribe = onSnapshot(targetQuery, (snapshot) => {
+        if (cancelled) return;
         setIsLoaded(true);
         if (!snapshot.empty) {
           seededRef.current = true;
@@ -78,6 +89,7 @@ function useFirestoreSync<T extends { id?: string }>(
           }
         }
       }, (error) => {
+        if (cancelled) return;
         setIsLoaded(true);
         const code = (error as any)?.code;
         if (code === 'permission-denied') {
@@ -93,30 +105,32 @@ function useFirestoreSync<T extends { id?: string }>(
     };
 
     if (priority) {
-      startSync();
+      // Allow initial testConnection() handshake to complete first on a clean channel
+      timerId = setTimeout(startSync, 150);
     } else {
-      // Defer multi-thousand-doc collections until after priority handshake completes (<1s)
+      // Defer multi-thousand-doc collections until after priority handshake completes
       // so initial Watch connection establishes OnlineState immediately without hitting 10s timeout.
-      let delayMs = 350;
+      let delayMs = 600;
       if (collectionName === 'auditLogs') {
-        delayMs = 2200;
+        delayMs = 2400;
       } else if (collectionName === 'classes') {
-        delayMs = 1400;
+        delayMs = 1600;
       } else {
         let hash = 0;
         for (let i = 0; i < collectionName.length; i++) {
           hash = (hash * 31 + collectionName.charCodeAt(i)) % 8;
         }
-        delayMs = 350 + hash * 45;
+        delayMs = 600 + hash * 65;
       }
       timerId = setTimeout(startSync, delayMs);
     }
 
     return () => {
+      cancelled = true;
       if (timerId) clearTimeout(timerId);
       if (unsubscribe) unsubscribe();
     };
-  }, [collectionName, priority]);
+  }, [collectionName, priority, enabled, maxDocs]);
 
   const add = (item: T) => {
     if ((item as any)?.id) {
@@ -196,38 +210,55 @@ function setCachedSingleton<T>(key: string, data: T): void {
   } catch {}
 }
 
-function useFirestoreSingleton<T>(docPath: string, initialData: T) {
+function useFirestoreSingleton<T>(docPath: string, initialData: T, enabled: boolean = true) {
   const [data, setData] = useState<T>(() => getCachedSingleton(docPath, initialData));
   const [isLoaded, setIsLoaded] = useState(false);
   const seededRef = useRef(false);
 
   useEffect(() => {
-    const docRef = doc(db, docPath);
-    const unsubscribe = onSnapshot(docRef, (snapshot) => {
-      if (snapshot.exists()) {
-        const val = snapshot.data() as T;
-        setData(val);
-        setCachedSingleton(docPath, val);
-      } else if (!seededRef.current && !(snapshot as any).metadata?.fromCache) {
-        seededRef.current = true;
-        setDoc(docRef, initialData as any).catch(() => {});
-        setData(initialData);
-        setCachedSingleton(docPath, initialData);
-      }
+    if (!enabled) {
       setIsLoaded(true);
-    }, (error) => {
-      const code = (error as any)?.code;
-      if (code === 'permission-denied') {
-        try {
-          handleFirestoreError(error, OperationType.GET, docPath);
-        } catch {}
-      } else if (code !== 'unavailable') {
-        console.warn(`Firestore singleton notice (${docPath}):`, error?.message || error);
-      }
-      setIsLoaded(true);
-    });
-    return () => unsubscribe();
-  }, [docPath]);
+      return;
+    }
+
+    let cancelled = false;
+    let unsubscribe: (() => void) | undefined;
+    const timerId = setTimeout(() => {
+      if (cancelled) return;
+      const docRef = doc(db, docPath);
+      unsubscribe = onSnapshot(docRef, (snapshot) => {
+        if (cancelled) return;
+        if (snapshot.exists()) {
+          const val = snapshot.data() as T;
+          setData(val);
+          setCachedSingleton(docPath, val);
+        } else if (!seededRef.current && !(snapshot as any).metadata?.fromCache) {
+          seededRef.current = true;
+          setDoc(docRef, initialData as any).catch(() => {});
+          setData(initialData);
+          setCachedSingleton(docPath, initialData);
+        }
+        setIsLoaded(true);
+      }, (error) => {
+        if (cancelled) return;
+        const code = (error as any)?.code;
+        if (code === 'permission-denied') {
+          try {
+            handleFirestoreError(error, OperationType.GET, docPath);
+          } catch {}
+        } else if (code !== 'unavailable') {
+          console.warn(`Firestore singleton notice (${docPath}):`, error?.message || error);
+        }
+        setIsLoaded(true);
+      });
+    }, 150);
+
+    return () => {
+      cancelled = true;
+      clearTimeout(timerId);
+      if (unsubscribe) unsubscribe();
+    };
+  }, [docPath, enabled]);
 
   const update = (newData: Partial<T>) => {
     const updated = { ...data, ...newData };
@@ -4798,19 +4829,39 @@ export const parseAuditTimestampMs = (timestamp?: string): number => {
 const DataContext = createContext<DataContextType | undefined>(undefined);
 
 export const DataProvider: React.FC<{ children: ReactNode }> = ({ children }) => {
-  const { data: students, add: addstudentsDb, update: updatestudentsDb, remove: removestudentsDb, setData: setStudents, isLoaded: studentsLoaded } = useFirestoreSync<Student>('students', INITIAL_STUDENTS, true);
-  const { data: instructors, add: addinstructorsDb, update: updateinstructorsDb, remove: removeinstructorsDb, setData: setInstructors, isLoaded: instructorsLoaded } = useFirestoreSync<Instructor>('instructors', INITIAL_INSTRUCTORS);
-  const { data: courses, add: addcoursesDb, update: updatecoursesDb, remove: removecoursesDb, setData: setCourses, isLoaded: coursesLoaded } = useFirestoreSync<Course>('courses', INITIAL_COURSES, true);
-  const { data: exams, add: addexamsDb, update: updateexamsDb, remove: removeexamsDb, setData: setExams } = useFirestoreSync<Exam>('exams', INITIAL_EXAMS);
-  const { data: examResults, add: addexamResultsDb, update: updateexamResultsDb, remove: removeexamResultsDb, setData: setExamResults } = useFirestoreSync<ExamResult>('examResults', INITIAL_EXAM_RESULTS);
-  const { data: attendance, add: addattendanceDb, update: updateattendanceDb, remove: removeattendanceDb, setData: setAttendance } = useFirestoreSync<AttendanceRecord>('attendance', INITIAL_ATTENDANCE);
-  const { data: behaviorRecords, add: addbehaviorRecordsDb, update: updatebehaviorRecordsDb, remove: removebehaviorRecordsDb, setData: setBehaviorRecords } = useFirestoreSync<BehaviorRecord>('behaviorRecords', INITIAL_BEHAVIOR_RECORDS);
+  // User Profile is strictly scoped to the active session user (currentUser),
+  // NEVER shared globally across different users via Firestore singleton!
+  const [currentUser, setCurrentUser] = useState<SystemUser | null>(() => {
+    const saved = typeof window !== 'undefined' ? localStorage.getItem('current_user') : null;
+    if (!saved) return null;
+    try {
+      const parsed = JSON.parse(saved);
+      if (parsed?.avatarUrl && parsed.avatarUrl.includes('picsum.photos')) {
+        parsed.avatarUrl = '';
+      }
+      return parsed;
+    } catch {
+      return null;
+    }
+  });
+
+  const [isAuthenticated, setIsAuthenticated] = useState<boolean>(() => {
+    return typeof window !== 'undefined' && localStorage.getItem('auth_session') === 'true';
+  });
+
+  const { data: students, add: addstudentsDb, update: updatestudentsDb, remove: removestudentsDb, setData: setStudents, isLoaded: studentsLoaded } = useFirestoreSync<Student>('students', INITIAL_STUDENTS, true, true);
+  const { data: instructors, add: addinstructorsDb, update: updateinstructorsDb, remove: removeinstructorsDb, setData: setInstructors, isLoaded: instructorsLoaded } = useFirestoreSync<Instructor>('instructors', INITIAL_INSTRUCTORS, false, true);
+  const { data: courses, add: addcoursesDb, update: updatecoursesDb, remove: removecoursesDb, setData: setCourses, isLoaded: coursesLoaded } = useFirestoreSync<Course>('courses', INITIAL_COURSES, true, true);
+  const { data: exams, add: addexamsDb, update: updateexamsDb, remove: removeexamsDb, setData: setExams } = useFirestoreSync<Exam>('exams', INITIAL_EXAMS, false, true);
+  const { data: examResults, add: addexamResultsDb, update: updateexamResultsDb, remove: removeexamResultsDb, setData: setExamResults } = useFirestoreSync<ExamResult>('examResults', INITIAL_EXAM_RESULTS, false, true);
+  const { data: attendance, add: addattendanceDb, update: updateattendanceDb, remove: removeattendanceDb, setData: setAttendance } = useFirestoreSync<AttendanceRecord>('attendance', INITIAL_ATTENDANCE, false, isAuthenticated);
+  const { data: behaviorRecords, add: addbehaviorRecordsDb, update: updatebehaviorRecordsDb, remove: removebehaviorRecordsDb, setData: setBehaviorRecords } = useFirestoreSync<BehaviorRecord>('behaviorRecords', INITIAL_BEHAVIOR_RECORDS, false, true);
   
-  const { data: transactions, add: addtransactionsDb, update: updatetransactionsDb, remove: removetransactionsDb, setData: setTransactions } = useFirestoreSync<any>('transactions', INITIAL_TRANSACTIONS);
+  const { data: transactions, add: addtransactionsDb, update: updatetransactionsDb, remove: removetransactionsDb, setData: setTransactions } = useFirestoreSync<any>('transactions', INITIAL_TRANSACTIONS, false, isAuthenticated);
 
-  const { data: accountingPeriods, add: addaccountingPeriodsDb, update: updateaccountingPeriodsDb, remove: removeaccountingPeriodsDb, setData: setAccountingPeriods } = useFirestoreSync<any>('accountingPeriods', []);
+  const { data: accountingPeriods, add: addaccountingPeriodsDb, update: updateaccountingPeriodsDb, remove: removeaccountingPeriodsDb, setData: setAccountingPeriods } = useFirestoreSync<any>('accountingPeriods', [], false, isAuthenticated);
 
-  const { data: systemPrefs, update: setSystemPrefs, replace: replaceSystemPrefs, isLoaded: systemPrefsLoaded } = useFirestoreSingleton<{isLandingPageEnabled: boolean}>('settings/system', { isLandingPageEnabled: true });
+  const { data: systemPrefs, update: setSystemPrefs, replace: replaceSystemPrefs, isLoaded: systemPrefsLoaded } = useFirestoreSingleton<{isLandingPageEnabled: boolean}>('settings/system', { isLandingPageEnabled: true }, true);
   const isLandingPageEnabled = systemPrefs?.isLandingPageEnabled ?? true;
   const setIsLandingPageEnabled = (enabled: boolean) => setSystemPrefs({ isLandingPageEnabled: enabled });
 
@@ -4823,7 +4874,7 @@ export const DataProvider: React.FC<{ children: ReactNode }> = ({ children }) =>
     logoUrl: '',
     headerText: 'Official Academic Transcript',
     footerText: 'This document is official only if it bears the university seal.'
-  });
+  }, true);
 
   const { data: financeSettings, update: setFinanceSettings, replace: replaceFinanceSettings } = useFirestoreSingleton<FinanceSettings>('settings/finance', {
     currencySymbol: '$',
@@ -4835,13 +4886,13 @@ export const DataProvider: React.FC<{ children: ReactNode }> = ({ children }) =>
     contactPhone: '555-0123',
     contactEmail: 'bursar@university.edu',
     paymentIntegrations: []
-  });
+  }, isAuthenticated);
 
-  const { data: faculties, add: addfacultiesDb, update: updatefacultiesDb, remove: removefacultiesDb, setData: setFaculties, isLoaded: facultiesLoaded } = useFirestoreSync<Faculty>('faculties', INITIAL_FACULTIES, true);
-  const { data: rooms, add: addroomsDb, update: updateroomsDb, remove: removeroomsDb, setData: setRooms } = useFirestoreSync<Room>('rooms', INITIAL_ROOMS);
-  const { data: shifts, add: addshiftsDb, update: updateshiftsDb, remove: removeshiftsDb, setData: setShifts } = useFirestoreSync<Shift>('shifts', INITIAL_SHIFTS, true);
-  const { data: classes, add: addclassesDb, update: updateclassesDb, remove: removeclassesDb, setData: setClasses } = useFirestoreSync<SchoolClass>('classes', INITIAL_CLASSES);
-  const { data: systemUsers, add: addsystemUsersDb, update: updatesystemUsersDb, remove: removesystemUsersDb, setData: setSystemUsers, isLoaded: systemUsersLoaded } = useFirestoreSync<any>('systemUsers', INITIAL_SYSTEM_USERS, true);
+  const { data: faculties, add: addfacultiesDb, update: updatefacultiesDb, remove: removefacultiesDb, setData: setFaculties, isLoaded: facultiesLoaded } = useFirestoreSync<Faculty>('faculties', INITIAL_FACULTIES, true, true);
+  const { data: rooms, add: addroomsDb, update: updateroomsDb, remove: removeroomsDb, setData: setRooms } = useFirestoreSync<Room>('rooms', INITIAL_ROOMS, false, isAuthenticated);
+  const { data: shifts, add: addshiftsDb, update: updateshiftsDb, remove: removeshiftsDb, setData: setShifts } = useFirestoreSync<Shift>('shifts', INITIAL_SHIFTS, true, true);
+  const { data: classes, add: addclassesDb, update: updateclassesDb, remove: removeclassesDb, setData: setClasses } = useFirestoreSync<SchoolClass>('classes', INITIAL_CLASSES, false, isAuthenticated);
+  const { data: systemUsers, add: addsystemUsersDb, update: updatesystemUsersDb, remove: removesystemUsersDb, setData: setSystemUsers, isLoaded: systemUsersLoaded } = useFirestoreSync<any>('systemUsers', INITIAL_SYSTEM_USERS, true, true);
   
   const [isDatabaseReady, setIsDatabaseReady] = useState(false);
   const [dbSyncProgress, setDbSyncProgress] = useState(15);
@@ -4900,43 +4951,23 @@ export const DataProvider: React.FC<{ children: ReactNode }> = ({ children }) =>
       clearTimeout(failSafeTimer);
     };
   }, [isDatabaseReady]);
-  const { data: roleDefinitions, add: addroleDefinitionsDb, update: updateroleDefinitionsDb, remove: removeroleDefinitionsDb, setData: setRoleDefinitions } = useFirestoreSync<any>('roleDefinitions', INITIAL_ROLE_DEFINITIONS);
-  const { data: auditLogs, add: addauditLogsDb, update: updateauditLogsDb, remove: removeauditLogsDb, setData: setAuditLogs } = useFirestoreSync<any>('auditLogs', []);
+  const { data: roleDefinitions, add: addroleDefinitionsDb, update: updateroleDefinitionsDb, remove: removeroleDefinitionsDb, setData: setRoleDefinitions } = useFirestoreSync<any>('roleDefinitions', INITIAL_ROLE_DEFINITIONS, false, true);
+  const { data: auditLogs, add: addauditLogsDb, update: updateauditLogsDb, remove: removeauditLogsDb, setData: setAuditLogs } = useFirestoreSync<any>('auditLogs', [], false, isAuthenticated, 300);
   
   const { data: notifications, add: addnotificationsDb, update: updatenotificationsDb, remove: removenotificationsDb, setData: setNotifications } = useFirestoreSync<any>('notifications', [
       { id: '1', title: 'System Welcome', message: 'Welcome to the EduBahsane Management System.', type: 'info', timestamp: new Date().toLocaleString(), isRead: false },
-    ]);
+    ], false, isAuthenticated);
 
   // HR State
-  const { data: leaveRequests, add: addleaveRequestsDb, update: updateleaveRequestsDb, remove: removeleaveRequestsDb, setData: setLeaveRequests } = useFirestoreSync<any>('leaveRequests', INITIAL_LEAVE_REQUESTS);
+  const { data: leaveRequests, add: addleaveRequestsDb, update: updateleaveRequestsDb, remove: removeleaveRequestsDb, setData: setLeaveRequests } = useFirestoreSync<any>('leaveRequests', INITIAL_LEAVE_REQUESTS, false, isAuthenticated);
 
-  const { data: jobVacancies, add: addjobVacanciesDb, update: updatejobVacanciesDb, remove: removejobVacanciesDb, setData: setJobVacancies } = useFirestoreSync<any>('jobVacancies', INITIAL_JOB_VACANCIES);
-  const { data: staffAttendance, add: addstaffAttendanceDb, update: updatestaffAttendanceDb, remove: removestaffAttendanceDb, setData: setStaffAttendance } = useFirestoreSync<StaffAttendanceRecord>('staffAttendance', []);
-  const { data: deletionRequests, add: adddeletionRequestsDb, update: updatedeletionRequestsDb, remove: removedeletionRequestsDb, setData: setDeletionRequests } = useFirestoreSync<any>('deletionRequests', []);
-  const { data: certificates, add: addCertificateDb, update: updateCertificateDb, remove: removeCertificateDb, setData: setCertificates } = useFirestoreSync<Certificate>('certificates', INITIAL_CERTIFICATES);
-  const { data: certificateTemplates, add: addCertificateTemplateDb, update: updateCertificateTemplateDb, remove: removeCertificateTemplateDb, setData: setCertificateTemplates } = useFirestoreSync<CertificateTemplate>('certificateTemplates', INITIAL_CERTIFICATE_TEMPLATES);
-  const { data: systemBackups, add: addsystemBackupsDb, remove: removesystemBackupsDb } = useFirestoreSync<SystemBackup>('systemBackups', []);
+  const { data: jobVacancies, add: addjobVacanciesDb, update: updatejobVacanciesDb, remove: removejobVacanciesDb, setData: setJobVacancies } = useFirestoreSync<any>('jobVacancies', INITIAL_JOB_VACANCIES, false, isAuthenticated);
+  const { data: staffAttendance, add: addstaffAttendanceDb, update: updatestaffAttendanceDb, remove: removestaffAttendanceDb, setData: setStaffAttendance } = useFirestoreSync<StaffAttendanceRecord>('staffAttendance', [], false, isAuthenticated);
+  const { data: deletionRequests, add: adddeletionRequestsDb, update: updatedeletionRequestsDb, remove: removedeletionRequestsDb, setData: setDeletionRequests } = useFirestoreSync<any>('deletionRequests', [], false, isAuthenticated);
+  const { data: certificates, add: addCertificateDb, update: updateCertificateDb, remove: removeCertificateDb, setData: setCertificates } = useFirestoreSync<Certificate>('certificates', INITIAL_CERTIFICATES, false, isAuthenticated);
+  const { data: certificateTemplates, add: addCertificateTemplateDb, update: updateCertificateTemplateDb, remove: removeCertificateTemplateDb, setData: setCertificateTemplates } = useFirestoreSync<CertificateTemplate>('certificateTemplates', INITIAL_CERTIFICATE_TEMPLATES, false, isAuthenticated);
+  const { data: systemBackups, add: addsystemBackupsDb, remove: removesystemBackupsDb } = useFirestoreSync<SystemBackup>('systemBackups', [], false, isAuthenticated);
   const [isBackupBusy, setIsBackupBusy] = useState<boolean>(false);
-
-  // User Profile is strictly scoped to the active session user (currentUser),
-  // NEVER shared globally across different users via Firestore singleton!
-  const [currentUser, setCurrentUser] = useState<SystemUser | null>(() => {
-    const saved = typeof window !== 'undefined' ? localStorage.getItem('current_user') : null;
-    if (!saved) return null;
-    try {
-      const parsed = JSON.parse(saved);
-      if (parsed?.avatarUrl && parsed.avatarUrl.includes('picsum.photos')) {
-        parsed.avatarUrl = '';
-      }
-      return parsed;
-    } catch {
-      return null;
-    }
-  });
-
-  const [isAuthenticated, setIsAuthenticated] = useState<boolean>(() => {
-    return typeof window !== 'undefined' && localStorage.getItem('auth_session') === 'true';
-  });
 
   // User-scoped Theme & Preferences helper (Individual user preferences, NOT global singleton)
   const getUserThemePreferences = useCallback((user: SystemUser | null): AppTheme => {

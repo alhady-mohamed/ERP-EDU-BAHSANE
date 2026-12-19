@@ -15,10 +15,10 @@ const app = getApps().length === 0 ? initializeApp(firebaseConfig) : getApp();
 let firestoreDb;
 try {
   // Use memoryLocalCache to avoid IndexedDB/WebLock stalls in iframes; DataService handles persistent localStorage cache.
-  // experimentalAutoDetectLongPolling uses fast streaming by default and auto-falls back behind buffering proxies.
+  // experimentalForceLongPolling prevents 10s WebChannel stream hangs behind buffering proxies and preview iframes.
   firestoreDb = initializeFirestore(app, {
     localCache: memoryLocalCache(),
-    experimentalAutoDetectLongPolling: true,
+    experimentalForceLongPolling: true,
   }, firebaseConfig.firestoreDatabaseId);
 } catch {
   firestoreDb = getFirestore(app, firebaseConfig.firestoreDatabaseId);
